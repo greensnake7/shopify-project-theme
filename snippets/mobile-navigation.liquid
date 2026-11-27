@@ -1,0 +1,118 @@
+{%- liquid
+  assign show_custom_menu = false
+  assign block_size = section.blocks.size
+  if block_size > 0
+    assign show_custom_menu = true
+  endif
+  assign menus = section.settings.menus | newline_to_br | strip_newlines | split: '<br />'
+  assign list_menu = menus | join: '||' | prepend: '||' | append: '||' | escape
+-%}
+{%- style -%}
+  .font-menu-level-0 { font-size: var(--font-size-p3); }
+  .font-menu-level-1 { font-size: var(--font-size-p2); }
+  .font-menu-level-2 { font-size: var(--font-size-p1); }
+
+  #mobile-navigation {
+      contain: style layout;
+  }
+{%- endstyle -%}
+<template x-if="!$store.xInit.runDispatch">
+  <div
+    id="mobile-navigation"
+    x-show="$store.xMobileNav.rendered"
+    :class="{ 'menu-opening': $store.xMobileNav.show }"
+    class="menu-drawer invisible fixed z-9999 top-0 bottom-0 w-[90%] max-w-xl motion-reduce overflow-x-hidden {% if section.settings.menu_direction == 'left' %}left-0{% else %}right-0{% endif %}"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menu"
+    @keydown.tab="$store.xMobileNav.trapTab($event, $el)"
+    @keydown.escape="$store.xMobileNav.close()"
+  >
+    <div class="x-container-mobile-nav bg-(--color-background) gradient menu-drawer duration-300 ease-in-out overflow-hidden h-full flex flex-col">
+      <div class="x-block-mobile-nav-close pt-4 pb-4 pl-4 pr-4 w-full flex justify-between items-center">
+        <span class="font-menu-level-2 uppercase">Menu</span>
+        <span
+          class="cursor-pointer icon-close-container inline-block group-close-btn rounded-full"
+          @click="setTimeout(() => { $store.xMobileNav.close() }, 0)"
+          @keydown.enter="setTimeout(() => { $store.xMobileNav.close() }, 0)"
+          @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.close() }, 0)"
+          role="button" tabindex="0"
+          aria-label="Close"
+        >{% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}</span>
+      </div>
+      <div
+        id="menu-navigation"
+        class="h-full flex-1 overflow-x-hidden scrollbar-body overflow-y-auto scrollbar-stable"
+      >
+        <ul 
+          x-data="{ openCur: 0 }"
+          id="menu-level-0"
+          role="list" 
+          class="menu-parent relative h-full w-full" 
+        >
+          {%- unless show_custom_menu -%}
+            {%- if section.settings.menu != blank -%}
+              <li class="block-mobile-navigation-menu">
+                <span class="flex empty:hidden border-t ml-4 mr-4"></span>
+                {%- render 'mobile-main-menu',
+                  links: section.settings.menu.links,
+                  start_level: 0,
+                  start_id: '',
+                  menus: menus,
+                  menu_type: 'tab'
+                -%}
+              </li>
+            {%- endif -%}
+          {%- endunless -%}
+          {%- if section.settings.show_social_icons -%}
+            <li class="x-block-social block-mobile-navigation pl-4 pr-4 block-mobile-navigation-after" {{ block.shopify_attributes }}>
+              <div class="pt-2 pb-2 pl-0.5 pr-0.5 flex items-center justify-center opacity-70">
+                {% render 'social-icons', mobile: true, layout: 'vertical' %}
+              </div>
+            </li>
+          {%- endif -%}
+        </ul>
+      </div>
+      {% style %}
+        #button-light-mode {
+          background: #FFFFFF;
+          color: #000000;
+        }
+        #button-dark-mode {
+          background: transparent;
+          color: #FFFFFF;
+        }
+        .bg-theme-mode-{{ section.id }} {
+          background: #000000;
+        }
+        .dark #button-light-mode {
+          background: transparent;
+          color: #000000;
+        }
+        .dark #button-dark-mode {
+          background: #000000;
+          color: #FFFFFF;
+        }
+        .dark .bg-theme-mode-{{ section.id }} {
+          background: #FFFFFF;
+        }
+      {% endstyle %}
+      {%- if settings.theme_mode_enabled -%}
+        {%- if settings.theme_mode_mode == 'switch' -%}
+          <div class="font-menu-level-2 md:hidden">
+            <theme-mode class="ml-4 mr-4 pl-1 pr-1 pt-1 pb-1 mb-4 mt-4 flex border bg-theme-mode-{{ section.id }} {% if settings.edges_type == 'rounded_corners' %} rounded-xl{% endif %}">
+              <div id="button-light-mode" @click.prevent="$store.xDarkMode.toggleLightMode()" @keydown.enter.prevent="$store.xDarkMode.toggleLightMode()" @keydown.space.prevent="$store.xDarkMode.toggleLightMode()" role="button" tabindex="0" class="cursor-pointer pt-2 pb-2 pl-3 pr-3 flex gap-2 grow items-center justify-center{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
+                <span class="inline-block w-5 h-5 min-w-5 min-h-5">{% render 'icon-alls', icon: 'icon-sun' %}</span>
+                Light
+              </div>
+              <div id="button-dark-mode" @click.prevent="$store.xDarkMode.toggleDarkMode()" @keydown.enter.prevent="$store.xDarkMode.toggleDarkMode()" @keydown.space.prevent="$store.xDarkMode.toggleDarkMode()" role="button" tabindex="0" class="cursor-pointer pt-2 pb-2 pl-3 pr-3 flex gap-2 grow items-center justify-center{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
+                <span class="inline-block w-5 h-5 min-w-5 min-h-5">{% render 'icon-alls', icon: 'icon-moon' %}</span>
+                Dark
+              </div>
+            </theme-mode>
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+  </div>
+</template>

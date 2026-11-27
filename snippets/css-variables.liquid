@@ -120,6 +120,14 @@
     --color-secondary-button: {{ scheme.settings.secondary_button_color }};
     --color-secondary-button-text: {{ scheme.settings.secondary_button_text_color }};
     --color-link: {{ scheme.settings.text_link_color }};
+    --color-pdc-background: {{ scheme.settings.pdc_background_color }};
+    --color-label-background: {{ scheme.settings.label_background_color }};
+    --color-label-text: {{ scheme.settings.label_text_color }};
+
+    --color-price: {{ scheme.settings.price_color }};
+    --color-sale-price: {{ scheme.settings.sale_price_color }};
+    --color-error: {{ scheme.settings.error_color }};
+    --color-success: {{ scheme.settings.success_color }};
 
     {% if settings.buttons_animation == 'fill_up' %}
       --button-width: 120%;
@@ -145,6 +153,14 @@
     --color-secondary-button: {{ scheme_dark.settings.secondary_button_color }};
     --color-secondary-button-text: {{ scheme_dark.settings.secondary_button_text_color }};
     --color-link: {{ scheme_dark.settings.text_link_color }};
+    --color-pdc-background: {{ scheme.settings.pdc_background_color }};
+    --color-label-background: {{ scheme.settings.label_background_color }};
+    --color-label-text: {{ scheme.settings.label_text_color }};
+
+    --color-price: {{ scheme.settings.price_color }};
+    --color-sale-price: {{ scheme.settings.sale_price_color }};
+    --color-error: {{ scheme.settings.error_color }};
+    --color-success: {{ scheme.settings.success_color }};
   }
   body.scrollbar-body::-webkit-scrollbar{
     width: {{ settings.scrollbar_width }};

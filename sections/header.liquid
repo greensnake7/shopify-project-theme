@@ -30,6 +30,38 @@
       pointer-events: none
     }
   {% endif %}
+  .svg-highlight-{{ section.id }} {
+    {% if section.settings.highlight_color_light != blank and section.settings.highlight_color_light.alpha != 0 -%}
+      --color-highlight: {{ section.settings.highlight_color_light.hex }};
+    {%- endif %}
+  }
+  {% if settings.theme_mode_enabled %}
+    .dark .svg-highlight-{{ section.id }} {
+      {% if section.settings.highlight_color_dark != blank and section.settings.highlight_color_dark.alpha != 0 -%}
+        --color-highlight: {{ section.settings.highlight_color_dark.hex }};
+      {%- elsif section.settings.highlight_color_light != blank and section.settings.highlight_color_light.alpha != 0 -%}
+        --color-highlight: inherit;
+      {%- endif %}
+    }
+  {% endif %}
+  {%- if section.settings.label != blank -%}
+    .color-label-{{ section.id }} {
+      background: {% if section.settings.label_color != blank and section.settings.label_color.alpha != 0 %}{{ section.settings.label_color.hex }}{% else %}var(--color-label-background){% endif %};
+      color: {% if section.settings.label_text_color_light != blank and section.settings.label_text_color_light.alpha != 0 %}{{ section.settings.label_text_color_light.hex }}{% else %}var(--color-label-text){% endif %};
+    }
+    .color-label-{{ section.id }}:before{
+      border-top-color: {% if section.settings.label_color != blank and section.settings.label_color.alpha != 0 %}{{ section.settings.label_color.hex }}{% else %}var(--color-label-background){% endif %}; 
+    }
+    {% if settings.theme_mode_enabled %}
+      .dark .color-label-{{ section.id }} {
+        background: {% if section.settings.label_color_dark != blank and section.settings.label_color_dark.alpha != 0 %}{{ section.settings.label_color_dark.hex }}{% else %}var(--color-label-background){% endif %};
+        color: {% if section.settings.label_text_color_dark != blank and section.settings.label_text_color_dark.alpha != 0 %}{{ section.settings.label_text_color_dark.hex }}{% else %}var(--color-label-text){% endif %}
+      }
+      .dark .color-label-{{ section.id }}:before {
+        border-top-color: {% if section.settings.label_color_dark != blank and section.settings.label_color_dark.alpha != 0 %}{{ section.settings.label_color_dark.hex }}{% else %}var(--color-label-background){% endif %};
+      }
+    {% endif %}
+  {% endif %}
 {% endstyle %}
 {% liquid
   assign logo_position = section.settings.logo_position
@@ -46,6 +78,7 @@
       $store.xHeader.reset();
     })
   }'
+  {% if section.settings.select_motion == 'hover' %}x-on:mouseleave="$store.xHeader.closeMenu()"{% endif %}
 >
   <div class="page-width py-5 flex items-center flex-col {% if logo_position == 'center' %}md:flex-col justify-center{% else %}md:flex-row justify-between{% endif %} md:gap-y-3 gap-y-1">
     <div class="{% if logo_position == 'center' and search_on_header or enable_hamburger_menu == false %}md:block{% endif %} hidden">
@@ -66,7 +99,16 @@
             logo_mobile_width: section.settings.logo_mobile_width
           %}
         </div>
-        <div class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 {% if logo_position == 'left' %}hidden{% else %}block{% endif %} {% if enable_hamburger_menu %}md:block{% else %}md:hidden{% endif %}">
+        <div class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 {% if logo_position == 'left' %}hidden{% else %}block{% endif %} {% if enable_hamburger_menu %}md:block{% else %}md:hidden{% endif %}"
+          @click="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          role="button"
+          tabindex="0"
+          @keydown.enter="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          aria-label="Menu"
+          aria-controls="mobile-navigation"
+          :aria-expanded="$store.xMobileNav.show.toString()"
+        >
           {% render 'icon-alls', icon: 'icon-hamburger', animation_class: 'icon-animation' %}
         </div>
       </div>
@@ -92,11 +134,7 @@
           {% render 'header-search-item', search_on_header: search_on_header %}
         </div>
         {% unless enable_hamburger_menu %}
-          <div class="menu header_menu gap-x-10 pt-3 hidden md:flex justify-center">
-            {% for link in section.settings.menu.links %}
-              {{ link.title | link_to: link.url }}
-            {% endfor %}
-          </div>
+          {%- render 'header-menu-block', select_motion: section.settings.select_motion -%}
         {% endunless %}
       </div>
       <div class="header_right flex {% if search_on_header and enable_hamburger_menu == false %}self-start{% else %}self-center{% endif %} justify-self-end">
@@ -125,7 +163,16 @@
           {% endif %}
           {% render 'icon-alls', icon: 'icon-cart', animation_class: 'icon-animation' %}
         </a>
-        <div class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 {% if logo_position == 'left' %}block{% else %}hidden{% endif %} md:hidden">
+        <div class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 {% if logo_position == 'left' %}block{% else %}hidden{% endif %} md:hidden"
+          @click="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          role="button"
+          tabindex="0"
+          @keydown.enter="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          aria-label="Menu"
+          aria-controls="mobile-navigation"
+          :aria-expanded="$store.xMobileNav.show.toString()"
+        >
           {% render 'icon-alls', icon: 'icon-hamburger', animation_class: 'icon-animation' %}
         </div>
         {%- if settings.theme_mode_enabled -%}
@@ -156,6 +203,9 @@
         {%- endif -%}
       </div>
     </header>
+    {% if section.settings.menu != blank or section.blocks.size > 0%}
+      {% render 'mobile-navigation' %}
+    {% endif %}
     {% if search_on_header %}
       <div class="rounded-(--edges-radius) z-30 {% unless search_on_header %}p-2 fixed bg-(--color-background) left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-240 animation-x-expand{% else %}w-full{% endunless %} block md:hidden"
         {% unless search_on_header %}
@@ -214,7 +264,7 @@
     },
     {
       "type": "select",
-      "id": "dropdown_menu_trigger",
+      "id": "select_motion",
       "label": "Dropdown menu trigger",
       "options": [
         {
@@ -299,6 +349,145 @@
       "step": 10,
       "default": 100,
       "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Animations"
+    },
+    {
+      "type": "checkbox",
+      "id": "primary_menu_label_animation",
+      "label": "Menu item level 1 animation",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "Menu highlight"
+    },
+    {
+      "type": "textarea",
+      "id": "menus",
+      "label": "Highlight menus"
+    },
+    {
+      "type": "select",
+      "id": "highlight_style",
+      "label": "Style",
+      "options": [
+        {
+          "value": "marker",
+          "label": "Marker"
+        },
+        {
+          "value": "circle",
+          "label": "Circle"
+        },
+        {
+          "value": "bling_bling",
+          "label": "Bling bling"
+        }
+      ],
+      "default": "marker"
+    },
+    {
+      "type": "color",
+      "id": "highlight_color_light",
+      "default": "rgba(0,0,0,0)",
+      "label": "Menu highlight color (light)"
+    },
+    {
+      "type": "color",
+      "id": "highlight_color_dark",
+      "default": "rgba(0,0,0,0)",
+      "label": "Menu highlight color (dark)",
+      "visible_if": "{{ settings.theme_mode_enabled }}"
+    },
+    {
+      "type": "header",
+      "content": "Menu label"
+    },
+    {
+      "type": "textarea",
+      "id": "applied_menus",
+      "label": "Labeled menus"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Label"
+    },
+    {
+      "type": "select",
+      "id": "label_position",
+      "options": [
+        {
+          "value": "above",
+          "label": "Above"
+        },
+        {
+          "value": "aside",
+          "label": "Aside"
+        }
+      ],
+      "default": "above",
+      "label": "Label position"
+    },
+    {
+      "type": "color",
+      "id": "label_color",
+      "default": "rgba(0,0,0,0)",
+      "label": "Label color (light)"
+    },
+    {
+      "type": "color",
+      "id": "label_text_color_light",
+      "default": "rgba(0,0,0,0)",
+      "label": "Label color text (light)"
+    },
+    {
+      "type": "color",
+      "id": "label_color_dark",
+      "default": "rgba(0,0,0,0)",
+      "label": "Label color (dark)",
+      "visible_if": "{{ settings.theme_mode_enabled }}"
+    },
+    {
+      "type": "color",
+      "id": "label_text_color_dark",
+      "default": "rgba(0,0,0,0)",
+      "label": "Label color text (dark)",
+      "visible_if": "{{ settings.theme_mode_enabled }}"
+    },
+    {
+      "type": "html",
+      "id": "label_custom_icon",
+      "label": "Custom icon (SVG code)"
+    },
+    {
+      "type": "header",
+      "content": "Mobile navigation"
+    },
+    {
+      "type": "select",
+      "id": "menu_direction",
+      "label": "Menu direction",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_social_icons",
+      "label": "Show social icons",
+      "default": true
     }
   ]
 }

@@ -24,7 +24,14 @@
           "primary_button_hover_text_color": "#FFFFFF",
           "secondary_button_color": "rgba(0,0,0,0)",
           "secondary_button_text_color": "#202020",
-          "text_link_color": "#B8581D"
+          "text_link_color": "#B8581D",
+          "pdc_background_color": "transparent",
+          "label_background_color": "#058942",
+          "label_text_color": "#FFFFFF",
+          "price_color": "#323232",
+          "sale_price_color": "#A94600",
+          "success_color": "#058942",
+          "error_color": "#A94600",
         }
       },
       "scheme_2": {
@@ -41,7 +48,14 @@
           "primary_button_hover_text_color": "#121212",
           "secondary_button_color": "rgba(0,0,0,0)",
           "secondary_button_text_color": "#FFFFFF",
-          "text_link_color": "#E48A52"
+          "text_link_color": "#E48A52",
+          "pdc_background_color": "transparent",
+          "label_background_color": "#058942",
+          "label_text_color": "#FFFFFF",
+          "price_color": "#323232",
+          "sale_price_color": "#A94600",
+          "success_color": "#058942",
+          "error_color": "#A94600",
         }
       },
     }

@@ -148,7 +148,57 @@
             "id": "text_link_color",
             "label": "Text link",
             "default": "#B8581D"
-          }
+          },
+          {
+            "type": "header",
+            "content": "Product card"
+          },
+          {
+            "type": "color",
+            "id": "pdc_background_color",
+            "label": "Product card background",
+            "default": "transparent"
+          },
+          {
+            "type": "color",
+            "id": "price_color",
+            "label": "Price",
+            "default": "#323232"
+          },
+          {
+            "type": "color",
+            "id": "sale_price_color",
+            "label": "Sale price",
+            "default": "#A94600"
+          },
+          {
+            "type": "header",
+            "content": "Label color"
+          },
+          {
+            "type": "color",
+            "id": "label_background_color",
+            "label": "Label background",
+            "default": "transparent"
+          },
+          {
+            "type": "color",
+            "id": "label_text_color",
+            "label": "Label text",
+            "default": "transparent"
+          },
+          {
+            "type": "color",
+            "id": "success_color",
+            "label": "Success",
+            "default": "#058942"
+          },
+          {
+            "type": "color",
+            "id": "error_color",
+            "label": "Error",
+            "default": "#A94600"
+          },
         ],
         "role": {
           "text": "text_color",
@@ -979,15 +1029,15 @@
         "id": "search_style",
         "options": [
           {
-            "value": "vertical",
-            "label": "Vertical"
+            "value": "carousel",
+            "label": "Carousel list"
           },
           {
-            "value": "horizontal",
-            "label": "Horizontal"
+            "value": "vertical",
+            "label": "Vertical list"
           }
         ],
-        "default": "vertical",
+        "default": "carousel",
         "label": "Search items desktop layout"
       },
       {
@@ -1086,13 +1136,13 @@
       },
       {
         "type": "checkbox",
-        "default": false,
+        "default": true,
         "id": "show_price",
         "label": "Show price"
       },
       {
         "type": "checkbox",
-        "default": false,
+        "default": true,
         "id": "show_vendor",
         "label": "Show vendor"
       },
@@ -1111,12 +1161,6 @@
         "id": "default_search_message",
         "label": "Search bar default message",
         "default": "What are you looking for?"
-      },
-      {
-        "type": "checkbox",
-        "id": "enabled_mobile_message",
-        "label": "Enable mobile search message",
-        "default": false
       },
       {
         "type": "header",

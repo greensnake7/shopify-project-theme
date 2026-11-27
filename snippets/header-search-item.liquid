@@ -58,7 +58,7 @@
                 >
                   <li tabindex="0"
                     role="button"
-                    class="cursor-pointer pt-1 pb-1 duration-200 transition text-[rgb(var(--colors-text-header))]"
+                    class="cursor-pointer pt-1 pb-1 duration-200 transition text-(--color-heading)"
                     @click="setProductType('All types', 'product_type'); open = false"
                     @keydown.enter.prevent="$el.click()"
                     @keydown.space.prevent="$el.click()"
@@ -74,7 +74,7 @@
                     {% if product_type != blank %}
                       <li tabindex="0"
                         role="button"
-                        class="product-type-item cursor-pointer pt-1 pb-1 duration-200 transition text-[rgb(var(--colors-text-header))]"
+                        class="product-type-item cursor-pointer pt-1 pb-1 duration-200 transition text-(--color-heading)"
                         @click="setProductType(`{{ product_type }}`, 'product_type'); open = false"
                         @keydown.enter.prevent="$el.click()"
                         @keydown.space.prevent="$el.click()"
@@ -124,7 +124,7 @@
           x-on:keyup="keyUp()"
           @keydown.tab="openResults = false;"
           @focus="focusForm()"
-          placeholder="Search..."
+          placeholder="{{ settings.default_search_message }}"
         >
         <input type="hidden" aria-hidden="true" name="type" value="{{ search_type | remove: ',collection' }}">
         <input type="hidden" aria-hidden="true" name="options[prefix]" value="none">

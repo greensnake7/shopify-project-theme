@@ -1,4 +1,3 @@
-
 .splide:hover .splide__arrow--next {
   --tw-translate-x : -0.5rem;
   transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
@@ -11,15 +10,20 @@
   --tw-translate-x : 0.5rem;
   transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
 }
+*,
+*::before,
+*::after {
+  border-color: var(--color-border);
+}
 
 * {
   box-sizing: border-box;
 }
 
-*,
-*::before,
-*::after {
-  border-color: var(--color-border);
+::before,
+::after {
+  --tw-content: '';
+  box-sizing: border-box;
 }
 
 body {
@@ -45,7 +49,7 @@ input,
 textarea,
 select {
   font: inherit;
-  border-radius: var(--style-border-radius-inputs);
+  border-radius: var(--border-radius);
 }
 
 select {
@@ -143,6 +147,17 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6, .x-heading {
   font-style: var(--font-menu-style);
   letter-spacing: var(--menu-letter-spacing);
   overflow-wrap: break-word
+}
+.menu-opening.menu-drawer {
+  transform: translate(0);
+  visibility: visible;
+  transition-property: transform,visibility;
+  transition-duration: 0.5s;
+  transition-timing-function: ease;
+  will-change: transform;
+}
+.menu-drawer {
+  transition: 0.5s ease-in-out;
 }
 .highlight.hl-font {
   font-family: var(--font-heading-highlight);
@@ -269,6 +284,44 @@ h6, .h6 {
   font-style:var(--font-body-style);
   font-weight:var(--font-body-weight)
 }
+.svg-underline path {
+  stroke-dasharray: 3000;
+  stroke-dashoffset: 3000;
+  transition: stroke-dashoffset 1.5s ease-in-out;
+}
+.svg-circle path {
+  stroke-dasharray: 2000;
+  stroke-dashoffset: -2000;
+  transition: stroke-dashoffset 1.5s ease-in-out;
+}
+.highlight-anm-start .svg-star {
+  opacity: 1;
+}
+.highlight-anm-start .svg-star.animation-bling {
+  animation: bling 1s ease-in-out infinite;
+}
+@keyframes bling {
+  0%, 100% {
+      opacity: 1;
+  }
+  50% {
+      opacity: 0;
+  }
+}
+.rotateY-180 {
+  transform: rotateY(180deg);
+}
+.highlight-anm-end .svg-underline path {
+  stroke-dashoffset: 3000;
+  transition-delay: 0s;
+  transition: stroke-dashoffset 1.5s cubic-bezier(0.2, 0.8, 0.4, 1);
+}
+.highlight-anm-end .svg-circle path {
+  stroke-dashoffset: -2000;
+}
+.highlight-anm-start .svg-underline path, .highlight-anm-start .svg-circle path {
+  stroke-dashoffset: 0;
+}
 @keyframes x-expand {
   0%{
     transform: scaleX(0.5);
@@ -289,6 +342,14 @@ h6, .h6 {
 }
 .icon-animation:hover {
   transform: scale(1.07);
+}
+.icon-close-animation {
+  transition: transform .5s cubic-bezier(.3, 1, .3, 1);
+  width: 16px;
+  height: 16px;
+}
+.group-close-btn:hover .icon-close-animation {
+  transform: rotate(180deg);
 }
 [x-cloak] { display: none !important; }
 .hover-text-link:hover {
@@ -313,4 +374,80 @@ a.effect-inline:hover:after{
 }
 a.effect-inline{
   color: var(--color-link);
+}
+.tabbed_menu .sub-menu-item {
+  height: 0;
+  transform: scaleY(0);
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  transform-origin: top;
+  transition: transform 0.5s cubic-bezier(.19,1,.22,1) 0.1s;
+}
+.tabbed_menu .sub-menu-item.is-active {
+  height: auto;
+  transform: scaleY(1);
+  position: relative;
+  transition: transform 0.5s cubic-bezier(.19,1,.22,1) 0.1s;
+}
+.toggle-menu .sub-menu-item.is-active .toggle-menu-sub {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: unset;
+  transform: translateY(0px);
+  transition: opacity 0.5s cubic-bezier(.19,1,.22,1) .4s, transform 0.5s cubic-bezier(.19,1,.22,1) .4s, 0.5s visibility .4s
+}
+.toggle-menu .sub-menu-item .toggle-menu-sub {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-20px);
+  transition: .3s opacity cubic-bezier(.19,1,.22,1), .3s transform, .3s visibility;
+  pointer-events: none;
+}
+.toggle-menu {
+  contain: layout style;
+  z-index: 90;
+  height: auto;
+  max-height: 80vh;
+  transform-origin: top;
+  overflow: hidden;
+  transition: transform 0.35s ease-in, visibility 0s linear 0.35s;
+  transform: scaleY(0);
+  visibility: hidden;
+}
+.tree-menu .toggle-menu {
+  max-height: unset;
+}
+.toggle-menu.active.toggle-menu-hidden {
+  z-index: 59;
+}
+.toggle-menu.toggle-menu-show {
+  z-index: 60;
+  transform: scaleY(1);
+  visibility: visible;
+  transition: transform 0.35s ease-out;
+}
+.tree-menu .toggle-menu.toggle-menu-show {
+  overflow: visible;
+}
+.toggle-menu .toggle-menu-child { 
+  opacity: 0;
+  transition: 0.3s opacity;
+}
+.toggle-menu.toggle-menu-show .toggle-menu-child {
+  opacity: 1;
+  transition: opacity 0.5s cubic-bezier(.19,1,.22,1) 0.35s;
+}
+.toggle-menu.mega-menu-horizontal .toggle-menu-sub {
+  transition-delay: 0s;
+}
+.toggle-menu.toggle-menu-hidden .mega-menu-card {
+  opacity: 0;
+  transition: .3s opacity cubic-bezier(.19,1,.22,1), .3s transform;
+  transform: translateY(-20px);
+}
+.toggle-menu .mega-menu-card {
+  opacity: 1;
+  transform: translateY(0px);
+  transition: opacity .5s cubic-bezier(.19,1,.22,1) .35s, transform .5s cubic-bezier(.19,1,.22,1) .35s;
 }

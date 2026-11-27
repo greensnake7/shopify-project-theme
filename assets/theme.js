@@ -115,7 +115,7 @@ requestAnimationFrame(() => {
         const activeElement = document.getElementById('OpenVariantPickerSizeChart');
         Alpine.store('xFocusElement').removeTrapFocus(activeElement);
         this.openSizeChart = false; 
-        Alpine.store('xPopup').close();
+        Alpine.store('xOverlay').close();
       }
     })
     Alpine.store('xHelper', {
@@ -374,21 +374,112 @@ requestAnimationFrame(() => {
   });
 });
 
-document.addEventListener('alpine:init', () => {
-  Alpine.store('xOverlay', {
-    stopScroll: false,
-    open() {
-      requestAnimationFrame(() => {
-        this.stopScroll = true;
-      })
-    },
-    close() {
-      requestAnimationFrame(() => {
-        this.stopScroll = false;
-      })
-    }
+requestAnimationFrame(() => {
+  document.addEventListener('alpine:init', () => {
+    Alpine.store('xMobileNav', {
+      show: false,
+      rendered: false,
+      hideTimer: null,
+      loading: false,
+      currentMenuLinks: [],
+      opener: null,
+      linkOpeners: {},
+      open(opener = null) {
+        clearTimeout(this.hideTimer);
+        this.rendered = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (this.rendered) this.show = true;
+        }));
+        Alpine.store('xOverlay').open();
+        this.opener = opener;
+        if (opener) this.focusWhenVisible('#mobile-navigation .x-block-mobile-nav-close [role="button"]');
+      },
+      close() {
+        this.show = false;
+        clearTimeout(this.hideTimer);
+        this.hideTimer = setTimeout(() => {
+          if (!this.show) this.rendered = false;
+        }, 500);
+        Alpine.store('xOverlay').close();
+        if (this.opener && this.hasFocus()) this.opener.focus({ preventScroll: true });
+        this.opener = null;
+      },
+      setActiveLink(linkId, opener = null) {
+        this.currentMenuLinks.push(linkId);
+        if (opener) {
+          this.linkOpeners[linkId] = opener;
+          this.focusWhenVisible(`#mobile-navigation [data-menu-back="${linkId}"]`);
+        }
+      },
+      removeActiveLink(linkId) {
+        const index = this.currentMenuLinks.indexOf(linkId);
+        if (index !== -1) {
+          this.currentMenuLinks.splice(index, 1);
+        }
+        const opener = this.linkOpeners[linkId];
+        delete this.linkOpeners[linkId];
+        if (opener && this.hasFocus()) opener.focus({ preventScroll: true });
+      },
+      resetMenu() {
+        this.currentMenuLinks = [];
+        this.linkOpeners = {};
+      },
+      hasFocus() {
+        const drawer = document.getElementById('mobile-navigation');
+        return !!drawer && drawer.contains(document.activeElement);
+      },
+      focusWhenVisible(selector, tries = 30) {
+        requestAnimationFrame(() => {
+          const el = document.querySelector(selector);
+          if (!el) return;
+          if (getComputedStyle(el).visibility === 'visible') {
+            el.focus({ preventScroll: true });
+          } else if (tries > 0) {
+            this.focusWhenVisible(selector, tries - 1);
+          }
+        });
+      },
+      trapTab(event, root) {
+        const panels = root.querySelectorAll('.menu-drawer.menu-opening');
+        const container = panels.length ? panels[panels.length - 1] : root;
+        const items = Alpine.store('xFocusElement').getFocusable(container);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        const outside = !container.contains(active);
+        if (event.shiftKey && (active === first || outside)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || outside)) {
+          event.preventDefault();
+          first.focus();
+        }
+      },
+      scrollTop(el = null) { 
+        document.getElementById('menu-navigation').scrollTop = 0; 
+        if (el) {
+          el.closest('.scrollbar-body').scrollTop = 0;
+        }
+      }
+    });
+
+    Alpine.store('xOverlay', {
+      stopScroll: false,
+      open() {
+        requestAnimationFrame(() => {
+          this.stopScroll = true;
+        })
+      },
+      close() {
+        requestAnimationFrame(() => {
+          this.stopScroll = false;
+        })
+      }
+    })
   })
 })
+
 
 requestAnimationFrame(() => {
   document.addEventListener('alpine:init', () => {

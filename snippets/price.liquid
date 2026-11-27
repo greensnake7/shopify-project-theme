@@ -24,7 +24,7 @@
   endif
 
   if product.price_varies and target == product
-    assign money_price = 'From' | append: money_price
+    assign money_price = 'From ' | append: money_price
   endif
 
   assign price_element_id = price_id
@@ -41,7 +41,7 @@
         {% capture price_detail_button %}
           <div
             id="price-range-{{ priceID }}"
-            class="x-card-price price-range price leading-none flex-wrap pl-2 border-l border-solid inline-flex items-center gap-[3px] ml-1"
+            class="x-card-price price-range price leading-none flex-wrap pl-2 border-l border-solid inline-flex items-center gap-0.75 ml-1"
             aria-hidden="true"
             tabindex="-1"
             style="text-align: unset;"

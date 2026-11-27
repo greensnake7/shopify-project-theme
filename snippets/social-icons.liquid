@@ -1,0 +1,262 @@
+<div id="selector-social" class="{% if logo_above %}top-0 inline-flex left-0 lg:flex-row-reverse lg:items-center{% else %}{% if enable_footer %} flex flex-col {% unless social_icons_layout == 'vertical' %}items-center{% else %}items-start{% endunless %} md:items-start{% unless show_social_icons %} md:flex md:items-center{% endunless %}{% else %} flex lg:items-center lg:justify-end relative{% unless header or mobile_nav_bottom %} pt-1.5 pb-1.5{% endunless %}{% endif %}{% endif %}{% unless mobile or menu_drawer %} mr-auto ml-auto{% endunless %}{% if menu_drawer %} pr-1 rtl:pr-0 rtl:pl-1{% endif %}">
+  <ul class="social-list flex {% if social_icons_layout == 'vertical' %}flex-col{% endif %} flex-wrap{% if enable_footer %} pt-2.5 pb-2.5 gap-2 justify-center md:justify-start{% else %} opacity-70{% if logo_above or toolbar_align == 'left' %}{{ class_border_left }}{% else %}{{ class_border_right }}{% endif %}{% unless show_social_icons %} hidden{% endunless %}{% endif %}{% if footer_password_page %} justify-center{% endif %}" role="list">
+    {% unless layout == 'vertical' %}
+      {%- if settings.social_twitter_link != blank -%}
+        <li>
+          <a href="{{ settings.social_twitter_link }}" target="blank" aria-label="Twitter" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-twitter', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%} 
+      {%- if settings.social_facebook_link != blank -%}
+        <li>
+          <a href="{{ settings.social_facebook_link }}" target="blank" aria-label="Facebook" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-facebook', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_pinterest_link != blank -%}
+        <li>
+          <a href="{{ settings.social_pinterest_link }}" target="blank" aria-label="Pinterest" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-pinterest', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_instagram_link != blank -%}
+        <li>
+          <a href="{{ settings.social_instagram_link }}" target="blank" aria-label="Instagram" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-instagram', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_tiktok_link != blank -%}
+        <li>
+          <a href="{{ settings.social_tiktok_link }}" target="blank" aria-label="Tiktok" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-tiktok', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_tumblr_link != blank -%}
+        <li>
+          <a href="{{ settings.social_tumblr_link }}" target="blank" aria-label="Tumblr" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-tumblr', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_snapchat_link != blank -%}
+        <li>
+          <a href="{{ settings.social_snapchat_link }}" target="blank" aria-label="Snapchat" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-snapchat', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_youtube_link != blank -%}
+        <li>
+          <a href="{{ settings.social_youtube_link }}" target="blank" aria-label="Youtube" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-youtube', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_vimeo_link != blank -%}
+        <li>
+          <a href="{{ settings.social_vimeo_link }}" target="blank" aria-label="Vimeo" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-vimeo', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_linkedin_link != blank -%}
+        <li>
+          <a href="{{ settings.social_linkedin_link }}" target="blank" aria-label="Linkedin" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-linkedin', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_line_link != blank -%}
+        <li>
+          <a href="{{ settings.social_line_link }}" target="blank" aria-label="Line" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-line', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_threads_link != blank -%}
+        <li>
+          <a href="{{ settings.social_threads_link }}" target="blank" aria-label="Threads" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-threads', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_patreon_link != blank -%}
+        <li>
+          <a href="{{ settings.social_patreon_link }}" target="blank" aria-label="Patreon" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-patreon', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_kickstarter_link != blank -%}
+        <li>
+          <a href="{{ settings.social_kickstarter_link }}" target="blank" aria-label="Kickstarter" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-kickstarter', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_discord_link != blank -%}
+        <li>
+          <a href="{{ settings.social_discord_link }}" target="blank" aria-label="Discord" class="flex disable-effect hover-text-link w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-media', icon: 'icon-discord', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.email_address != blank -%}
+        <li>
+          <a href="mailto:{{ settings.email_address }}" aria-label="Email" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-alls', icon: 'icon-email', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.phone_number != blank -%}
+        <li>
+          <a aria-label="Phone" href="tel:{{ settings.phone_number }}" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if footer %} border border-solid rounded-full{% endif %}">
+            {%- render 'icon-alls', icon: 'icon-phone', animation_class: animation_class -%}
+          </a>
+        </li>
+      {%- endif -%}
+    {% else %}
+      {%- if settings.social_twitter_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_twitter_link }}" target="blank" aria-label="Twitter" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-twitter', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_twitter_link }}" target="blank" aria-label="Twitter" class="self-center">Twitter</a>
+        </li>
+      {%- endif -%} 
+      {%- if settings.social_facebook_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_facebook_link }}" target="blank" aria-label="Facebook" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-facebook', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_facebook_link }}" target="blank" aria-label="Facebook" class="self-center">Facebook</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_pinterest_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_pinterest_link }}" target="blank" aria-label="Pinterest" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-pinterest', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_pinterest_link }}" target="blank" aria-label="Pinterest" class="self-center">Pinterest</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_instagram_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_instagram_link }}" target="blank" aria-label="Instagram" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-instagram', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_instagram_link }}" target="blank" aria-label="Instagram" class="self-center">Instagram</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_tiktok_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_tiktok_link }}" target="blank" aria-label="Tiktok" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-tiktok', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_tiktok_link }}" target="blank" aria-label="Tiktok" class="self-center">Tiktok</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_tumblr_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_tumblr_link }}" target="blank" aria-label="Tumblr" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-tumblr', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_tumblr_link }}" target="blank" aria-label="Tumblr" class="self-center">Tumblr</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_snapchat_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_snapchat_link }}" target="blank" aria-label="Snapchat" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-snapchat', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_snapchat_link }}" target="blank" aria-label="Snapchat" class="self-center">Snapchat</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_youtube_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_youtube_link }}" target="blank" aria-label="Youtube" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-youtube', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_youtube_link }}" target="blank" aria-label="Youtube" class="self-center">Youtube</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_vimeo_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_vimeo_link }}" target="blank" aria-label="Vimeo" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-vimeo', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_vimeo_link }}" target="blank" aria-label="Vimeo" class="self-center">Vimeo</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_linkedin_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_linkedin_link }}" target="blank" aria-label="Linkedin" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-linkedin', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_linkedin_link }}" target="blank" aria-label="Linkedin" class="self-center">Linkedin</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_line_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_line_link }}" target="blank" aria-label="LINE" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-line', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_line_link }}" target="blank" aria-label="LINE" class="self-center">LINE</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_threads_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_threads_link }}" target="blank" aria-label="Threads" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-threads', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_threads_link }}" target="blank" aria-label="Threads" class="self-center">Threads</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_patreon_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_patreon_link }}" target="blank" aria-label="Patreon" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-patreon', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_patreon_link }}" target="blank" aria-label="Patreon" class="self-center">Patreon</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_kickstarter_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_kickstarter_link }}" target="blank" aria-label="Kickstarter" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-kickstarter', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_kickstarter_link }}" target="blank" aria-label="Kickstarter" class="self-center">Kickstarter</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.social_discord_link != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="{{ settings.social_discord_link }}" target="blank" aria-label="Discord" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-media', icon: 'icon-discord', animation_class: animation_class -%}
+          </a>
+          <a href="{{ settings.social_discord_link }}" target="blank" aria-label="Discord" class="self-center">Discord</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.email_address != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a href="mailto:{{ settings.email_address }}" aria-label="Email" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-alls', icon: 'icon-email', animation_class: animation_class -%}
+          </a>
+          <a href="mailto:{{ settings.email_address }}" aria-label="Email" class="self-center">Email</a>
+        </li>
+      {%- endif -%}
+      {%- if settings.phone_number != blank -%}
+        <li class="flex flex-row disable-effect hover-text-link">
+          <a aria-label="Phone" href="tel:{{ settings.phone_number }}" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0 rtl:pl-4 rtl:pr-0">
+            {%- render 'icon-alls', icon: 'icon-phone', animation_class: animation_class -%}
+          </a>
+          <a href="tel:{{ settings.phone_number }}" class="self-center">Phone</a>
+        </li>
+      {%- endif -%}
+    {% endunless %}
+  </ul>
+</div>
