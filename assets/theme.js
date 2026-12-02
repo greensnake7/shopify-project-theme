@@ -378,7 +378,6 @@ requestAnimationFrame(() => {
   document.addEventListener('alpine:init', () => {
     Alpine.store('xMobileNav', {
       show: false,
-      rendered: false,
       hideTimer: null,
       loading: false,
       currentMenuLinks: [],
@@ -386,10 +385,7 @@ requestAnimationFrame(() => {
       linkOpeners: {},
       open(opener = null) {
         clearTimeout(this.hideTimer);
-        this.rendered = true;
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (this.rendered) this.show = true;
-        }));
+        this.show= true;
         Alpine.store('xOverlay').open();
         this.opener = opener;
         if (opener) this.focusWhenVisible('#mobile-navigation .x-block-mobile-nav-close [role="button"]');
@@ -397,9 +393,6 @@ requestAnimationFrame(() => {
       close() {
         this.show = false;
         clearTimeout(this.hideTimer);
-        this.hideTimer = setTimeout(() => {
-          if (!this.show) this.rendered = false;
-        }, 500);
         Alpine.store('xOverlay').close();
         if (this.opener && this.hasFocus()) this.opener.focus({ preventScroll: true });
         this.opener = null;
@@ -413,12 +406,15 @@ requestAnimationFrame(() => {
       },
       removeActiveLink(linkId) {
         const index = this.currentMenuLinks.indexOf(linkId);
-        if (index !== -1) {
-          this.currentMenuLinks.splice(index, 1);
-        }
+        if (index === -1) return;
         const opener = this.linkOpeners[linkId];
-        delete this.linkOpeners[linkId];
-        if (opener && this.hasFocus()) opener.focus({ preventScroll: true });
+        const removedLinks = this.currentMenuLinks.splice(index);
+        removedLinks.forEach((id) => {
+          delete this.linkOpeners[id];
+        });
+        if (opener && this.hasFocus()) {
+          opener.focus({ preventScroll: true });
+        }
       },
       resetMenu() {
         this.currentMenuLinks = [];
@@ -432,7 +428,7 @@ requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const el = document.querySelector(selector);
           if (!el) return;
-          if (getComputedStyle(el).visibility === 'visible') {
+          if (el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible') {
             el.focus({ preventScroll: true });
           } else if (tries > 0) {
             this.focusWhenVisible(selector, tries - 1);
@@ -440,7 +436,7 @@ requestAnimationFrame(() => {
         });
       },
       trapTab(event, root) {
-        const panels = root.querySelectorAll('.menu-drawer.menu-opening');
+        const panels = [...root.querySelectorAll('.menu-drawer')].filter(panel => panel.getClientRects().length > 0 && getComputedStyle(panel).visibility === 'visible');
         const container = panels.length ? panels[panels.length - 1] : root;
         const items = Alpine.store('xFocusElement').getFocusable(container);
         if (!items.length) return;
@@ -466,20 +462,22 @@ requestAnimationFrame(() => {
 
     Alpine.store('xOverlay', {
       stopScroll: false,
+      showOverlayEl: false,
       open() {
         requestAnimationFrame(() => {
           this.stopScroll = true;
+          this.showOverlayEl = true;
         })
       },
       close() {
         requestAnimationFrame(() => {
           this.stopScroll = false;
+          this.showOverlayEl = false;
         })
       }
     })
   })
 })
-
 
 requestAnimationFrame(() => {
   document.addEventListener('alpine:init', () => {

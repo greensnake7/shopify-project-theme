@@ -1173,6 +1173,62 @@
         "label": "Show breadcrumbs"
       },
       {
+        "type": "checkbox",
+        "id": "show_breadcrumbs_border",
+        "default": false,
+        "label": "Show breadcrumb borders",
+        "visible_if": "{{ settings.show_breadcrumbs }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "full_width_breadcrumb",
+        "default": true,
+        "label": "Make breadcrumbs full width on desktop",
+        "visible_if": "{{ settings.show_breadcrumbs }}"
+      },
+      {
+        "type": "select",
+        "id": "desktop_content_alignment",
+        "options": [
+          {
+            "value": "left",
+            "label": "Left"
+          },
+          {
+            "value": "center",
+            "label": "Center"
+          },
+          {
+            "value": "right",
+            "label": "Right"
+          }
+        ],
+        "default": "left",
+        "label": "Desktop content alignment",
+        "visible_if": "{{ settings.show_breadcrumbs }}"
+      },
+      {
+        "type": "select",
+        "id": "mobile_content_alignment",
+        "options": [
+          {
+            "value": "left",
+            "label": "Left"
+          },
+          {
+            "value": "center",
+            "label": "t:sections.all.content_alignment.options__2.label"
+          },
+          {
+            "value": "right",
+            "label": "t:sections.all.content_alignment.options__3.label"
+          }
+        ],
+        "default": "left",
+        "label": "Mobile content alignment",
+        "visible_if": "{{ settings.show_breadcrumbs }}"
+      },
+      {
         "type": "select",
         "id": "breadcrumbs_separator",
         "options": [
@@ -1283,6 +1339,219 @@
         "id": "show_currency_codes",
         "default": false,
         "label": "Show currency codes"
+      },
+      {
+        "type": "header",
+        "content": "Pre-order"
+      },
+      {
+        "type": "select",
+        "id": "preorder_show",
+        "options": [
+          {
+            "value": "no",
+            "label": "No"
+          },
+          {
+            "value": "yes",
+            "label": "Yes"
+          },
+          {
+            "value": "on_backordered",
+            "label": "When product is out of stock"
+          }
+        ],
+        "default": "no",
+        "label": "Enable",
+        "info": "If 'When product is out of stock' option is selected, please make sure 'Continue selling when out of stock' is enabled in Shopify admin > Product detail page."
+      },
+      {
+        "type": "product_list",
+        "id": "applied_products_preorder",
+        "label": "Apply to products"
+      },
+      {
+        "type": "collection_list",
+        "id": "applied_collections_preorder",
+        "label": "Apply to collections"
+      },
+      {
+        "type": "text",
+        "id": "card_button_preorder",
+        "default": "Pre-order",
+        "label": "Button label"
+      },
+      {
+        "type": "text",
+        "id": "message_preorder",
+        "default": "Ships in 2 weeks",
+        "label": "Pre-order message in shopping cart"
+      },
+    ]
+  },
+  {
+    "name": "Social media",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Social accounts"
+      },
+      {
+        "type": "text",
+        "id": "social_twitter_link",
+        "label": "Twitter (X)",
+        "info": "https://twitter.com/shopify",
+        "default": "https://twitter.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_facebook_link",
+        "label": "Facebook",
+        "info": "https://facebook.com/shopify",
+        "default": "https://facebook.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_pinterest_link",
+        "label": "Pinterest",
+        "info": "https://pinterest.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_instagram_link",
+        "label": "Instagram",
+        "info": "http://instagram.com/shopify",
+        "default": "http://instagram.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_tiktok_link",
+        "label": "TikTok",
+        "info": "https://tiktok.com/@shopify",
+        "default": "https://tiktok.com/@shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_tumblr_link",
+        "label": "Tumblr",
+        "info": "https://shopify.tumblr.com"
+      },
+      {
+        "type": "text",
+        "id": "social_snapchat_link",
+        "label": "Snapchat",
+        "info": "https://www.snapchat.com/add/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_youtube_link",
+        "label": "YouTube",
+        "info": "https://www.youtube.com/shopify",
+        "default": "https://www.youtube.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_vimeo_link",
+        "label": "Vimeo",
+        "info": "https://vimeo.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_linkedin_link",
+        "label": "Linkedin",
+        "info": "https://www.linkedin.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_line_link",
+        "label": "LINE",
+        "info": "https://www.line.me/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_threads_link",
+        "label": "Threads",
+        "info": "https://www.threads.net/@shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_patreon_link",
+        "label": "Patreon",
+        "info": "https://www.patreon.com/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_kickstarter_link",
+        "label": "Kickstarter",
+        "info": "https://www.kickstarter.com/profile/shopify"
+      },
+      {
+        "type": "text",
+        "id": "social_discord_link",
+        "label": "Discord",
+        "info": "https://discord.gg/shopify"
+      },
+      {
+        "type": "text",
+        "id": "email_address",
+        "label": "Email address"
+      },
+      {
+        "type": "text",
+        "id": "phone_number",
+        "label": "Phone number"
+      },
+      {
+        "type": "header",
+        "content": "Sharing options"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_facebook",
+        "default": false,
+        "label": "Share on Facebook"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_twitter",
+        "default": false,
+        "label": "Tweet on Twitter"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_pinterest",
+        "default": false,
+        "label": "Pin on Pinterest"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_whatsapp",
+        "default": false,
+        "label": "Share on Whatsapp"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_telegram",
+        "default": false,
+        "label": "Share on Telegram"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_line",
+        "default": false,
+        "label": "Share on LINE"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_email",
+        "default": false,
+        "label": "Share on Email"
+      },
+      {
+        "type": "checkbox",
+        "id": "share_sms",
+        "default": false,
+        "label": "Share via SMS"
       }
     ]
   }

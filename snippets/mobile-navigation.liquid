@@ -5,7 +5,11 @@
     assign show_custom_menu = true
   endif
   assign menus = section.settings.menus | newline_to_br | strip_newlines | split: '<br />'
-  assign list_menu = menus | join: '||' | prepend: '||' | append: '||' | escape
+  if section.settings.menu_direction == 'left'
+    assign menu_direction = '-translate-x-full'
+  else
+    assign menu_direction = 'translate-x-full'
+  endif
 -%}
 {%- style -%}
   .font-menu-level-0 { font-size: var(--font-size-p3); }
@@ -13,27 +17,33 @@
   .font-menu-level-2 { font-size: var(--font-size-p1); }
 
   #mobile-navigation {
-      contain: style layout;
+      contain: style;
   }
 {%- endstyle -%}
 <template x-if="!$store.xInit.runDispatch">
   <div
     id="mobile-navigation"
-    x-show="$store.xMobileNav.rendered"
-    :class="{ 'menu-opening': $store.xMobileNav.show }"
-    class="menu-drawer invisible fixed z-9999 top-0 bottom-0 w-[90%] max-w-xl motion-reduce overflow-x-hidden {% if section.settings.menu_direction == 'left' %}left-0{% else %}right-0{% endif %}"
+    x-show="$store.xMobileNav.show"
+    x-transition:enter="transition ease-in-out duration-500"
+    x-transition:enter-start="{{ menu_direction }}"
+    x-transition:enter-end="translate-x-0"
+    x-transition:leave="transition ease-in-out duration-500"
+    x-transition:leave-start="translate-x-0"
+    x-transition:leave-end="{{ menu_direction }}"
+    class="fixed z-9999 top-0 bottom-0 w-[90%] max-w-md motion-reduce overflow-x-hidden {% if section.settings.menu_direction == 'left' %}left-0{% else %}right-0{% endif %}"
     role="dialog"
     aria-modal="true"
     aria-label="Menu"
     @keydown.tab="$store.xMobileNav.trapTab($event, $el)"
     @keydown.escape="$store.xMobileNav.close()"
+    @click.away="setTimeout(() => { $store.xMobileNav.close(); }, 0)"
   >
-    <div class="x-container-mobile-nav bg-(--color-background) gradient menu-drawer duration-300 ease-in-out overflow-hidden h-full flex flex-col">
+    <div class="x-container-mobile-nav bg-(--color-background) gradient relative overflow-hidden h-full flex flex-col">
       <div class="x-block-mobile-nav-close pt-4 pb-4 pl-4 pr-4 w-full flex justify-between items-center">
         <span class="font-menu-level-2 uppercase">Menu</span>
         <span
           class="cursor-pointer icon-close-container inline-block group-close-btn rounded-full"
-          @click="setTimeout(() => { $store.xMobileNav.close() }, 0)"
+          @click="setTimeout(() => { $store.xMobileNav.close(); }, 0)"
           @keydown.enter="setTimeout(() => { $store.xMobileNav.close() }, 0)"
           @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.close() }, 0)"
           role="button" tabindex="0"
@@ -48,7 +58,7 @@
           x-data="{ openCur: 0 }"
           id="menu-level-0"
           role="list" 
-          class="menu-parent relative h-full w-full" 
+          class="menu-parent h-full w-full" 
         >
           {%- unless show_custom_menu -%}
             {%- if section.settings.menu != blank -%}
@@ -67,7 +77,7 @@
           {%- if section.settings.show_social_icons -%}
             <li class="x-block-social block-mobile-navigation pl-4 pr-4 block-mobile-navigation-after" {{ block.shopify_attributes }}>
               <div class="pt-2 pb-2 pl-0.5 pr-0.5 flex items-center justify-center opacity-70">
-                {% render 'social-icons', mobile: true, layout: 'vertical' %}
+                {% render 'social-icons', mobile: true, layout: 'horizontal' %}
               </div>
             </li>
           {%- endif -%}

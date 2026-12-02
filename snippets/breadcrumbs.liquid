@@ -1,0 +1,146 @@
+{% liquid
+  assign icon_breadcrumbs = settings.breadcrumbs_separator
+%}
+{% if show_below_title %}
+  <div class="{{ text_alignment }} w-full pt-5 pb-3.5 text-(--colors-text) breadcrumb-below-title">
+    <div class="md:pl-0 md:pr-0">
+      {% unless template.name == 'index' or template.name == 'cart' %}
+        <div class="block" role="navigation" aria-label="Breadcrumb">
+          <a
+            class="nav-link effect-inline text-(--color-link) relative h-fit before-link"
+            href="{{ routes.root_url }}"
+            title="Home"
+          >
+            Home
+          </a>
+          <span
+            class="{% if icon_breadcrumbs == "—" %}border-(--color-text) w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+            aria-hidden="true"
+          >
+            {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+          </span>
+
+          {% if template.name == 'collection' and collection.handle %}
+            {% if current_tags %}
+              <a
+                class="nav-link effect-inline text-(--color-link) relative h-fit before-link"
+                href="{{ collection.url }}"
+                title="{{ collection.title }}"
+              >
+                {{- collection.title | escape -}}
+              </a>
+              <span
+                class="{% if icon_breadcrumbs == "—" %}border-(--colors-text) w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                aria-hidden="true"
+              >
+                {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+              </span>
+              <span>{{ current_tags | join: ' + ' }}</span>
+            {% else %}
+              <span>{{ collection.title | escape }}</span>
+            {% endif %}
+          {% endif %}
+        </div>
+      {% endunless %}
+    </div>
+  </div>
+{% else %}
+  <div class="bg-(--color-background-secondary) {% if settings.show_breadcrumbs_border %}border-t border-b{% endif %}">
+    <div class="w-full pt-3.5 pb-3.5 text-(--colors-text) {% if settings.full_width_breadcrumb %}md:pl-5 md:pr-5 {% else %}page-width{% endif %} pl-5 pr-5">
+      <div class="md:pl-0 md:pr-0 {%- if settings.mobile_content_alignment == 'center' %} text-center{% elsif settings.mobile_content_alignment == 'left' %} text-left{% else %} text-right{% endif -%} {%- if settings.desktop_content_alignment == 'center' %} md:text-center{% elsif settings.desktop_content_alignment == 'left' %} md:text-left{% else %} md:text-right{% endif %}">
+        {% unless template.name == 'index' or template.name == 'cart' %}
+          <div class="block" role="navigation" aria-label="Breadcrumb">
+            <a
+              class="nav-link text-(--color-link) relative h-fit before-link"
+              href="{{ routes.root_url }}"
+              title="Home"
+            >
+              Home
+            </a>
+            <span
+              class="{% if icon_breadcrumbs == "—" %}border-(--color-text) w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+              aria-hidden="true"
+            >
+              {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+            </span>
+            {% if template.name == 'page' %}
+              <span>{{ page.title | escape }}</span>
+            {% elsif template.name == 'product' %}
+              {% if collection %}
+                <a
+                  class="nav-link effect-inline text-(--color-link) relative h-fit before-link"
+                  href="{{ collection.url }}"
+                  title="{{ collection.title }}"
+                >
+                  {{- collection.title | escape -}}
+                </a>
+                <span
+                  class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                  aria-hidden="true"
+                >
+                  {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+                </span>
+              {% endif %}
+              <span>{{ product.title | escape }}</span>
+            {% elsif template.name == 'collection' and collection.handle %}
+              {% if current_tags %}
+                <a
+                  class="nav-link effect-inline text-(--color-link) relative h-fit before-link"
+                  href="{{ collection.url }}"
+                  title="{{ collection.title }}"
+                >
+                  {{- collection.title | escape -}}
+                </a>
+                <span
+                  class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                  aria-hidden="true"
+                >
+                  {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+                </span>
+                <span>{{ current_tags | join: ' + ' }}</span>
+              {% else %}
+                <span>{{ collection.title | escape }}</span>
+              {% endif %}
+            {% elsif template.name == 'blog' %}
+              {% if current_tags %}
+                <a
+                  class="nav-link effect-inline text-(--color-link) relative h-fit before-link"
+                  href="{{ blog.url }}"
+                  title="{{ blog.title }}"
+                >
+                  {{- blog.title | escape -}}
+                </a>
+                <span
+                  class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                  aria-hidden="true"
+                >
+                  {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+                </span>
+                <span>{{ current_tags | join: ' + ' }}</span>
+              {% else %}
+                <span>{{ blog.title | escape }}</span>
+              {% endif %}
+            {% elsif template.name == 'article' %}
+              <a
+                class="nav-link effect-inline text-(--color-link) relative h-fit"
+                href="{{ blog.url }}"
+                title="{{ blog.title }}"
+              >
+                {{- blog.title | escape -}}
+              </a>
+              <span
+                class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                aria-hidden="true"
+              >
+                {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
+              </span>
+              <span>{{ article.title | escape }}</span>
+            {% else %}
+              <span>{{ page_title | escape }}</span>
+            {% endif %}
+          </div>
+        {% endunless %}
+      </div>
+    </div>
+  </div>
+{% endif %}

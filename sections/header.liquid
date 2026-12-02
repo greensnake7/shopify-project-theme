@@ -100,7 +100,7 @@
           %}
         </div>
         <div class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 {% if logo_position == 'left' %}hidden{% else %}block{% endif %} {% if enable_hamburger_menu %}md:block{% else %}md:hidden{% endif %}"
-          @click="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
+          @click="setTimeout(() => { $store.xOverlay.showOverlayEl = true; $store.xMobileNav.open($el) }, 0)"
           role="button"
           tabindex="0"
           @keydown.enter="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
@@ -221,7 +221,7 @@
       </div>
     {% endif %}
   </div>
-  <div x-cloak x-show="$store.xHeader.showSearchBar" class="fixed top-0 bottom-0 left-0 right-0 cursor-pointer z-20 transition-opacity duration-500 bg-[#c9c9c9]/30 backdrop-blur-xs"></div>
+  <div x-cloak x-show="$store.xOverlay.showOverlayEl" class="fixed top-0 bottom-0 left-0 right-0 cursor-pointer z-20 transition-opacity duration-500 bg-[#c9c9c9]/30 backdrop-blur-xs"></div>
 </div>
 {% schema %}
 {

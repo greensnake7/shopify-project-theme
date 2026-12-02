@@ -125,7 +125,7 @@
                                   src="{{ product.featured_media | image_url: width: 150 }}"
                                   alt="{{ product.featured_media.alt | split: "#" | first | escape }}"
                                   width="{{ product.featured_media.width }}"
-                                  {% if settings.enable_lazy_loading_image %}loading="lazy"{% else %}loading="eager"{% endif %}
+                                  loading="eager"
                                   onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
                                   height="{{ product.featured_media.height }}"
                                   class="w-full aspect-(--si-img-ratio) object-cover image-hover z-0 animate-Xpulse skeleton-image"
@@ -228,7 +228,7 @@
                                   src="{{ collection.featured_image | image_url: width: 300 }}"
                                   alt="{{ collection.featured_image.alt | escape }}"
                                   width="{{ collection.featured_image.width }}"
-                                  {% if settings.enable_lazy_loading_image %}loading="lazy"{% else %}loading="eager"{% endif %}
+                                  loading="eager"
                                   onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
                                   height="{{ collection.featured_image.height }}"
                                   class="w-full aspect-(--si-img-ratio) object-cover image-hover z-0 animate-Xpulse skeleton-image"
@@ -325,7 +325,7 @@
                                   src="{{ article.image.src | image_url: width: 300 }}"
                                   alt="{{ article.image.alt | escape }}"
                                   width="{{ article.image.width }}"
-                                  {% if settings.enable_lazy_loading_image %}loading="lazy"{% else %}loading="eager"{% endif %}
+                                  loading="eager"
                                   onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
                                   height="{{ article.image.height }}"
                                   class="w-full aspect-(--si-img-ratio) object-cover image-hover z-0 animate-Xpulse skeleton-image"

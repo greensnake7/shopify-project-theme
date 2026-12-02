@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "./splide.min.css" layer(components);
 
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-border);
+  }
+}
+
 @source "../sections";
 @source "../snippets";
 @source "../templates";
