@@ -696,7 +696,6 @@ requestAnimationFrame(() => {
 
           el.splide = splide;
           splide.mount();
-          console.log('splide:mount');
           if (configs.videoProduct) {
             const move = splide.Components.Move;
             move.translate(move.toPosition(0));  
@@ -721,10 +720,8 @@ requestAnimationFrame(() => {
         }
 
         if (window.Splide) {
-          console.log('yes');
           initSlider();
         } else {
-          console.log('no');
           window.addEventListener('load', initSlider, { once: true });
         }
       },

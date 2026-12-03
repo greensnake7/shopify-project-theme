@@ -3,22 +3,7 @@
   if settings.edges_type == 'rounded_corners'
     assign rounded_class = 'rounded-[10px]'
   endif
-  assign ratio = 'pb-[100%]' 
-  assign ratio_num = 100
-  case section.settings.image_ratio
-    when "portrait"
-      assign ratio = 'pb-[150%]'
-      assign ratio_num = 150
-    when "landscape"
-      assign ratio = 'pb-[75%]'
-      assign ratio_num = 75
-    when "wide"
-      assign ratio = 'pb-[56%]'
-      assign ratio_num = 56
-    when "3/4"
-      assign ratio = 'pb-[133%]'
-      assign ratio_num = 133
-  endcase
+  assign ratio = section.settings.image_ratio 
 
   if section.settings.desktop_layout == "right"
     assign margin_thumbnail = "mr-2 md:mr-0 md:ml-2"
@@ -61,7 +46,7 @@
 {% if show_media_with_tag_alt %}
 @media (max-width: 767px) {
   #x-product-{{ section.id }}:not(.is-initialized) > .splide__track {
-    min-height: calc({% if mobile_media_full %}100vw{% else %}(100vw - 40px){% endif %} * {{ ratio_num }} / 100);
+    min-height: calc({% if mobile_media_full %}100vw{% else %}(100vw - 40px){% endif %} * {% if ratio == 'natural' %}1{% else %}{{ ratio }}{% endif %});
   }
 }
 {% endif %}
@@ -122,7 +107,7 @@
     "section_id": "{{ section.id }}",
     "thumbnail_direction": "{{ section.settings.thumbnail_position }}",
     "video_autoplay": {{ video_autoplay | default: false }},
-    "video_loop": {{ section.settings.enable_video_loop | default: false }}
+    "video_loop": true
   }
 {%- endcapture %}
 {%- capture sizes -%}
@@ -301,7 +286,7 @@
         {% if show_thumbnail_desktop or show_thumbnail_mobile %}
           "thumbs": "x-product-thumbnail-{{ section.id }}",
           "thumbs_direction": "{{ section.settings.thumbnail_position }}",
-          "enableThumbnailOverlay": {{ section.settings.enable_thumbnail_overlay }},
+          "enableThumbnailOverlay": true,
         {% endif %}
         "events": [
           {
@@ -314,7 +299,7 @@
       })'
     >
       <div class="splide__track">
-        <div class="x-badges-container pointer-events-none z-10 fs-p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
+        <div class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
         <div id="media_product-{{ section.id }}" class="splide__list flex">
           {% if product.media.size > 0 %}
             {%- assign media_index = 1 -%}
@@ -368,7 +353,7 @@
             {% endfor %}
           {% else %}
             <div data-type="image" class="splide__slide x-splide-slide product-media product-media--image featured-image" index="0">     
-              <div class="relative overflow-hidden {{ ratio }} {{ rounded_class }}">
+              <div class="relative overflow-hidden aspect-{{ ratio }} {{ rounded_class }}">
                 {% render 'icon-placeholder', icon: 'icon-product', class: 'bg-[#c9c9c9] text-[#acacac] w-full h-full absolute top-0 left-0' %}
               </div>
             </div>
@@ -441,7 +426,7 @@
                 data-media-option="{% if variant_images contains first_media.src %}{{ section.id }}-{{ first_media.id }}{% endif %}"
               {% endif %}
             >
-              <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 fs-p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
+              <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
               {%- render 'media', 
                 media: first_media,
                 zoom_effect: zoom_effect,
@@ -497,7 +482,7 @@
                   data-media-option="{% if variant_images contains media.src %}{{ section.id }}-{{ media.id }}{% endif %}"
                 {% endif %}
               >
-                <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 fs-p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
+                <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
                 {%- render 'media', 
                   media: media,
                   zoom_effect: zoom_effect,
@@ -523,7 +508,7 @@
           {% endfor %}
         {% else %}
           <div data-type="image" class="product-media product-media--image w-full">
-            <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 fs-p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4"></div>
+            <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4"></div>
             <div class="relative overflow-hidden" >
               {{ 'product-1' | placeholder_svg_tag: 'bg-neutral-200 w-full h-full' }}
             </div>
@@ -577,9 +562,6 @@
                     {% if zoom_effect == 'gallery' and product.media.size > 1 -%}
                       "thumbs": "x-zoom-thumbnail-{{ section.id }}",
                       "thumbs_direction": "horizontal",
-                    {%- endif %}
-                    {% if is_rtl -%}
-                      "direction": "rtl",
                     {%- endif %}
                     "perPage": 1,
                     "perMove": 1,

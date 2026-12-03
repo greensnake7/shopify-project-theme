@@ -60,6 +60,9 @@
       };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide/dist/js/splide.min.js" defer></script>
+    {%- if request.design_mode -%}
+      <script src="{{ 'theme-edit-mode.js' | asset_url }}" defer></script>
+    {%- endif -%}
     {% if settings.theme_mode_enabled %}
       <script src="{{ 'dark-mode.js' | asset_url }}" defer></script>
     {% endif %}

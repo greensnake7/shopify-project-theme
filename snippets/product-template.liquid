@@ -1,5 +1,5 @@
-<link rel="preload" href="{{ 'model-css.css' | asset_url }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="{{ 'model-css.css' | asset_url }}"></noscript>
+{% comment %} <link rel="preload" href="{{ 'model-css.css' | asset_url }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{{ 'model-css.css' | asset_url }}"></noscript> {% endcomment %}
 
 {%-liquid
   assign unavailable_text = 'Unavailable'
@@ -205,22 +205,18 @@
 
 <div 
   id="x-product-template-{{ product.id }}-{{ section.id }}"
-  class="x-product-{{ section.id }} preload-image w-full relative{% unless full_width and product != blank %} content-{{ section.id }}{% endunless %}"
+  class="x-product-{{ section.id }} preload-image w-full relative{% unless product != blank %} content-{{ section.id }}{% endunless %}"
   x-data="{ showStickyATC: false, readySticky: false }"
   {% if product != blank %}x-intersect.once='$store.xProductRecently.setProduct("{{ product.id }}")'{% endif %}
 >
-  <div class="ltr flex relative flex-wrap{% if mobile_media_full %} full-width-mobile{% endif %}{% unless full_width or full_width_main_page %}{% unless section.settings.quick_view_type =='drawer' %} page-width{% endunless %}{% else %}{% unless featured_product %} full-width{% endunless %}{% endunless %}{% if section.settings.quick_view_type == 'drawer' %} flex-col{% elsif section.settings.desktop_layout == "right" %} flex-row-reverse {% else %} {% endif %} section-padding">
+  <div class="ltr flex relative flex-wrap{% if mobile_media_full %} full-width-mobile{% endif %}{% unless section.settings.quick_view_type =='drawer' %} page-width{% endunless %}{% if section.settings.quick_view_type == 'drawer' %} flex-col{% elsif section.settings.desktop_layout == "right" %} flex-row-reverse {% else %} {% endif %} section-padding">
     {%- if product != blank -%}
       <div class="product-media-container w-full relative quick-view:md:pb-0 {% if section.settings.quick_view_type =='drawer' %}w-full{% else %}quick-view:md:w-[45%] md:w-1/2{% endif %} pb-7 md:pb-0
-        {%- if full_width -%}
-          {%- unless mobile_media_full %} pr-5 pl-5{% endunless %} md:pl-12 md:pr-12 lg:pl-21 lg:pr-21
+        {%- if section.settings.desktop_layout == "right" -%}
+          {% unless section.settings.quick_view_type == 'drawer' %} quick-view:md:pl-6 quick-view:md:pr-0{% endunless %}
         {%- else -%}
-          {%- if section.settings.desktop_layout == "right" -%}
-            {%- if spacing_col == 'small' %} product-page:md:pl-5  product-page:lg:pl-8   {% endif %} {% unless section.settings.quick_view_type == 'drawer' %}quick-view:md:pl-6 quick-view:md:pr-0  {% endunless %}
-          {%- else -%}
-            {%- if spacing_col == 'small' %} product-page:md:pr-5  product-page:lg:pr-8   {% endif %} {% unless section.settings.quick_view_type == 'drawer' %}quick-view:md:pr-6 quick-view:md:pl-0  {% endunless %}
-          {%- endif -%}
-        {%- endif %}"
+          {% unless section.settings.quick_view_type == 'drawer' %} quick-view:md:pr-6 quick-view:md:pl-0{% endunless %}
+        {%- endif -%}"
       >
         {% liquid
           if product.media.size == 1
@@ -229,7 +225,7 @@
             endif
             assign show_thumbnail_mobile = false
           endif
-        %}s
+        %}
         {%- render 'media-gallery',
           product: product,
           is_product_page: is_product_page,
@@ -253,28 +249,24 @@
       {% liquid
         assign rounded_class = ""
         if settings.edges_type == 'rounded_corners'
-          if mobile_media_full and full_width
+          if mobile_media_full == false
             assign rounded_class = "rounded-md"
-          elsif mobile_media_full and full_width == false
-            assign rounded_class = "rounded-md md:rounded-none"
-          elsif mobile_media_full == false and full_width
+          else
             assign rounded_class = "rounded-none md:rounded-md"
           endif
         endif
       %}
-      <div class="product-content-container w-full relative {{ rounded_class }} {% if section.settings.quick_view_type =='drawer' %}w-full pl-4 pr-4{% else %}quick-view:md:w-[55%] md:w-1/2{% endif %}{% if mobile_media_full %} pr-5 pl-5{% endif %}{% if full_width %} pl-5 pr-5 md:pr-0 md:pl-0{% else %} md:pl-0 md:pr-0{% endif %}{% if section.settings.desktop_layout == "right" %} flex product-page:md:justify-end {% else %}  {% endif %}{% if featured_product and full_width %} content-{{ section.id }} pt-8 pb-12 {{ class_padding_light }} {{ class_padding_dark }}{% else %} pt-0 pb-0{% endif %}">
-        {%- if featured_product and full_width -%}
+      <div class="product-content-container w-full relative {{ rounded_class }} {% if section.settings.quick_view_type =='drawer' %}w-full pl-4 pr-4{% else %}quick-view:md:w-[55%] md:w-1/2{% endif %}{% if mobile_media_full %} pr-5 pl-5{% endif %} md:pl-0 md:pr-0{% if section.settings.desktop_layout == "right" %} flex md:justify-end {% else %}  {% endif %}{% if featured_product %} content-{{ section.id }} pt-8 pb-12{% else %} pt-0 pb-0{% endif %}">
+        {%- if featured_product -%}
           <div class="content-{{ section.id }} hidden md:block absolute -z-10 top-0 bottom-0{% if section.settings.desktop_layout =="left" %} right-0{% else %} left-0{% endif %}"></div>
         {%- endif -%}
         <div id="ProductInfo-{{ section.id }}"
           class="parent-element product-info w-full pb-1 max-w-[{{ settings.page_width | divided_by: 2 | plus: 20 }}px]
             {%- if enable_sticky_image %} sticky top-[calc(var(--height-header)+5rem)]{% endif -%}
-            {%- if section.settings.desktop_layout =="left" %} lg:pl-0  md:pr-5   quick-view:md:pl-6  
-              {%- if spacing_col == 'small' %} product-page:md:pl-5   product-page:lg:pl-8  {% else %} product-page:md:pl-12   product-page:lg:pl-[84px]  {% endif -%}
-              {%- if full_width %} lg:pr-5  {% endif -%}
+            {%- if section.settings.desktop_layout =="left" %} lg:pl-0  md:pr-5 quick-view:md:pl-6  
+              md:pl-12 lg:pl-[84px]
             {%- else %} lg:pr-0 md:pl-5 quick-view:md:pr-6
-              {%- if spacing_col == 'small' %} product-page:md:pr-5   product-page:lg:pr-8  {% else %} product-page:md:pr-12   product-page:lg:pr-[84px]  {% endif -%}
-              {%- if full_width %} lg:pl-5  {% endif -%}
+              md:pr-12 lg:pr-[84px]
             {%- endif %}"
         >
           <div class="flex gap-x-2.5 flex-wrap">
@@ -298,11 +290,13 @@
               {%- endif -%}
             {%- endif -%}
             {%- if product.title != blank and section.settings.show_product_name -%}
-              <div class="mb-4 md:mb-6 w-full{% unless settings.disable_heading_animation %} overflow-hidden{% endunless %}"{% unless settings.disable_heading_animation %} x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')"{% endunless %}>
-                <{{ section.settings.heading_tag }} class="product-title h2 title-size--{{ section.id }}{% if show_content_center %} text-center{% endif %}{% unless settings.disable_heading_animation %} anm-move-up{% endunless %} type-{{ section.settings.heading_style }}{% if section.settings.different_heading_style_mobile %} type-mobile-{{ section.settings.heading_style_mobile }}{% endif %}">{{ product.title | escape }}</{{ section.settings.heading_tag }}>
+              <div class="mb-4 md:mb-6 w-full overflow-hidden"
+                x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')"
+              >
+                <{{ section.settings.heading_style }} class="product-title{% if show_content_center %} text-center{% endif %} anm-move-up">{{ product.title | escape }}</{{ section.settings.heading_style }}>
               </div>
             {%- endif -%}
-            {%- for block in section.blocks -%}
+            {% comment %} {%- for block in section.blocks -%}
               {%- case block.type -%}
                 {%- when '@app' -%}
                   <div class="x-block-app mb-4 md:mb-6 w-full app-block{% if show_content_center %} text-center{% endif %}">
@@ -2005,7 +1999,7 @@
                         {{ block.settings.badge | image_url: width: block.settings.badge.width }} {{ block.settings.badge.width }}w"
                         src="{{ block.settings.badge | image_url: width: 1780 }}"
                         alt="{{ block.settings.badge.alt | escape }}"
-                        sizes="(min-width: {{ settings.page_width }}px){% if full_width %} 50vw{% else %} {{ settings.page_width | divided_by: 2 }}px{% endif %}, (min-width: 768px) 50vw, 100vw"
+                        sizes="(min-width: {{ settings.page_width }}px) {{ settings.page_width | divided_by: 2 }}px, (min-width: 768px) 50vw, 100vw"
                         loading="{{ loading }}"
                         onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
                         width="{{ block.settings.badge.width }}"
@@ -2731,22 +2725,22 @@
                     {%- endif -%}
                   {%- endif -%}
               {%- endcase -%}
-            {%- endfor -%}
+            {%- endfor -%} {% endcomment %}
             <div class="properties_re_render-{{ section.id }}">
               {% if settings.preorder_show != 'no' %}
                 <div class="hidden" id="preorder-{{ section.id }}">
                   {% if can_show_preorder %}
                     {% liquid  
-                      assign message_preorder = 'general.preorder.message_preorder' | t
+                      assign message_preorder = "This product is pre-ordered"
                       if settings.message_preorder != blank
                         assign message_preorder = settings.message_preorder
                       endif 
                     %}
-                    <input form="{{ product_form_id }}" name="properties[{{ 'general.preorder.name' | t }}]" aria-label="{{ 'general.preorder.name' | t }}" value="{{ message_preorder }}"/>
+                    <input form="{{ product_form_id }}" name="properties[Preorder]" value="{{ message_preorder }}"/>
                   {% endif %}
                 </div>
               {% endif %}
-              <div class="hidden{% if disable_cart_edt %} disable-cart-edt{% endif %}" id="cart-edt-{{ section.id }}">
+              {% comment %} <div class="hidden{% if disable_cart_edt %} disable-cart-edt{% endif %}" id="cart-edt-{{ section.id }}">
                 {% if settings.show_in_cart_items != 'none' %}
                   {% if can_show_preorder != true and product.selected_or_first_available_variant.requires_shipping == true or can_show_preorder and settings.hide_when_pre_order != true %}
                     {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, product_form_id: product_form_id, disable_cart_edt: disable_cart_edt %}
@@ -2756,19 +2750,18 @@
                     {% if disable_cart_edt %}
                       <input
                         name="properties[_preorder]"
-                        aria-label="{{ 'general.preorder.name' | t }}"
                         value="preorder"
                         form="{{ product_form_id }}"
                       >
                     {% endif %}
                   {% endif %}
                 {% endif %}
-              </div>
+              </div> {% endcomment %}
             </div>
           </div>
         </div>
 
-        {%- if block_sticky_add_to_cart -%}
+        {% comment %} {%- if block_sticky_add_to_cart -%}
           {% liquid
             assign ratio = 100
             case section.settings.image_ratio
@@ -3120,8 +3113,8 @@
             </div>
           </div>
           <script src="{{ 'sticky-atc.js' | asset_url }}" defer></script>
-        {%- endif -%}
-        <script src="{{ 'gift-card-recipient.js' | asset_url }}" defer></script>
+        {%- endif -%} {% endcomment %}
+        <script src="{{ 'gift-card-recipent.js' | asset_url }}" defer></script>
       </div>
     {% endif %}
   </div>
