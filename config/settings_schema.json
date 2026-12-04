@@ -737,7 +737,7 @@
             "label": "Rounded corners"
           }
         ],
-        "default": "square",
+        "default": "rounded_corners",
         "label": "t:settings_schema.design.edges"
       },
       {

@@ -49,7 +49,7 @@
         {% if zoom_effect %}
           @click.prevent="zoomOpen('{{ media.position }}', true)"
         {% endif %}
-        class="block w-full relative overflow-hidden{% if ratio != "natural" %} aspect-{{ ratio }}{% endif %}{% if rounded_corner_image %}{% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px]{% endif %} animate-Xpulse skeleton-image">
+        class="block w-full relative overflow-hidden{% if ratio != "natural" %} aspect-(--pd-image-ratio){% endif %} {% if rounded_corner_image %}rounded-[10px]{% endif %} animate-Xpulse skeleton-image">
         {%- if is_product_page and index == 1 -%}
           {{ media.preview_image | image_url: width: 1780 | image_tag: widths: '375, 450, 750, 900, 1100, 1500, 1780', sizes: sizes, preload: true, loading: 'lazy', class: '!hidden' }}
         {%- endif -%}
@@ -123,7 +123,7 @@
       <div
         {% comment %} x-intersect="videoHandleIntersect()" {% endcomment %}
         x-intersect:leave="$store.xVideo.pause($el)"
-        class="relative external-video {% if ratio == "natural" %} aspect-4/3{% else %} aspect-{{ ratio }}{% endif %}{% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %}"{% unless media_layout != 'thumbnail_slider' %} tabindex="-1"{% endunless %}>
+        class="relative external-video {% if ratio == "natural" %} aspect-4/3{% else %} aspect-(--pd-image-ratio){% endif %}{% if rounded_corner_image %} rounded-[10px] overflow-hidden{% endif %}"{% unless media_layout != 'thumbnail_slider' %} tabindex="-1"{% endunless %}>
         {%- if media.media_type == 'video' -%}
           <div {% if video_autoplay %}x-intersect="$store.xVideo.play($el)"{% else %}@click.prevent="$store.xVideo.mp4Thumbnail($el, $event)"{% endif %}>
             {{ media | media_tag: image_size: '1024x', autoplay: video_autoplay, loop: section.settings.enable_video_loop, controls: true, loading: 'lazy', class: 'w-full h-full absolute video top-1/2 -translate-y-1/2' | replace: '<img ', '<img loading="lazy" alt="" ' }}
@@ -202,7 +202,7 @@
       x-intersect.once.margin.200px="productModelInit"
       x-intersect:leave="productModelPauseViewer"
     >
-      <div class="relative w-full {% if ratio == "natural" %}{% if media_layout == 'thumbnail_slider' %}aspect-auto is-active:aspect-square{% else %}aspect-square{% endif %}{% elsif ratio == "pb-[150%]" %}aspect-5/6{% else %}{{ ratio }}{% endif %}{% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %}">
+      <div class="relative w-full {% if ratio == "natural" %}{% if media_layout == 'thumbnail_slider' %}aspect-auto is-active:aspect-square{% else %}aspect-square{% endif %}{% elsif ratio == "2/3" %}aspect-5/6{% else %}aspect-(--pd-image-ratio){% endif %} {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}">
         <button
           data-media-id="{{ media.id }}"
           class="absolute top-0 left-0 w-full h-full"

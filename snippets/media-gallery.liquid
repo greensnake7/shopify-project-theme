@@ -35,72 +35,77 @@
   endif
 -%}
 {% style %}
-.transition-fade .x-splide-slide.is-active .image-detail,
-.transition-fade .x-splide-slide:first-child .image-detail, 
-.transition-fade .x-splide-slide.is-next .image-detail {
-  display: block;
-}
-.transition-fade .x-splide-slide .image-detail {
-  display: none;
-}
-{% if show_media_with_tag_alt %}
-@media (max-width: 767px) {
-  #x-product-{{ section.id }}:not(.is-initialized) > .splide__track {
-    min-height: calc({% if mobile_media_full %}100vw{% else %}(100vw - 40px){% endif %} * {% if ratio == 'natural' %}1{% else %}{{ ratio }}{% endif %});
+  {% if ratio != 'natural' %}
+    #product-media-{{ section.id }} {
+      --pd-image-ratio: {{ ratio }};
+    }
+  {% endif %}
+  .transition-fade .x-splide-slide.is-active .image-detail,
+  .transition-fade .x-splide-slide:first-child .image-detail, 
+  .transition-fade .x-splide-slide.is-next .image-detail {
+    display: block;
   }
-}
-{% endif %}
-{% if quick_view %}
-  #x-product-{{ section.id }} {
-    box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-    {% if settings.edges_type == 'rounded_corners' %}
-      border-radius: 10px;
+  .transition-fade .x-splide-slide .image-detail {
+    display: none;
+  }
+  {% if show_media_with_tag_alt %}
+  @media (max-width: 767px) {
+    #x-product-{{ section.id }}:not(.is-initialized) > .splide__track {
+      min-height: calc((100vw - 40px) * {% if ratio == 'natural' %}1{% else %}{{ ratio }}{% endif %});
+    }
+  }
+  {% endif %}
+  {% if quick_view %}
+    #x-product-{{ section.id }} {
+      box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
+      {% if settings.edges_type == 'rounded_corners' %}
+        border-radius: 10px;
+      {% endif %}
+    }
+    {% if show_thumbnail_desktop == false %}
+      @media (min-width: 768px) {
+        #product-media-{{ section.id }} .splide-image::before {
+          content: "";
+          position: absolute;
+          width: 100%;
+          top: 0;
+          left: 0;
+          height: calc(100% - 68px);
+          box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
+          {% if settings.edges_type == 'rounded_corners' %}
+            border-radius: 10px;
+          {% endif %}
+        }
+        #x-product-{{ section.id }} {
+          box-shadow: unset;
+        }
+      }
     {% endif %}
-  }
-  {% if show_thumbnail_desktop == false %}
-    @media (min-width: 768px) {
-      #product-media-{{ section.id }} .splide-image::before {
-        content: "";
-        position: absolute;
-        width: 100%;
-        top: 0;
-        left: 0;
-        height: calc(100% - 68px);
-        box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-        {% if settings.edges_type == 'rounded_corners' %}
-          border-radius: 10px;
-        {% endif %}
+    {% if show_thumbnail_mobile == false %}
+      @media (max-width: 767px) {
+        #product-media-{{ section.id }} .splide-image::before {
+          content: "";
+          position: absolute;
+          width: 100%;
+          top: 0;
+          left: 0;
+          height: calc(100% - 60px);
+          box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
+          {% if settings.edges_type == 'rounded_corners' %}
+            border-radius: 10px;
+          {% endif %}
+        }
+        #x-product-{{ section.id }} {
+          box-shadow: unset;
+        }
       }
-      #x-product-{{ section.id }} {
-        box-shadow: unset;
-      }
+    {% endif %}
+  {% endif %}
+  {% if enable_sticky_image %}
+    #product-media-{{ section.id }} {
+      transition: top 0.5s ease-in-out;
     }
   {% endif %}
-  {% if show_thumbnail_mobile == false %}
-    @media (max-width: 767px) {
-      #product-media-{{ section.id }} .splide-image::before {
-        content: "";
-        position: absolute;
-        width: 100%;
-        top: 0;
-        left: 0;
-        height: calc(100% - 60px);
-        box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-        {% if settings.edges_type == 'rounded_corners' %}
-          border-radius: 10px;
-        {% endif %}
-      }
-      #x-product-{{ section.id }} {
-        box-shadow: unset;
-      }
-    }
-  {% endif %}
-{% endif %}
-{% if enable_sticky_image %}
-  #product-media-{{ section.id }} {
-    transition: top 0.5s ease-in-out;
-  }
-{% endif %}
 {% endstyle %}
 {%- capture setting -%}
   {
@@ -111,23 +116,20 @@
   }
 {%- endcapture %}
 {%- capture sizes -%}
-  (min-width: {{ page_width }}px) {% if section.settings.full_width %}50vw{% else %}{% if section.settings.desktop_media_layout == "2_columns" %}{{ page_width | divided_by: 4 }}px{% else %}{{ page_width | divided_by: 2 }}px{% endif %}{% endif %}, (min-width: 767px) {% if section.settings.desktop_media_layout == "2_columns" %} 25vw{% else %} 50vw{% endif %}, 100vw
+  (min-width: {{ page_width }}px) {% if section.settings.desktop_media_layout == "2_columns" %}{{ page_width | divided_by: 4 }}px{% else %}{{ page_width | divided_by: 2 }}px{% endif %}, (min-width: 767px) {% if section.settings.desktop_media_layout == "2_columns" %} 25vw{% else %} 50vw{% endif %}, 100vw
 {%- endcapture -%}
 <div
   id="product-media-{{ section.id }}"
-  class="{% if enable_sticky_image %}sticky top-[calc(var(--height-header)+5rem)] quick-view:top-0{% else %}relative{% endif %}"
+  class="{% if enable_sticky_image %}sticky top-0 quick-view:top-0{% else %}relative{% endif %}"
   x-data='xProductMedia({{ setting }})'
   {% if show_media_with_variant_selected and product.has_only_default_variant == false and product.media.size > 0 %}
     data-media-with-variant-selected="true"
   {% endif %}
 >
-  <a href="#ProductInfo-{{ section.id }}" class="skip-to-content not-icon absolute -z-10 mt-0.5 ml-0.5 hidden lg:block button button-solid pt-2.5 pb-2.5 pl-6 pr-6 lg:pt-3 lg:pb-3 justify-center cursor-pointer">
-    Skip to product information
-  </a>
   <div class="splide-image flex{% if section.settings.thumbnail_position =="horizontal" %} flex-col-reverse{% elsif section.settings.desktop_layout == "right" %} md:flex-row-reverse{% endif %}">
     <div
       id="x-product-thumbnail-{{ section.id }}"
-      class="select-none duration-150 overflow-auto hide-scrollbar scroll-smooth{% unless show_thumbnail_mobile %} hidden{% endunless %}{% if show_thumbnail_desktop and product.media.size > 1 and media_layout == 'thumbnail_slider' %} md:block{% else %} md:hidden{% endif %}{% if section.settings.thumbnail_position =="vertical" %} relative w-[15%] min-w-11.25 md:min-w-16.25 max-w-22.5 lg:min-w-21.25 {{ margin_thumbnail }}{% else %} mt-2{% endif %}"
+      class="select-none duration-150 overflow-auto hide-scrollbar scroll-smooth{% unless show_thumbnail_mobile %} hidden{% endunless %}{% if show_thumbnail_desktop and product.media.size > 1 and media_layout == 'thumbnail_slider' %} md:block{% else %} md:hidden{% endif %}{% if section.settings.thumbnail_position =="vertical" %} relative w-[15%] min-w-16.25 md:min-w-18.75 lg:min-w-21.25 max-w-22.5 {{ margin_thumbnail }}{% else %} mt-2{% endif %}"
       x-ref="thumbnail"
       :class="thumbnailGrabbingClass"
       x-on:mousedown="thumbnailHandleMouseDown($event)"
@@ -135,7 +137,7 @@
       x-on:mouseleave="thumbnailHandleMouseLeave()"
       x-on:mouseup="thumbnailHandleMouseUp()"
     >
-      <div class="flex flex-1 max-w-full gap-x-2 gap-y-1.5{% if section.settings.thumbnail_position =="vertical" %} flex-col absolute w-full{% else %} w-fit{% endif %}{% if show_thumbnail_mobile and section.settings.thumbnail_position == "horizontal" %} h-17{% endif %}">
+      <div class="flex flex-1 max-w-full gap-x-2 gap-y-1.5{% if section.settings.thumbnail_position =="vertical" %} flex-col absolute w-full{% else %} w-fit{% endif %}">
         {% if product.media.size > 0 %}
           {% if product.selected_or_first_available_variant.featured_media and show_first_image_avaiable %}
             {% assign first_media = product.selected_or_first_available_variant.featured_media %}
@@ -167,9 +169,9 @@
                 data-media-option="{% if variant_images contains first_media.src %}{{ section.id }}-{{ first_media.id }}{% endif %}"
               {% endif %}
               data-media-id="{{ section.id }}-{{ first_media.id }}"
-              class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ first_media.id }}{% if product.featured_media.id == first_media.id %} featured-image{% endif %} relative select-none {% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %} {% if section.settings.enable_thumbnail_overlay %}opacity-30 quickview-border{% endif %}{% if section.settings.thumbnail_position =="horizontal" %} min-w-12.5 md:min-w-16.25 lg:min-w-21.25{% endif %}"
+              class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ first_media.id }}{% if product.featured_media.id == first_media.id %} featured-image{% endif %} relative select-none {% if rounded_corner_image %} rounded-[10px] overflow-hidden{% endif %} {% if section.settings.enable_thumbnail_overlay %}opacity-30 quickview-border{% endif %}{% if section.settings.thumbnail_position =="horizontal" %} min-w-16.25 md:min-w-18.75 lg:min-w-21.25{% endif %}"
             >
-              <button class="relative block w-full h-full pb-[100%] {% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
+              <button class="relative block w-full aspect-square {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
                 {% # theme-check-disable ImgLazyLoading %}
                 <img
                   src="{{ first_media.preview_image | image_url: width: 150 }}"
@@ -183,13 +185,13 @@
                 {% # theme-check-enable ImgLazyLoading %}
                 {%- if first_media.media_type == 'video' or first_media.media_type == 'external_video' -%}
                   <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                       {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
                     </span>
                   </div>
                 {%- elsif first_media.media_type == 'model' -%}
                   <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                       {%- render 'icon-media', icon: 'icon-3d-model' -%}
                     </span>
                   </div>
@@ -227,9 +229,9 @@
                   data-media-option="{% if variant_images contains media.src %}{{ section.id }}-{{ media.id }}{% endif %}"
                 {% endif %}
                 data-media-id="{{ section.id }}-{{ media.id }}"
-                class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ media.id }}{% if product.featured_media.id == media.id %} featured-image{% endif %} relative select-none {% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %} {% if section.settings.enable_thumbnail_overlay %}opacity-30{% endif %}{% if section.settings.thumbnail_position =="horizontal" %} min-w-12.5 md:min-w-16.25 lg:min-w-21.25{% endif %}"
+                class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ media.id }}{% if product.featured_media.id == media.id %} featured-image{% endif %} relative select-none {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %} {% if section.settings.enable_thumbnail_overlay %}opacity-30{% endif %}{% if section.settings.thumbnail_position =="horizontal" %} min-w-16.25 md:min-w-18.75 lg:min-w-21.25{% endif %}"
               >
-                <button class="relative block w-full h-full pb-[100%] {% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
+                <button class="relative block w-full h-full pb-[100%] {% if rounded_corner_image %} rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
                   {% # theme-check-disable ImgLazyLoading %}
                   <img
                     src="{{ media.preview_image | image_url: width: 150 }}"
@@ -243,14 +245,14 @@
                   {% # theme-check-enable ImgLazyLoading %}
                   {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
                     <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                         {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
                       </span>
                     </div>
                   {%- endif -%}
                   {%- if media.media_type == 'model' -%}
                     <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                         {%- render 'icon-media', icon: 'icon-3d-model' -%}
                       </span>
                     </div>
@@ -260,8 +262,8 @@
             {% endif %}
           {% endfor %}
         {% else %}
-          <div class="x-thumbnail media-thumbnail relative {% if rounded_corner_image %} {% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %} {% if section.settings.enable_thumbnail_overlay %}opacity-30{% endif %}{% if section.settings.thumbnail_position =="horizontal" %} min-w-12.5 md:min-w-16.25 lg:min-w-21.25{% endif %}">
-            <div class="relative pb-[100%]">
+          <div class="x-thumbnail media-thumbnail relative {% if rounded_corner_image %} rounded-[10px] overflow-hidden{% endif %} {% if section.settings.enable_thumbnail_overlay %}opacity-30{% endif %}{% if section.settings.thumbnail_position =="horizontal" %} min-w-16.25 md:min-w-18.75 lg:min-w-21.25{% endif %}">
+            <div class="relative aspect-square">
               {% render 'icon-placeholder', icon: 'icon-product', class: 'bg-[#c9c9c9] w-full h-full absolute' %}
             </div>
           </div>
@@ -315,7 +317,6 @@
                 media_layout: 'thumbnail_slider',
                 video_autoplay: video_autoplay,
                 rounded_corner_image: rounded_corner_image,
-                mobile_media_full: mobile_media_full,
                 sizes: sizes,
                 is_product_page: is_product_page,
                 show_media_with_variant_selected: show_media_with_variant_selected,
@@ -339,7 +340,6 @@
                   media_layout: 'thumbnail_slider',
                   video_autoplay: video_autoplay,
                   rounded_corner_image: rounded_corner_image,
-                  mobile_media_full: mobile_media_full,
                   sizes: sizes,
                   is_product_page: is_product_page,
                   show_media_with_variant_selected: show_media_with_variant_selected,
@@ -353,7 +353,7 @@
             {% endfor %}
           {% else %}
             <div data-type="image" class="splide__slide x-splide-slide product-media product-media--image featured-image" index="0">     
-              <div class="relative overflow-hidden aspect-{{ ratio }} {{ rounded_class }}">
+              <div class="relative overflow-hidden aspect-(--pd-image-ratio) {{ rounded_class }}">
                 {% render 'icon-placeholder', icon: 'icon-product', class: 'bg-[#c9c9c9] text-[#acacac] w-full h-full absolute top-0 left-0' %}
               </div>
             </div>
@@ -362,12 +362,12 @@
       </div>
       {% if show_thumbnail_desktop and show_arrow_button %}
         <div class="splide__arrows gap-3 md:gap-0 md:mb-2 mb-1 md:mt-4 mt-3 flex justify-center w-full items-center lg:mb-0 lg:mt-0 md:hidden pointer-events-none{% if show_thumbnail_mobile %} hidden{% endif %}{% if product.media.size < 2 %} hidden{% else %} lg:block{% endif %}">
-          <button class="splide__arrow button-arrow w-8 h-8 md:w-11 md:h-11 lg:top-1/2 lg:absolute pt-2 pb-2 pr-2 pl-2 lg:-mt-6 md:pt-3 md:pb-3 md:pr-3 md:pl-3 lg:left-0 lg:bottom-0 transition-all ease-in-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-hover:translate-x-2 lg:-translate-x-full z-10 lg:group-hover:disabled:opacity-30 disabled:opacity-30 disabled:cursor-not-allowed pointer-events-auto items-center justify-center duration-200 splide__arrow--prev rounded-full border border-solid md:border-none" aria-label="{{ 'accessibility.go_to_last_slide' | t }}">
+          <button class="splide__arrow button-arrow static w-11 h-11 p-2 md:p-3 lg:top-1/2 lg:absolute lg:-mt-6 lg:left-0 lg:bottom-0 transition-all ease-in-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-hover:translate-x-2 lg:-translate-x-full z-10 lg:group-hover:disabled:opacity-30 disabled:opacity-30 disabled:cursor-not-allowed pointer-events-auto items-center justify-center duration-200 splide__arrow--prev rounded-full" aria-label="{{ 'accessibility.go_to_last_slide' | t }}">
             <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
-            <span class="not-icon rounded-full hidden md:block">{% render 'icon-alls', icon: 'chevron-left' %}</span>
-            <span class="block md:hidden">{% render 'icon-alls', icon: 'chevron-left' %}</span>
+            <span class="not-icon rounded-full hidden md:block">{% render 'icon-alls', icon: 'chevron-right' %}</span>
+            <span class="block md:hidden">{% render 'icon-alls', icon: 'chevron-right' %}</span>
           </button>
-          <button class="splide__arrow button-arrow w-8 h-8 md:w-11 md:h-11 lg:top-1/2 lg:absolute lg:-mt-6 pt-2 pb-2 pr-2 pl-2 md:pt-3 md:pb-3 md:pr-3 md:pl-3 lg:right-0 lg:bottom-0 transition-all ease-in-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-hover:-translate-x-2 lg:translate-x-full z-10 lg:group-hover:disabled:opacity-30 disabled:opacity-30 disabled:cursor-not-allowed pointer-events-auto items-center justify-center duration-200 splide__arrow--next rounded-full border border-solid md:border-none" aria-label="{{ 'accessibility.next_slide' | t }}">
+          <button class="splide__arrow button-arrow static w-11 h-11 p-2 md:p-3 lg:top-1/2 lg:absolute lg:-mt-6 lg:right-0 lg:bottom-0 transition-all ease-in-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-hover:-translate-x-2 lg:translate-x-full z-10 lg:group-hover:disabled:opacity-30 disabled:opacity-30 disabled:cursor-not-allowed pointer-events-auto items-center justify-center duration-200 splide__arrow--next rounded-full" aria-label="{{ 'accessibility.next_slide' | t }}">
             <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
             <span class="not-icon rounded-full hidden md:block">{% render 'icon-alls', icon: 'chevron-right' %}</span>
             <span class="block md:hidden">{% render 'icon-alls', icon: 'chevron-right' %}</span>
@@ -375,11 +375,11 @@
         </div>
       {% else %}
         <div class="splide__arrows gap-3 md:mb-2 mb-1 md:mt-4 mt-3 flex justify-center w-full items-center{% if product.media.size < 2 %} hidden{% endif %} md:hidden{% if show_thumbnail_mobile %} hidden{% endif %}">
-          <button class="splide__arrow flex pt-2 pb-2 pr-2 pl-2 md:pt-3 md:pb-3 md:pr-3 md:pl-3 w-8 h-8 md:w-11 md:h-11 z-10 disabled:opacity-30 disabled:cursor-not-allowed items-center justify-center duration-200 splide__arrow--prev rounded-full border border-solid" aria-label="{{ 'accessibility.go_to_last_slide' | t }}">
+          <button class="splide__arrow button-arrow static w-11 h-11 p-2 md:p-3 lg:top-1/2 lg:absolute lg:-mt-6 lg:left-0 lg:bottom-0 transition-all ease-in-out lg:opacity-0 lg:group-hover:opacity-100 lg:group-hover:translate-x-2 lg:-translate-x-full z-10 lg:group-hover:disabled:opacity-30 disabled:opacity-30 disabled:cursor-not-allowed pointer-events-auto items-center justify-center duration-200 splide__arrow--prev rounded-full" aria-label="{{ 'accessibility.go_to_last_slide' | t }}">
             <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
-            {% render 'icon-alls', icon: 'chevron-left' %}
+            {% render 'icon-alls', icon: 'chevron-right' %}
           </button>
-          <button class="splide__arrow flex pt-2 pb-2 pr-2 pl-2 md:pt-3 md:pb-3 md:pr-3 md:pl-3 w-8 h-8 md:w-11 md:h-11 z-10 disabled:opacity-30 disabled:cursor-not-allowed items-center justify-center duration-200 splide__arrow--next rounded-full border border-solid" aria-label="{{ 'accessibility.next_slide' | t }}">
+          <button class="splide__arrow button-arrow static flex p-2 md:p-3 w-11 h-11 z-10 disabled:opacity-30 disabled:cursor-not-allowed items-center justify-center duration-200 splide__arrow--next rounded-full" aria-label="{{ 'accessibility.next_slide' | t }}">
             <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
             {% render 'icon-alls', icon: 'chevron-right' %}
           </button>
@@ -437,7 +437,6 @@
                 media_layout: media_layout,
                 video_autoplay: video_autoplay,
                 rounded_corner_image: rounded_corner_image,
-                mobile_media_full: mobile_media_full,
                 sizes: sizes,
                 is_product_page: is_product_page,
                 show_media_with_variant_selected: show_media_with_variant_selected,
@@ -493,7 +492,6 @@
                   media_layout: media_layout,
                   video_autoplay: video_autoplay,
                   rounded_corner_image: rounded_corner_image,
-                  mobile_media_full: mobile_media_full,
                   sizes: sizes,
                   is_product_page: is_product_page,
                   show_media_with_variant_selected: show_media_with_variant_selected,
@@ -520,7 +518,7 @@
       <template x-teleport="body">
         <div
           id="ProductModal-{{ section.id }}"
-          class="fixed top-0 left-0 w-full h-full z-70 bg-[rgba(var(--background-color),1)]"
+          class="fixed top-0 left-0 w-full h-full z-70 bg-(--color-background)"
           x-show="zoomIsOpen"
           x-transition:enter="transition-all ease-in-out duration-500"
           x-transition:enter-start="opacity-0 transform translate-y-1/3"
@@ -677,10 +675,10 @@
                                     >
                                     {% # theme-check-enable ImgLazyLoading %}
                                     <button 
-                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full p-5 bg-[rgba(var(--image-treatment-text),0.3)] bg-opacity-30 disabled:cursor-not-allowed"
+                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full p-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
                                       aria-label="{{ 'accessibility.play_video' | t }}"
                                     >
-                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-[rgba(var(--image-treatment-text))]">
+                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
                                         <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" role="presentation" class="w-full h-full" fill="none" viewBox="0 0 10 14">
                                           <path fill-rule="evenodd" clip-rule="evenodd" d="M1.48177 0.814643C0.81532 0.448245 0 0.930414 0 1.69094V12.2081C0 12.991 0.858787 13.4702 1.52503 13.0592L10.5398 7.49813C11.1918 7.09588 11.1679 6.13985 10.4965 5.77075L1.48177 0.814643Z" fill="currentColor"/>
                                         </svg>
@@ -707,11 +705,11 @@
                                     </picture>
                                     {% # theme-check-enable %}
                                     <button
-                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[rgba(var(--image-treatment-text),0.3)] bg-opacity-30 disabled:cursor-not-allowed"
+                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
                                       @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ first_media.external_id }}', false, 'video-zoom-product')"
                                       aria-label="{{ 'accessibility.play_video' | t }}"
                                     >
-                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-[rgba(var(--image-treatment-text))]">
+                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
                                         {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
                                       </span>
                                     </button>
@@ -726,11 +724,11 @@
                                   <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 overflow-hidden">
                                     <div x-intersect="$store.xVideo.renderVimeoFacade($el, '{{ first_media.external_id }}', {{ options }})"></div>
                                     <button 
-                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[rgba(var(--image-treatment-text),0.3)] bg-opacity-30 disabled:cursor-not-allowed"
+                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
                                       @click.prevent="$store.xVideo.externalLoad($el, 'vimeo', '{{ first_media.external_id }}', false, 'video-zoom-product')"
                                       aria-label="{{ 'accessibility.play_video' | t }}"
                                     >
-                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-[rgba(var(--image-treatment-text))]">
+                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
                                         {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
                                       </span>
                                     </button>
@@ -746,7 +744,7 @@
                                       class="absolute top-0 left-0 right-0 bottom-0"
                                     >
                                       <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                                        <span class="w-12 h-12 lg:w-16 lg:h-16 inline-block lg:pt-4 lg:pb-4 lg:pl-4 lg:pr-4 pt-2 pb-2 pl-2 pr-2 bg-[rgba(var(--background-color),1)] rounded-full border">
+                                        <span class="w-12 h-12 lg:w-16 lg:h-16 inline-block lg:pt-4 lg:pb-4 lg:pl-4 lg:pr-4 pt-2 pb-2 pl-2 pr-2 bg-(--color-background) rounded-full border">
                                           {%- render 'icon-media', icon: 'icon-3d-model' -%}
                                         </span>
                                       </div>
@@ -874,10 +872,10 @@
                                       >
                                       {% # theme-check-enable ImgLazyLoading %}
                                       <button 
-                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full p-5 bg-[rgba(var(--image-treatment-text),0.3)] bg-opacity-30 disabled:cursor-not-allowed"
+                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full p-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
                                         aria-label="{{ 'accessibility.play_video' | t }}"
                                       >
-                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-[rgba(var(--image-treatment-text))]">
+                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
                                           <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" role="presentation" class="w-full h-full" fill="none" viewBox="0 0 10 14">
                                             <path fill-rule="evenodd" clip-rule="evenodd" d="M1.48177 0.814643C0.81532 0.448245 0 0.930414 0 1.69094V12.2081C0 12.991 0.858787 13.4702 1.52503 13.0592L10.5398 7.49813C11.1918 7.09588 11.1679 6.13985 10.4965 5.77075L1.48177 0.814643Z" fill="currentColor"/>
                                           </svg>
@@ -904,11 +902,11 @@
                                       </picture>
                                       {% # theme-check-enable %}
                                       <button 
-                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[rgba(var(--image-treatment-text),0.3)] bg-opacity-30 disabled:cursor-not-allowed"
+                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
                                         @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ media.external_id }}', false, 'video-zoom-product')"
                                         aria-label="{{ 'accessibility.play_video' | t }}"
                                       >
-                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-[rgba(var(--image-treatment-text))]">
+                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
                                           {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
                                         </span>
                                       </button>
@@ -923,11 +921,11 @@
                                     <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 overflow-hidden">
                                       <div x-intersect="$store.xVideo.renderVimeoFacade($el, '{{ media.external_id }}', {{ options }})"></div>
                                       <button 
-                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[rgba(var(--image-treatment-text),0.3)] bg-opacity-30 disabled:cursor-not-allowed"
+                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
                                         @click.prevent="$store.xVideo.externalLoad($el, 'vimeo', '{{ media.external_id }}', false, 'video-zoom-product')"
                                         aria-label="{{ 'accessibility.play_video' | t }}"
                                       >
-                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-[rgba(var(--image-treatment-text))]">
+                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
                                           {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
                                         </span>
                                       </button>
@@ -943,7 +941,7 @@
                                         class="absolute top-0 left-0 right-0 bottom-0"
                                       >
                                         <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-                                          <span class="w-12 h-12 lg:w-16 lg:h-16 inline-block lg:pt-4 lg:pb-4 lg:pl-4 lg:pr-4 pt-2 pb-2 pl-2 pr-2 bg-[rgba(var(--background-color),1)] rounded-full border">
+                                          <span class="w-12 h-12 lg:w-16 lg:h-16 inline-block lg:pt-4 lg:pb-4 lg:pl-4 lg:pr-4 pt-2 pb-2 pl-2 pr-2 bg-(--color-background) rounded-full border">
                                             {%- render 'icon-media', icon: 'icon-3d-model' -%}
                                           </span>
                                         </div>
@@ -1041,7 +1039,7 @@
                               data-media-id="zoom-{{ section.id }}-{{ first_media.id }}"
                               class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ first_media.id }}{% if product.featured_media.id == first_media.id %} featured-image{% endif %} relative select-none opacity-30 w-14 md:w-24 h-full"
                             >
-                              <button class="relative block w-14 md:w-24 h-full {% if rounded_corner_image %}{% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
+                              <button class="relative block w-14 md:w-24 h-full {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
                                 {% # theme-check-disable ImgLazyLoading %}
                                 <img
                                   src="{{ first_media.preview_image | image_url: width: 150 }}"
@@ -1055,14 +1053,14 @@
                                 {% # theme-check-enable ImgLazyLoading %}
                                 {%- if first_media.media_type == 'video' or first_media.media_type == 'external_video' -%}
                                   <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                                       {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
                                     </span>
                                   </div>
                                 {%- endif -%}
                                 {%- if first_media.media_type == 'model' -%}
                                   <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                                    <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                                       {%- render 'icon-media', icon: 'icon-3d-model' -%}
                                     </span>
                                   </div>
@@ -1102,7 +1100,7 @@
                                 data-media-id="zoom-{{ section.id }}-{{ media.id }}"
                                 class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ media.id }}{% if product.featured_media.id == media.id %} featured-image{% endif %} relative select-none opacity-30 w-14 md:w-24 h-full"
                               >
-                                <button class="relative block w-14 md:w-24 h-full {% if rounded_corner_image %}{% unless mobile_media_full %} rounded-[10px]{% endunless %} md:rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
+                                <button class="relative block w-14 md:w-24 h-full {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
                                   {% # theme-check-disable ImgLazyLoading %}
                                   <img
                                     src="{{ media.preview_image | image_url: width: 150 }}"
@@ -1116,14 +1114,14 @@
                                   {% # theme-check-enable ImgLazyLoading %}
                                   {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
                                     <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                                         {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
                                       </span>
                                     </div>
                                   {%- endif -%}
                                   {%- if media.media_type == 'model' -%}
                                     <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-[rgba(var(--background-color),1)] rounded-full border">
+                                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                                         {%- render 'icon-media', icon: 'icon-3d-model' -%}
                                       </span>
                                     </div>

@@ -209,13 +209,13 @@
   x-data="{ showStickyATC: false, readySticky: false }"
   {% if product != blank %}x-intersect.once='$store.xProductRecently.setProduct("{{ product.id }}")'{% endif %}
 >
-  <div class="ltr flex relative flex-wrap{% if mobile_media_full %} full-width-mobile{% endif %}{% unless section.settings.quick_view_type =='drawer' %} page-width{% endunless %}{% if section.settings.quick_view_type == 'drawer' %} flex-col{% elsif section.settings.desktop_layout == "right" %} flex-row-reverse {% else %} {% endif %} section-padding">
+  <div class="ltr flex relative flex-wrap{% unless section.settings.quick_view_type =='drawer' %} page-width{% endunless %}{% if section.settings.quick_view_type == 'drawer' %} flex-col{% elsif section.settings.desktop_layout == "right" %} flex-row-reverse {% else %} {% endif %} section-padding">
     {%- if product != blank -%}
-      <div class="product-media-container w-full relative quick-view:md:pb-0 {% if section.settings.quick_view_type =='drawer' %}w-full{% else %}quick-view:md:w-[45%] md:w-1/2{% endif %} pb-7 md:pb-0
+      <div class="product-media-container w-full relative quick-view:md:pb-0 {% if section.settings.quick_view_type =='drawer' %}w-full{% else %}quick-view:md:w-[45%] md:w-1/2{% endif %} pb-7 md:pb-0 
         {%- if section.settings.desktop_layout == "right" -%}
-          {% unless section.settings.quick_view_type == 'drawer' %} quick-view:md:pl-6 quick-view:md:pr-0{% endunless %}
+          md:pl-5 lg:pl-8 {% unless section.settings.quick_view_type == 'drawer' %}quick-view:md:pl-6 quick-view:md:pr-0{% endunless %}
         {%- else -%}
-          {% unless section.settings.quick_view_type == 'drawer' %} quick-view:md:pr-6 quick-view:md:pl-0{% endunless %}
+          md:pr-5 lg:pr-8 {% unless section.settings.quick_view_type == 'drawer' %} quick-view:md:pr-6 quick-view:md:pl-0{% endunless %}
         {%- endif -%}"
       >
         {% liquid
@@ -238,7 +238,6 @@
           quick_view: quick_view,
           loading: loading,
           rounded_corner_image: rounded_corner_image,
-          mobile_media_full: mobile_media_full,
           show_media_with_variant_selected: show_media_with_variant_selected,
           media_with_option: media_with_option,
           option_with_value: option_with_value,
@@ -249,24 +248,18 @@
       {% liquid
         assign rounded_class = ""
         if settings.edges_type == 'rounded_corners'
-          if mobile_media_full == false
-            assign rounded_class = "rounded-md"
-          else
-            assign rounded_class = "rounded-none md:rounded-md"
-          endif
+          assign rounded_class = "rounded-md"
         endif
       %}
-      <div class="product-content-container w-full relative {{ rounded_class }} {% if section.settings.quick_view_type =='drawer' %}w-full pl-4 pr-4{% else %}quick-view:md:w-[55%] md:w-1/2{% endif %}{% if mobile_media_full %} pr-5 pl-5{% endif %} md:pl-0 md:pr-0{% if section.settings.desktop_layout == "right" %} flex md:justify-end {% else %}  {% endif %}{% if featured_product %} content-{{ section.id }} pt-8 pb-12{% else %} pt-0 pb-0{% endif %}">
+      <div class="product-content-container w-full relative {{ rounded_class }} {% if section.settings.quick_view_type =='drawer' %}w-full pl-4 pr-4{% else %}quick-view:md:w-[55%] md:w-1/2{% endif %} md:pl-0 md:pr-0{% if section.settings.desktop_layout == "right" %} flex md:justify-end {% else %}  {% endif %}{% if featured_product %} content-{{ section.id }} pt-8 pb-12{% else %} pt-0 pb-0{% endif %}">
         {%- if featured_product -%}
           <div class="content-{{ section.id }} hidden md:block absolute -z-10 top-0 bottom-0{% if section.settings.desktop_layout =="left" %} right-0{% else %} left-0{% endif %}"></div>
         {%- endif -%}
         <div id="ProductInfo-{{ section.id }}"
           class="parent-element product-info w-full pb-1 max-w-[{{ settings.page_width | divided_by: 2 | plus: 20 }}px]
             {%- if enable_sticky_image %} sticky top-[calc(var(--height-header)+5rem)]{% endif -%}
-            {%- if section.settings.desktop_layout =="left" %} lg:pl-0  md:pr-5 quick-view:md:pl-6  
-              md:pl-12 lg:pl-[84px]
-            {%- else %} lg:pr-0 md:pl-5 quick-view:md:pr-6
-              md:pr-12 lg:pr-[84px]
+            {%- if section.settings.desktop_layout =="left" %} lg:pl-0  md:pr-5 quick-view:md:pl-6 md:pl-5 lg:pl-8
+            {%- else %} lg:pr-0 md:pl-5 quick-view:md:pr-6 md:pr-5 lg:pr-8
             {%- endif %}"
         >
           <div class="flex gap-x-2.5 flex-wrap">

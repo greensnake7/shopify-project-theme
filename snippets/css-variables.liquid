@@ -180,10 +180,26 @@
     padding-top: {{ settings.section_padding_top_mobile }}px;
     padding-bottom: {{ settings.section_padding_bottom_mobile }}px;
   }
+  button.button-arrow, .button.button-arrow {
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--color-border);
+    background: transparent;
+  }
   @media (min-width: 1024px) {
     .section-padding {
       padding-top: {{ settings.section_padding_top }}px;
       padding-bottom: {{ settings.section_padding_bottom }}px;
+    }
+    button.button-arrow, .button.button-arrow {
+      background: color-mix(in srgb, var(--color-text) 30%, transparent);
+      color: var(--color-text);
+      box-shadow: none;
+      border: none;
+    }
+    button.button-arrow:hover, .button.button-arrow:hover {
+      color: var(--color-primary-button-hover-text);
+      background: var(--color-primary-button-hover);
     }
   }
   .padding-scrollbar, .padding-scrollbar-header {

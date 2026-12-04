@@ -3,11 +3,11 @@
   if section.settings.desktop_media_layout == 'thumbnail_slider'
     assign thumbnail_desktop = true
   endif 
-  assign mobile_media_full = true
-  if section.settings.mobile_media_size == 'padding'
-    assign mobile_media_full = false
-  endif 
   assign product_form_id = 'product-form-' | append: section.id
+  assign thumbnail_mobile = false
+  if section.settings.mobile_media_layout == 'thumbnail_slider'
+    assign thumbnail_mobile = true
+  endif
 -%}
 {%- style -%}
   .content-{{ section.id }} {
@@ -36,8 +36,7 @@
       media_layout: section.settings.desktop_media_layout,
       show_thumbnail_desktop: thumbnail_desktop,
       show_arrow_button: true,
-      show_thumbnail_mobile: section.settings.show_thumnail_mobile,
-      mobile_media_full: mobile_media_full,
+      show_thumbnail_mobile: thumbnail_mobile,
       show_first_image_avaiable: section.settings.show_first_image_avaiable
   -%}
 </div>
@@ -219,25 +218,19 @@
     },
     {
       "type": "select",
-      "id": "mobile_media_size",
+      "id": "mobile_media_layout",
       "options": [
         {
-          "value": "padding",
-          "label": "Padding"
+          "value": "thumbnail_slider",
+          "label": "Thumbnail slider"
         },
         {
-          "value": "full_width",
-          "label": "Full width"
+          "value": "default",
+          "label": "Default slider"
         }
       ],
-      "default": "full_width",
-      "label": "Mobile media size"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_thumnail_mobile",
-      "default": false,
-      "label": "Show media thumbnail on mobile"
+      "default": "thumbnail_slider",
+      "label": "Mobile media layout"
     },
     {
       "type": "select",
