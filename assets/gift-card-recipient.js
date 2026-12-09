@@ -3,7 +3,7 @@ if (!window.XTheme.loadedScript.has('gift-card-recipient.js')) {
 
   requestAnimationFrame(() => {
     document.addEventListener('alpine:init', () => {
-      Alpine.data('xGiftCardRecipent', (sectionId, message_email_required, message_email_invalid, message_send_on, error_message_wrapper) => ({
+      Alpine.data('xGiftCardRecipient', (sectionId, message_email_required, message_email_invalid, message_send_on, error_message_wrapper) => ({
         showForm: false,
         recipient_control: 'if_present',
         validateEmail: { 'show': true, 'message': ''},

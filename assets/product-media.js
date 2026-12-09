@@ -32,26 +32,28 @@ if (!window.XTheme.loadedScript.has('product-media.js')) {
         thumbnailHandleMouseDown(e) {
           this.thumbnailOnMouseDown = true;
           this.thumbnailGrabbingClass = 'cursor-grabbing';
+          const thumbnail = e.currentTarget;
           if (settings.thumbnail_direction == 'horizontal') {
-            this.thumbnailOfset = e.pageX - this.$refs.thumbnail.offsetLeft;
-            this.thumbnailScrollOfset = this.$refs.thumbnail.scrollLeft;
+            this.thumbnailOfset = e.pageX - thumbnail.offsetLeft;
+            this.thumbnailScrollOfset = thumbnail.scrollLeft;
           } else {
-            this.thumbnailOfset = e.pageY - this.$refs.thumbnail.offsetTop;
-            this.thumbnailScrollOfset = this.$refs.thumbnail.scrollTop;
+            this.thumbnailOfset = e.pageY - thumbnail.offsetTop;
+            this.thumbnailScrollOfset = thumbnail.scrollTop;
           }
         },
         thumbnailHandleMouseMove(e) {
           if(!this.thumbnailOnMouseDown) return;
           e.preventDefault();
+          const thumbnail = e.currentTarget;
           if (settings.thumbnail_direction == 'horizontal') {
-            const x = e.pageX - this.$refs.thumbnail.offsetLeft;
+            const x = e.pageX - thumbnail.offsetLeft;
             const walk = (x - this.thumbnailOfset) * 2; 
-            this.$refs.thumbnail.scrollLeft = this.thumbnailScrollOfset - walk;
+            thumbnail.scrollLeft = this.thumbnailScrollOfset - walk;
           }
           else {
-            const y = e.pageY - this.$refs.thumbnail.offsetTop;
+            const y = e.pageY - thumbnail.offsetTop;
             const walk = (y - this.thumbnailOfset) * 2; 
-            this.$refs.thumbnail.scrollTop = this.thumbnailScrollOfset - walk;
+            thumbnail.scrollTop = this.thumbnailScrollOfset - walk;
           }
         },
         thumbnailHandleMouseLeave() {
@@ -66,7 +68,7 @@ if (!window.XTheme.loadedScript.has('product-media.js')) {
         },
         zoomOpen(position, isSplide) {
           this.zoomIsOpen = true;
-          Alpine.store('xPopup').open = true;
+          Alpine.store('xOverlay').open();
           setTimeout(() => {
             if (isSplide) {
               const splideEl = document.getElementById(`media-gallery-${settings.section_id}`)
@@ -80,7 +82,7 @@ if (!window.XTheme.loadedScript.has('product-media.js')) {
                 })
                 splideEl.splide.go(nextSlideIndex);
               }
-              document.addEventListener(`eurus:zoom-image-ready:${settings.section_id}`, () => {
+              document.addEventListener(`zoom-image-ready:${settings.section_id}`, () => {
                 if (splideEl && splideEl.splide) {
                   let nextSlideIndex = 0;
                   const childrenArray = Array.from(splideEl.querySelector('.splide__list').children)
@@ -102,7 +104,7 @@ if (!window.XTheme.loadedScript.has('product-media.js')) {
         },
         zoomClose() {
           this.zoomIsOpen = false;
-          Alpine.store('xPopup').close();
+          Alpine.store('xOverlay').close();
         },
         
         videoHandleIntersect() {

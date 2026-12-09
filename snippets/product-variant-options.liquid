@@ -1,0 +1,249 @@
+{%- liquid
+  assign color_option_values = settings.color_option_values | newline_to_br | strip_newlines | split: '<br />'
+  assign text_option_values = settings.text_option_values | newline_to_br | strip_newlines | split: '<br />'
+  assign swatch_natural = false     
+  if settings.products_color_swatches_style == 'natural'
+    assign swatch_natural = true
+  endif
+
+  assign ratio_image = 0
+  assign ratio_emitted = false
+  if swatch_natural and settings.replace_color_with_variant_images
+    for seed_variant in product.variants
+      assign seed_ratio = seed_variant.featured_media.preview_image.aspect_ratio
+      if seed_ratio > 0
+        assign ratio_image = 100.0 | divided_by: seed_ratio
+        break
+      endif
+    endfor
+    if ratio_image == 0 and product.featured_media.preview_image.aspect_ratio > 0
+      assign ratio_image = 100.0 | divided_by: product.featured_media.preview_image.aspect_ratio
+    endif
+  endif
+-%}
+{% unless settings.default_select_available_variant or product.selected_variant or selected_value != blank %}
+  {%- if input_type != 'radio' -%}
+    <option
+      id="{{ section.id }}-{{ option.position }}-blank"
+      class="text-left whitespace-normal cursor-pointer content-{{ section.id }} bg-(--color-background)" 
+      {% unless product.selected_variant %}
+        selected
+      {% endunless %}
+    >
+      Choose options
+    </option>
+  {% endif %}
+{% endunless %}
+{%- for value in option.values -%}
+  {%- liquid
+    assign is_selected = false
+    if selected_value != blank
+      if value == selected_value
+        assign is_selected = true
+      endif
+    elsif value.selected and product.selected_variant or settings.default_select_available_variant
+      assign is_selected = true
+    endif
+    assign variant_value = value.variant
+    assign preview_image = variant_value.featured_media.preview_image | default: product.featured_media.preview_image
+  -%}
+  {%- capture input_id -%}
+    {% if is_fbt %}fbt-{% endif %}{{ section.id }}-{{ option.position }}-{{ forloop.index0 -}}
+  {%- endcapture -%}
+
+  {%- capture input_name -%}
+    {{ option.name }}-{{ option.position }}
+  {%- endcapture -%}
+
+  {%- capture input_dataset -%}
+    data-available="{{ value.available }}"
+    data-product-url="{{ value.product_url }}"
+    data-option-value-id="{{ value.id }}"
+  {%- endcapture -%}
+  {%- if input_type == 'radio' -%}
+    {%- liquid
+      assign color_custom = ''
+      assign swatch_image = false
+      assign color_value = ''
+      if settings.color_option_values contains value
+        for color_option_value in color_option_values reversed
+          if color_option_value contains value
+            assign color_option_key_value = color_option_value | split: ':'
+            assign color_option_key = color_option_key_value | first
+            if value == color_option_key
+              assign color_custom = color_option_key
+              assign option_value = color_option_key_value | last | strip
+              assign color_value = option_value
+
+              if option_value contains '.'
+                assign swatch_image = images[option_value]
+                if ratio_image == 0 and swatch_image.aspect_ratio > 0
+                  assign ratio_image = 100.0 | divided_by: swatch_image.aspect_ratio
+                endif
+              endif
+
+              assign multi_colors = option_value | remove_first: '#' | split: '#'
+              break
+            endif
+          endif
+        endfor
+      endif
+    -%}
+    {%- if swatch_natural and ratio_image != 0 and ratio_emitted == false -%}
+      {%- assign ratio_emitted = true -%}
+      {%- unless forloop.first -%}
+        {%- style -%}
+          .color-watches.color-swatch-natural-{{ product.id }}-{{ option.position }} {
+            height: fit-content;
+          }
+          .color-watches.color-swatch-natural-{{ product.id }}-{{ option.position }}:before {
+            position: relative;
+            height: 0;
+            padding-bottom: {{ ratio_image }}%;
+          }
+        {%- endstyle -%}
+      {%- endunless -%}
+    {%- endif -%}
+    {% if preview_image != blank and settings.replace_color_with_variant_images %}
+      {%- style %}
+       .color-watches.variant-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}:before {
+          background-image: url({%- render 'swatch-image-url', image: preview_image, swatch_size: swatch_size, product_info: product_info, natural: swatch_natural, ratio_image: ratio_image -%});
+        }
+      {%- endstyle %}
+    {% elsif color_custom != '' %}
+      {%- style %}
+        {% if swatch_image %}
+          [data-swatch="{{ color_custom }}"]:before {
+            background-image: url({%- render 'swatch-image-url', image: swatch_image, swatch_size: swatch_size, product_info: product_info, natural: true, ratio_image: ratio_image -%});
+          }
+        {% elsif multi_colors.size == 3 %}
+          [data-swatch="{{ color_custom }}"]:before {
+            background: linear-gradient(45deg, {{ '#' | append: multi_colors[0] }}, {{ '#' | append: multi_colors[0] }} 33.3%, {{ '#' | append: multi_colors[1] }} 33.3%, {{ '#' | append: multi_colors[1] }} 66.6%, {{ '#' | append: multi_colors[2] }} 66.6%, {{ '#' | append: multi_colors[2] }});
+          }
+        {% elsif multi_colors.size == 2 %}
+          [data-swatch="{{ color_custom }}"]:before {
+            background: linear-gradient(45deg, {{ '#' | append: multi_colors[0] }}, {{ '#' | append: multi_colors[0] }} 50%, {{ '#' | append: multi_colors[1] }} 50%, {{ '#' | append: multi_colors[1] }});
+          }
+        {% else %}
+          [data-swatch="{{ color_custom }}"]:before {
+            background: {{ color_value }};
+          }
+        {% endif %}
+      {%- endstyle %}
+    {% endif %}
+    {% if disable_option_disabled == blank %}
+      <input 
+        id="{{ input_id }}"
+        type="radio"
+        name="{{ input_name }}"
+        value="{{ value | escape }}"
+        form="{{ product_form_id }}"
+        {{ input_dataset }}
+        class="absolute opacity-0 h-1 w-1 input-radio{% unless value.available %} disabled{% endunless %}"
+        aria-label="{{ value | escape }}"
+        data-value-selected="{{ value.selected }}"
+        {% if is_selected %}
+          checked
+        {% endif %}
+      >
+    {% endif %}
+    {%- liquid   
+      if settings.products_color_swatches_style == 'round'
+        assign rounded = 'rounded-full before:rounded-full'
+      elsif settings.edges_type == 'rounded_corners'
+        assign rounded = ' rounded-md before:rounded-md'
+      endif
+      assign class_swatch_shape = ''
+      unless settings.products_color_swatches_style == 'natural'
+        assign class_swatch_shape = ' swatch-shape-' | append: settings.products_color_swatches_style
+      endunless
+      assign name = option.name | prepend: ',' | append: ','
+      assign color_option_name_list = settings.color_option_name | prepend: ',' | append: ','
+      assign use_inline_background = false
+      if preview_image == blank
+        assign use_inline_background = true
+      elsif settings.replace_color_with_variant_images == false and color_custom == ''
+        assign use_inline_background = true
+      endif
+    -%}
+
+    {% if enable_color_swatches and color_option_name_list contains name %}
+      <label 
+        id="color-swatch-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}"
+        class="color-watches relative translate-y-0 transform-none transition {% if color_custom != '' and settings.products_color_swatches_style != 'round' %} custom-color-swatch overflow-hidden{% else %}{% unless swatch_natural %} overflow-hidden{% endunless %}{% endif %} variant-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}{% if disable_option_disabled == blank %} cursor-pointer mt-2.5{% endif %} block{% if swatch_natural %}{% if ratio_image != 0 %} color-swatch-natural{% else %} color-swatch-natural-{{ product.id }}-{{ option.position }}{% endif %}{% endif %} swatch-{{ swatch_size }} relative {{ rounded }}{{ class_swatch_shape }}" 
+        for="{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}" 
+        data-swatch="{{ color_custom }}"
+        {%- liquid
+          assign swatch_value = 'none'
+          if color_custom == ''
+            if value.swatch.image
+              assign image_url = value.swatch.image | image_url: width: 50
+              assign swatch_value = 'url(' | append: image_url | append: ')'
+            elsif value.swatch.color
+              assign swatch_value = 'rgb(' | append: value.swatch.color.rgb | append: ')'
+            else
+              assign swatch_value = value | split: ' ' | last | handle
+            endif
+          endif
+        -%}
+        {%- if swatch_natural and ratio_image != 0 -%}
+          style="{% unless swatch_image or settings.replace_color_with_variant_images and preview_image != blank %}background: {{ swatch_value }}; background-repeat: no-repeat; background-size: cover; {% endunless %}--ratio-image: {{ ratio_image }}%;{% if swatch_image %} --bg-image: url('{%- render 'swatch-image-url', image: swatch_image, swatch_size: swatch_size, product_info: product_info, natural: true, ratio_image: ratio_image -%}'){% endif %}"
+        {%- elsif use_inline_background -%}
+          style="background: {{ swatch_value }}; background-repeat: no-repeat; background-size: cover;"
+        {%- endif -%}
+        aria-label="{{ value | escape }}"
+      >
+        <span class="h-full w-full color-watches-disable"></span>
+        <div x-cloak x-show="loadingEls === '{{ input_id }}'" class="w-full h-full flex items-center justify-center rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-transparent">
+          <div class="animate-spin w-4 h-4 border-loading border-(--color-text)"></div>
+        </div>
+      </label>
+    {% else %}
+      {% liquid
+        assign text_custom = blank
+        assign text_value = ''
+        if settings.text_option_values contains value
+          for text_option_value in text_option_values
+            if text_option_value contains value
+              assign text_option_key_value = text_option_value | split: ':'
+              assign text_option_key = text_option_key_value | first
+
+              if text_option_key == value
+                assign text_custom = text_option_key
+                assign text_value = text_option_key_value | last
+                break
+              endif
+            endif
+          endfor
+        endif
+      %}
+      <label {% if disable_option_disabled == blank %} class="relative flex items-center outline-none border cursor-pointer mt-2.5 pl-5 pr-5 pt-2 pb-2 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}"{% endif %} for="{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}">
+        <span :class="loadingEls === '{{ input_id }}' && 'invisible'">{% if text_custom != blank %}{{ text_value | escape }}{% else %}{{ value | escape }}{% endif %}{% if section_compare %}{% unless forloop.last %}, {% endunless %}{% endif %}</span>
+        <div x-cloak x-show="loadingEls === '{{ input_id }}'" class="w-4 h-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-transparent">
+          <div class="animate-spin w-4 h-4 border-loading"></div>
+        </div>
+      </label>
+    {% endif %}
+  {% else %}
+    <option
+      id="{% if is_fbt %}fbt-{% endif %}{{ input_id }}"
+      {{ input_dataset }}
+      value="{{ value | escape | replace: '&lt;', '\u003c' | replace: '&gt;', '\u003e' }}"
+      class="text-left whitespace-normal cursor-pointer content-{{ section.id }} bg-(--color-background)"
+      {% if is_selected %}
+        selected
+      {% endif %}
+    >
+      {% unless value.available -%}
+        {{ value }} - Unavailable
+      {%- else -%}
+        {{- value | escape -}}
+      {%- endunless %}
+    </option>
+  {%- endif -%}
+  {% if disable_option_disabled == blank %}
+    <script type="application/json" data-option-value-id="{{ value.id }}" data-resource="{{ input_id }}">
+      {{ value.variant | json }}
+    </script>
+  {%- endif -%}
+{%- endfor -%}

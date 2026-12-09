@@ -1326,6 +1326,42 @@
       },
       {
         "type": "header",
+        "content": "Variant picker"
+      },
+      {
+        "type": "select",
+        "label": "Type",
+        "id": "quick_add_picker_type",
+        "options": [
+          {
+            "value": "dropdown",
+            "label": "Dropdown"
+          },
+          {
+            "value": "button",
+            "label": "Button"
+          }
+        ],
+        "default": "button"
+      },
+      {
+        "type": "range",
+        "label": "Maximum variant number of button type",
+        "id": "max_swatch",
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "default": 20,
+        "visible_if": "{{ settings.quick_add_picker_type == 'button' }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "default_select_available_variant",
+        "label": "Select available variant as default",
+        "default": true
+      },
+      {
+        "type": "header",
         "content": "Product price"
       },
       {
@@ -1387,6 +1423,157 @@
         "default": "Ships in 2 weeks",
         "label": "Pre-order message in shopping cart"
       },
+    ]
+  },
+  {
+    "name": "Product swatches",
+    "settings": [
+      {
+        "type": "header",
+        "content": "General"
+      },
+      {
+        "type": "checkbox",
+        "id": "products_color_swatches_enable_on_collection_page",
+        "default": false,
+        "label": "Enable on product cards"
+      },
+      {
+        "type": "select",
+        "id": "swatches_type",
+        "options": [
+          {
+            "value": "text",
+            "label": "Text"
+          },
+          {
+            "value": "color",
+            "label": "Color"
+          },
+          {
+            "value": "both_text_and_color",
+            "label": "Both"
+          }
+        ],
+        "default": "color",
+        "label": "Swatches types on product card",
+        "visible_if": "{{ settings.products_color_swatches_enable_on_collection_page }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "replace_color_with_variant_images",
+        "default": false,
+        "label": "Replace color options with variant images"
+      },
+      {
+        "type": "text",
+        "id": "color_option_name",
+        "default": "Color,Colour,Couleur,Farbe",
+        "label": "Color option name"
+      },
+      {
+        "type": "textarea",
+        "id": "color_option_values",
+        "label": "Color swatch values",
+        "placeholder": "Red:#FF0000 \nGreen:#00FF00 \nBlue:#0000FF"
+      },
+      {
+        "type": "text",
+        "id": "text_option_name",
+        "default": "Size,Taille,Taglia,Größe",
+        "label": "Text option name",
+        "visible_if": "{{ settings.products_color_swatches_enable_on_collection_page == false or settings.swatches_type == 'text' or settings.swatches_type == 'both_text_and_color' }}"
+      },
+      {
+        "type": "textarea",
+        "id": "text_option_values",
+        "label": "Text swatch values",
+        "placeholder": "Small:S \nMedium:M \nLarge:L",
+        "visible_if": "{{ settings.products_color_swatches_enable_on_collection_page == false or settings.swatches_type == 'text' or settings.swatches_type == 'both_text_and_color' }}"
+      },
+      {
+        "type": "select",
+        "id": "products_color_swatches_style",
+        "options": [
+          {
+            "value": "round",
+            "label": "Round"
+          },
+          {
+            "value": "square",
+            "label": "Square"
+          }
+        ],
+        "default": "round",
+        "label": "Swatches style"
+      },
+      {
+        "type": "select",
+        "id": "swatch_size",
+        "default": "small",
+        "label": "Swatch size",
+        "options": [
+          {
+            "value": "small",
+            "label": "S"
+          },
+          {
+            "value": "medium",
+            "label": "M"
+          },
+          {
+            "value": "large",
+            "label": "L"
+          },
+          {
+            "value": "xl",
+            "label": "XL"
+          }
+        ]
+      },
+      {
+        "type": "range",
+        "id": "swatch_show_by_default",
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "label": "Swatches shown by default",
+        "default": 0,
+        "visible_if": "{{ settings.products_color_swatches_enable_on_collection_page }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_variant_option",
+        "label": "Show variant options",
+        "default": true,
+        "visible_if": "{{ settings.products_color_swatches_enable_on_collection_page }}"
+      },
+      {
+        "type": "header",
+        "content": "Filter"
+      },
+      {
+        "type": "checkbox",
+        "id": "filter_display_text",
+        "default": false,
+        "label": "Display text next to swatches"
+      },
+      {
+        "type": "select",
+        "id": "visual_value_style",
+        "label": "Visual value style",
+        "default": "compact",
+        "options": [
+          {
+            "value": "compact",
+            "label": "Compact"
+          },
+          {
+            "value": "large",
+            "label": "Large"
+          }
+        ]
+      }
     ]
   },
   {
@@ -1508,13 +1695,13 @@
       {
         "type": "checkbox",
         "id": "share_facebook",
-        "default": false,
+        "default": true,
         "label": "Share on Facebook"
       },
       {
         "type": "checkbox",
         "id": "share_twitter",
-        "default": false,
+        "default": true,
         "label": "Tweet on Twitter"
       },
       {
@@ -1544,7 +1731,7 @@
       {
         "type": "checkbox",
         "id": "share_email",
-        "default": false,
+        "default": true,
         "label": "Share on Email"
       },
       {

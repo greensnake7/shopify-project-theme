@@ -20,11 +20,11 @@ if (!window.XTheme.loadedScript.has('header.js')) {
         show: null,
         initIndex: new Set(),
         reset() {
-          this.headerObserver.disconnect();
+          this.headerObserver?.disconnect();
           if (document.getElementById('x-header-sentinel-top')) document.getElementById('x-header-sentinel-top').remove();
           if (document.getElementById('x-header-sentinel-bottom')) document.getElementById('x-header-sentinel-bottom').remove();
-          Alpine.store('xHelper').cancelEvent(`eurus:header-scroll-event`);
-          Alpine.store('xHelper').cancelEvent(`eurus:header-resize-event`);
+          Alpine.store('xHelper').cancelEvent(`header-scroll-event`);
+          Alpine.store('xHelper').cancelEvent(`header-resize-event`);
           this.showSearchBar = false;
           this.isSticky = false;
           this.isTouch = ('ontouchstart' in window) || window.DocumentTouch && window.document instanceof DocumentTouch || window.navigator.maxTouchPoints || window.navigator.msMaxTouchPoints ? true : false,
@@ -115,7 +115,7 @@ if (!window.XTheme.loadedScript.has('header.js')) {
             }, 10);
           };
           const headerScrollController = new AbortController();
-          Alpine.store('xHelper').eventControllers.set(`eurus:header-scroll-event`, headerScrollController);
+          Alpine.store('xHelper').eventControllers.set(`header-scroll-event`, headerScrollController);
           window.addEventListener('scroll', onScroll, { passive: true, signal: headerScrollController.signal });
 
           const onResize = this.debounce(() => {
@@ -123,7 +123,7 @@ if (!window.XTheme.loadedScript.has('header.js')) {
             this.initVariable(header, headerContainer, stickyType);
           }, 150);
           const headerResizeController = new AbortController();
-          Alpine.store('xHelper').eventControllers.set(`eurus:header-resize-event`, headerResizeController);
+          Alpine.store('xHelper').eventControllers.set(`header-resize-event`, headerResizeController);
           window.addEventListener('resize', onResize, { passive: true, signal: headerResizeController.signal });
         },
         handleStickyScrolling(headerContainer, stickyType, scrollPos) {

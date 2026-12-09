@@ -345,6 +345,238 @@
       "label": "Options to classify variant media",
       "visible_if": "{{ section.settings.show_media_with_variant_selected }}"
     }
+  ],
+  "blocks": [
+    {
+      "type": "variant_picker",
+      "name": "Variant picker",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "select",
+          "id": "picker_type",
+          "options": [
+            {
+              "value": "dropdown",
+              "label": "Dropdown"
+            },
+            {
+              "value": "button",
+              "label": "Button"
+            },
+            {
+              "value": "adapt",
+              "label": "Adapt to theme settings"
+            }
+          ],
+          "default": "adapt",
+          "label": "Type"
+        },
+        {
+          "type": "range",
+          "label": "Maximum variant number of button type",
+          "id": "max_swatch",
+          "min": 0,
+          "max": 50,
+          "step": 1,
+          "default": 20,
+          "visible_if": "{{ block.settings.picker_type == 'button' }}"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_variant_option",
+          "label": "Show variant options title",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_color_swatches",
+          "label": "Enable color swatches",
+          "default": false
+        },
+        {
+          "type": "select",
+          "id": "swatch_size",
+          "default": "small",
+          "label": "Swatch size",
+          "visible_if": "{{ block.settings.enable_color_swatches and block.settings.picker_type == 'button' or block.settings.picker_type == 'adapt' and settings.quick_add_picker_type == 'button' }}",
+          "options": [
+            {
+              "value": "small",
+              "label": "S"
+            },
+            {
+              "value": "medium",
+              "label": "M"
+            },
+            {
+              "value": "large",
+              "label": "L"
+            },
+            {
+              "value": "xl",
+              "label": "XL"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "buy_buttons",
+      "name": "Buy buttons",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "select",
+          "id": "show_button_style",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            }
+          ],
+          "label": "Button style",
+          "default": "secondary"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_dynamic_checkout",
+          "default": true,
+          "label": "Show dynamic checkout buttons"
+        },
+        {
+          "type": "select",
+          "id": "dynamic_checkout_style",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            }
+          ],
+          "label": "Dynamic checkout button style",
+          "default": "primary",
+          "visible_if": "{{ block.settings.show_dynamic_checkout }}"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_atc_quantity",
+          "default": false,
+          "label": "Show quantity selector"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_add_to_cart",
+          "default": true,
+          "label": "Show add to cart button"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_price",
+          "default": false,
+          "label": "Show price on Add to cart button",
+          "visible_if": "{{ block.settings.show_add_to_cart == true }}"
+        },
+        {
+          "type": "checkbox",
+          "id": "hide_sale_price",
+          "default": true,
+          "label": "Hide sale price",
+          "visible_if": "{{ block.settings.show_add_to_cart == true and block.settings.show_price == true }}"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_gift_card_recipient",
+          "default": true,
+          "label": "Show recipient information form for gift card products"
+        },
+        {
+          "type": "header",
+          "content": "Pickup availability"
+        },
+        {
+          "type": "checkbox",
+          "id": "pickup_availability",
+          "default": true,
+          "label": "Enable pickup availability feature"
+        },
+        {
+          "type": "checkbox",
+          "id": "hide_when_pre_order",
+          "default": false,
+          "label": "Hide when Pre-order is enabled"
+        },
+        {
+          "type": "header",
+          "content": "Pre-order"
+        },
+        {
+          "type": "text",
+          "id": "preorder_button_label",
+          "default": "Pre-order",
+          "label": "Button label"
+        },
+        {
+          "type": "richtext",
+          "id": "preorder_message",
+          "label": "Message",
+          "default": "<p>This product will be available for sale in 2 weeks, but you can pre-order now to receive 10% discount!</p>"
+        },
+        {
+          "type": "checkbox",
+          "id": "preorder_show_dynamic_button",
+          "default": false,
+          "label": "Show dynamic checkout buttons for pre-orders"
+        }
+      ]
+    },
+    {
+      "type": "social_sharing",
+      "name": "Social sharing",
+      "limit": 1
+    },
+    {
+      "type": "sticky_add_to_cart",
+      "name": "Sticky add to cart",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "select",
+          "id": "desktop_display_type",
+          "label": "Desktop display type",
+          "options": [
+            {
+              "value": "popup",
+              "label": "Popup"
+            },
+            {
+              "value": "full_width",
+              "label": "Full width"
+            }
+          ],
+          "default": "full_width"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_quantity_selector",
+          "label": "Show quantity selector",
+          "default": false
+        },
+        {
+          "type": "checkbox",
+          "id": "link_to_atc_btn",
+          "label": "Link to original add to cart button",
+          "default": false
+        }
+      ]
+    }
   ]
 }
 {% endschema %}

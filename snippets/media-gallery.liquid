@@ -294,7 +294,7 @@
           {
             "event": "ready",
             "callback": () => {
-              document.dispatchEvent(new CustomEvent("eurus:media-gallery-ready:{{ section.id }}"));
+              document.dispatchEvent(new CustomEvent("media-gallery-ready:{{ section.id }}"));
             }
           }
         ]
@@ -426,7 +426,7 @@
                 data-media-option="{% if variant_images contains first_media.src %}{{ section.id }}-{{ first_media.id }}{% endif %}"
               {% endif %}
             >
-              <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
+              <div x-init="document.addEventListener('badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
               {%- render 'media', 
                 media: first_media,
                 zoom_effect: zoom_effect,
@@ -481,7 +481,7 @@
                   data-media-option="{% if variant_images contains media.src %}{{ section.id }}-{{ media.id }}{% endif %}"
                 {% endif %}
               >
-                <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
+                <div x-init="document.addEventListener('badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4 mb-5"></div>
                 {%- render 'media', 
                   media: media,
                   zoom_effect: zoom_effect,
@@ -506,7 +506,7 @@
           {% endfor %}
         {% else %}
           <div data-type="image" class="product-media product-media--image w-full">
-            <div x-init="document.addEventListener('eurus:badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4"></div>
+            <div x-init="document.addEventListener('badges:loaded', () => { requestAnimationFrame(() => { if ($el.innerHTML.trim() !== '') $el.closest('#product-media-{{ section.id }}').querySelector('.x-badges-container').innerHTML = $el.innerHTML; }) });" class="x-badges-container pointer-events-none z-10 p1 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 min-h-11.25 absolute w-full h-full items-center flex-wrap gap-x-1 gap-y-2 md:gap-y-4"></div>
             <div class="relative overflow-hidden" >
               {{ 'product-1' | placeholder_svg_tag: 'bg-neutral-200 w-full h-full' }}
             </div>
@@ -518,30 +518,28 @@
       <template x-teleport="body">
         <div
           id="ProductModal-{{ section.id }}"
-          class="fixed top-0 left-0 w-full h-full z-70 bg-(--color-background)"
+          class="fixed bottom-0 left-0 w-full h-[90%] md:h-full z-70 bg-(--color-background) rounded-t-(--edges-radius)"
           x-show="zoomIsOpen"
           x-transition:enter="transition-all ease-in-out duration-500"
           x-transition:enter-start="opacity-0 transform translate-y-1/3"
           x-transition:enter-end="opacity-100 transform translate-y-0"
           x-transition:leave="transition-all ease-in-out duration-500"
           x-transition:leave-end="opacity-0 transform translate-y-1/3"
-          x-intersect:leave="$store.xModal.removeFocus('postion-image-{{ section.id }}-{{ media.id }}')"
           @keyup.escape="zoomClose()"
         >
           <div 
             id="zoom-x-product-{{ section.id }}" 
-            class="w-full ml-auto mr-auto" 
+            class="w-full h-full ml-auto mr-auto" 
             tabindex="-1" 
             role="dialog" 
             aria-modal="true" 
             aria-label="Media gallery"
           >
-            <div class="fixed top-4 right-4 overflow-hidden rounded-full z-50">
+            <div class="absolute top-4 right-4 overflow-hidden rounded-full z-50">
               <button 
                 id="ProductModalClose-{{ section.id }}"
                 @click="zoomClose()" 
-                class="button icon-close-container rounded-full hover:border-0"
-                x-intersect.full="$store.xModal.focus('ProductModal-{{ section.id }}', 'ProductModalClose-{{ section.id }}');"
+                class="group-close-btn button icon-close-container rounded-full hover:border-0"
                 aria-label="{{ 'accessibility.close' | t }}"
               >
                 {% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}
@@ -551,15 +549,16 @@
               <div class="inline-flex h-full w-full flex-col">
                 <div
                   id="media-gallery-{{ section.id }}"
-                  class="x-splide splide visible overflow-hidden flex flex-1"
+                  class="x-splide splide visible overflow-hidden flex flex-1 flex-col"
                   x-intersect.once='$store.xSplide.load($el, {
                     "speed": 1000, 
                     "pagination": false,
                     "mediaQuery": "min", 
                     "updateOnMove": "true",
-                    {% if zoom_effect == 'gallery' and product.media.size > 1 -%}
+                    {% if product.media.size > 1 -%}
                       "thumbs": "x-zoom-thumbnail-{{ section.id }}",
                       "thumbs_direction": "horizontal",
+                      "enableThumbnailOverlay": true,
                     {%- endif %}
                     "perPage": 1,
                     "perMove": 1,
@@ -570,22 +569,22 @@
                       {
                         "event": "ready",
                         "callback": () => {
-                          document.dispatchEvent(new CustomEvent("eurus:zoom-image-ready:{{ section.id }}"));
+                          document.dispatchEvent(new CustomEvent("zoom-image-ready:{{ section.id }}"));
                         }
                       }
                     ]
                   })'>
                   {% if product.media.size > 1 %}
-                    <div class="splide__arrows block gap-3 lg:gap-0 mb-1 lg:mb-0 mt-5 lg:mt-0">
+                    <div class="splide__arrows order-2 gap-3 lg:gap-0 md:mb-2 md:mt-4 mb-2 mt-3 lg:mb-0 lg:mt-0 flex justify-center w-full items-center pointer-events-none{% if product.media.size < 2 %} hidden{% endif %}">
                       <button
-                        class="splide__arrow splide__arrow--prev button-arrow block absolute top-1/2 -mt-6 pl-3 pr-3 pt-3 pb-3 rounded-full z-10 w-11 h-11 border border-solid lg:border-none after:text-[20px] left-0 duration-200 hover:opacity-100 disabled:cursor-not-allowed transition-all ease-in-out lg:-translate-x-full disabled:opacity-30"
+                        class="splide__arrow splide__arrow--prev button-arrow static p-3 rounded-full z-10 w-11 h-11 border border-solid lg:absolute lg:top-1/2 lg:-mt-6 lg:border-none lg:left-0 duration-200 after:text-[20px] hover:opacity-100 disabled:cursor-not-allowed transition-all ease-in-out lg:-translate-x-full disabled:opacity-30 pointer-events-auto"
                         aria-label="{{ 'accessibility.previous_slide' | t }}"
                       >
                         <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
-                        {% render 'icon-alls', icon: 'chevron-left' %}
+                        {% render 'icon-alls', icon: 'chevron-right' %}
                       </button>
                       <button
-                        class="splide__arrow splide__arrow--next button-arrow block absolute top-1/2 -mt-6 pl-3 pr-3 pt-3 pb-3 rounded-full z-10 w-11 h-11 border border-solid lg:border-none after:text-[20px] right-0 duration-200 hover:opacity-100 disabled:cursor-not-allowed transition-all ease-in-out lg:translate-x-full disabled:opacity-30"
+                        class="splide__arrow splide__arrow--next button-arrow static lg:absolute lg:top-1/2 lg:-mt-6 p-3 rounded-full z-10 w-11 h-11 border border-solid lg:border-none after:text-[20px] lg:right-0 duration-200 hover:opacity-100 disabled:cursor-not-allowed transition-all ease-in-out lg:translate-x-full disabled:opacity-30 pointer-events-auto"
                         aria-label="{{ 'accessibility.next_slide' | t }}"
                       >
                         <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
@@ -593,7 +592,7 @@
                       </button>
                     </div>
                   {% endif %}
-                  <div class="splide__track pt-16 flex flex-1 {% if zoom_effect != 'gallery' %} pb-8{% endif %}">
+                  <div class="splide__track pt-16 flex flex-1">
                     <div class="splide__list h-full w-full">
                       {% if product.selected_or_first_available_variant.featured_media and show_first_image_avaiable %}
                         {% assign first_media = product.selected_or_first_available_variant.featured_media %}
@@ -993,72 +992,132 @@
                     </div>
                   </div>
                 </div>
-                {% if zoom_effect == 'gallery' %}
-                  {% if product.media.size > 1 %}
-                    <div
-                      id="x-zoom-thumbnail-{{ section.id }}"
-                      class="select-none flex justify-center duration-150 overflow-auto pt-1 pb-3 md:pt-2 md:pb-8 hide-scrollbar scroll-smooth{% if product.media.size > 1 %} block{% else %} md:hidden{% endif %}"
-                      x-ref="thumbnail"
-                      :class="thumbnailGrabbingClass"
-                      x-on:mousedown="thumbnailHandleMouseDown($event)"
-                      x-on:mousemove="thumbnailHandleMouseMove($event)"
-                      x-on:mouseleave="thumbnailHandleMouseLeave()"
-                      x-on:mouseup="thumbnailHandleMouseUp()"
-                    >
-                      <div class="w-fit max-w-full flex gap-x-1 md:gap-x-2 gap-y-1.5w-fit h-14 md:h-24">
-                        {% if product.media.size > 0 %}
-                          {% if product.selected_or_first_available_variant.featured_media and show_first_image_avaiable %}
-                            {% assign first_media = product.selected_or_first_available_variant.featured_media %}
-                            {% liquid 
-                              assign data_media_type = ""
-                              if first_media.preview_image.alt != blank and show_media_with_variant_selected and first_media.preview_image.alt contains "#"
-                                assign data_variant_media = first_media.preview_image.alt | split: "#" | last | split: '_'
-                                for value in data_variant_media
-                                  for option in media_with_option
-                                    assign media_value = option | append: '-' | append: value | handle
-                                    if option_with_value contains media_value
-                                      if data_media_type == ""
-                                        assign data_media_type = media_value
-                                      else
-                                        assign data_media_type = data_media_type | append: '_' | append: media_value
-                                      endif
-                                      break
+                {% if product.media.size > 1 %}
+                  <div
+                    id="x-zoom-thumbnail-{{ section.id }}"
+                    class="select-none flex justify-center duration-150 overflow-auto pt-1 md:pt-2 pb-8 hide-scrollbar scroll-smooth{% if product.media.size > 1 %} block{% else %} md:hidden{% endif %}"
+                    x-ref="thumbnail"
+                    :class="thumbnailGrabbingClass"
+                    x-on:mousedown="thumbnailHandleMouseDown($event)"
+                    x-on:mousemove="thumbnailHandleMouseMove($event)"
+                    x-on:mouseleave="thumbnailHandleMouseLeave()"
+                    x-on:mouseup="thumbnailHandleMouseUp()"
+                  >
+                    <div class="w-fit max-w-full flex gap-x-2 gap-y-1.5 h-18 md:h-24">
+                      {% if product.media.size > 0 %}
+                        {% if product.selected_or_first_available_variant.featured_media and show_first_image_avaiable %}
+                          {% assign first_media = product.selected_or_first_available_variant.featured_media %}
+                          {% liquid 
+                            assign data_media_type = ""
+                            if first_media.preview_image.alt != blank and show_media_with_variant_selected and first_media.preview_image.alt contains "#"
+                              assign data_variant_media = first_media.preview_image.alt | split: "#" | last | split: '_'
+                              for value in data_variant_media
+                                for option in media_with_option
+                                  assign media_value = option | append: '-' | append: value | handle
+                                  if option_with_value contains media_value
+                                    if data_media_type == ""
+                                      assign data_media_type = media_value
+                                    else
+                                      assign data_media_type = data_media_type | append: '_' | append: media_value
                                     endif
-                                  endfor
+                                    break
+                                  endif
                                 endfor
-                              endif
-                            %}
+                              endfor
+                            endif
+                          %}
+                          <div 
+                            id="x-zoom-thumbnail-{{ section.id }}-{{ first_media.id }}"
+                            {% if show_media_with_tag_alt %}
+                              data-media-option="{{ media_with_option | join: "_" | handle }}"
+                              data-media-type="{{ data_media_type }}"
+                            {% elsif show_media_with_variant_selected and show_media_with_tag_alt == false %}
+                              data-media-option="{% if variant_images contains first_media.src %}{{ section.id }}-{{ first_media.id }}{% endif %}"
+                            {% endif %}
+                            data-media-id="zoom-{{ section.id }}-{{ first_media.id }}"
+                            class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ first_media.id }}{% if product.featured_media.id == first_media.id %} featured-image{% endif %} relative select-none opacity-30 w-18 md:w-24 h-full"
+                          >
+                            <button class="relative block w-18 md:w-24 h-full {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
+                              {% # theme-check-disable ImgLazyLoading %}
+                              <img
+                                src="{{ first_media.preview_image | image_url: width: 150 }}"
+                                alt="{{ first_media.preview_image.alt | split: "#" | first | escape }}"
+                                loading="{{ loading }}"
+                                width="{{ first_media.preview_image.width }}"
+                                height="{{ first_media.preview_image.height }}"
+                                class="animate-Xpulse skeleton-image w-full object-cover h-full select-none pointer-events-none"
+                                onload='requestAnimationFrame(() => { this.classList.remove("animate-Xpulse", "skeleton-image"); });'
+                              >
+                              {% # theme-check-enable ImgLazyLoading %}
+                              {%- if first_media.media_type == 'video' or first_media.media_type == 'external_video' -%}
+                                <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
+                                  <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
+                                    {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
+                                  </span>
+                                </div>
+                              {%- endif -%}
+                              {%- if first_media.media_type == 'model' -%}
+                                <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
+                                  <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
+                                    {%- render 'icon-media', icon: 'icon-3d-model' -%}
+                                  </span>
+                                </div>
+                              {%- endif -%}
+                            </button>
+                          </div>
+                        {% endif %}
+                        {% for media in product.media %}
+                          {% liquid 
+                            assign data_media_type = ""
+                            if media.preview_image.alt and show_media_with_variant_selected and media.preview_image.alt contains "#"
+                              assign data_variant_media = media.preview_image.alt | split: "#" | last | split: '_'
+                              for value in data_variant_media
+                                for option in media_with_option
+                                  assign media_value = option | append: '-' | append: value | handle
+                                  if option_with_value contains media_value
+                                    if data_media_type == ""
+                                      assign data_media_type = media_value
+                                    else
+                                      assign data_media_type = data_media_type | append: '_' | append: media_value
+                                    endif
+                                    break
+                                  endif
+                                endfor
+                              endfor
+                            endif
+                          %}
+                          {% if media.id != product.selected_or_first_available_variant.featured_media.id or show_first_image_avaiable == false %}
                             <div 
-                              id="x-zoom-thumbnail-{{ section.id }}-{{ first_media.id }}"
+                              id="x-zoom-thumbnail-{{ section.id }}-{{ media.id }}"
                               {% if show_media_with_tag_alt %}
                                 data-media-option="{{ media_with_option | join: "_" | handle }}"
                                 data-media-type="{{ data_media_type }}"
                               {% elsif show_media_with_variant_selected and show_media_with_tag_alt == false %}
-                                data-media-option="{% if variant_images contains first_media.src %}{{ section.id }}-{{ first_media.id }}{% endif %}"
+                                data-media-option="{% if variant_images contains media.src %}{{ section.id }}-{{ media.id }}{% endif %}"
                               {% endif %}
-                              data-media-id="zoom-{{ section.id }}-{{ first_media.id }}"
-                              class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ first_media.id }}{% if product.featured_media.id == first_media.id %} featured-image{% endif %} relative select-none opacity-30 w-14 md:w-24 h-full"
+                              data-media-id="zoom-{{ section.id }}-{{ media.id }}"
+                              class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ media.id }}{% if product.featured_media.id == media.id %} featured-image{% endif %} relative select-none opacity-30 w-18 md:w-24 h-full"
                             >
-                              <button class="relative block w-14 md:w-24 h-full {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
+                              <button class="relative block w-18 md:w-24 h-full {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
                                 {% # theme-check-disable ImgLazyLoading %}
                                 <img
-                                  src="{{ first_media.preview_image | image_url: width: 150 }}"
-                                  alt="{{ first_media.preview_image.alt | split: "#" | first | escape }}"
+                                  src="{{ media.preview_image | image_url: width: 150 }}"
+                                  alt="{{ media.preview_image.alt | split: "#" | first | escape }}"
                                   loading="{{ loading }}"
-                                  width="{{ first_media.preview_image.width }}"
-                                  height="{{ first_media.preview_image.height }}"
+                                  width="{{ media.preview_image.width }}"
+                                  height="{{ media.preview_image.height }}"
                                   class="animate-Xpulse skeleton-image w-full object-cover h-full select-none pointer-events-none"
                                   onload='requestAnimationFrame(() => { this.classList.remove("animate-Xpulse", "skeleton-image"); });'
                                 >
                                 {% # theme-check-enable ImgLazyLoading %}
-                                {%- if first_media.media_type == 'video' or first_media.media_type == 'external_video' -%}
+                                {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
                                   <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
                                     <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                                       {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
                                     </span>
                                   </div>
                                 {%- endif -%}
-                                {%- if first_media.media_type == 'model' -%}
+                                {%- if media.media_type == 'model' -%}
                                   <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
                                     <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
                                       {%- render 'icon-media', icon: 'icon-3d-model' -%}
@@ -1068,78 +1127,16 @@
                               </button>
                             </div>
                           {% endif %}
-                          {% for media in product.media %}
-                            {% liquid 
-                              assign data_media_type = ""
-                              if media.preview_image.alt and show_media_with_variant_selected and media.preview_image.alt contains "#"
-                                assign data_variant_media = media.preview_image.alt | split: "#" | last | split: '_'
-                                for value in data_variant_media
-                                  for option in media_with_option
-                                    assign media_value = option | append: '-' | append: value | handle
-                                    if option_with_value contains media_value
-                                      if data_media_type == ""
-                                        assign data_media_type = media_value
-                                      else
-                                        assign data_media_type = data_media_type | append: '_' | append: media_value
-                                      endif
-                                      break
-                                    endif
-                                  endfor
-                                endfor
-                              endif
-                            %}
-                            {% if media.id != product.selected_or_first_available_variant.featured_media.id or show_first_image_avaiable == false %}
-                              <div 
-                                id="x-zoom-thumbnail-{{ section.id }}-{{ media.id }}"
-                                {% if show_media_with_tag_alt %}
-                                  data-media-option="{{ media_with_option | join: "_" | handle }}"
-                                  data-media-type="{{ data_media_type }}"
-                                {% elsif show_media_with_variant_selected and show_media_with_tag_alt == false %}
-                                  data-media-option="{% if variant_images contains media.src %}{{ section.id }}-{{ media.id }}{% endif %}"
-                                {% endif %}
-                                data-media-id="zoom-{{ section.id }}-{{ media.id }}"
-                                class="x-thumbnail media-thumbnail x-thumbnail-{{ section.id }}-{{ media.id }}{% if product.featured_media.id == media.id %} featured-image{% endif %} relative select-none opacity-30 w-14 md:w-24 h-full"
-                              >
-                                <button class="relative block w-14 md:w-24 h-full {% if rounded_corner_image %}rounded-[10px] overflow-hidden{% endif %}" aria-label="{{ 'accessibility.view_image' | t }}">
-                                  {% # theme-check-disable ImgLazyLoading %}
-                                  <img
-                                    src="{{ media.preview_image | image_url: width: 150 }}"
-                                    alt="{{ media.preview_image.alt | split: "#" | first | escape }}"
-                                    loading="{{ loading }}"
-                                    width="{{ media.preview_image.width }}"
-                                    height="{{ media.preview_image.height }}"
-                                    class="animate-Xpulse skeleton-image w-full object-cover h-full select-none pointer-events-none"
-                                    onload='requestAnimationFrame(() => { this.classList.remove("animate-Xpulse", "skeleton-image"); });'
-                                  >
-                                  {% # theme-check-enable ImgLazyLoading %}
-                                  {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
-                                    <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
-                                        {%- render 'icon-media', icon: 'icon-play', class: 'w-full h-full' -%}
-                                      </span>
-                                    </div>
-                                  {%- endif -%}
-                                  {%- if media.media_type == 'model' -%}
-                                    <div class="absolute top-1/2 -translate-x-1/2 left-1/2 -translate-y-1/2 w-6 h-6">
-                                      <span class="w-6 h-6 inline-block pt-1 pb-1 pl-1 pr-1 bg-(--color-background) rounded-full border">
-                                        {%- render 'icon-media', icon: 'icon-3d-model' -%}
-                                      </span>
-                                    </div>
-                                  {%- endif -%}
-                                </button>
-                              </div>
-                            {% endif %}
-                          {% endfor %}
-                        {% else %}
-                          <div class="x-thumbnail media-thumbnail relative opacity-30 w-full aspect-square">
-                            <div class="relative pb-[100%]">
-                              {% render 'icon-placeholder', icon: 'icon-product', class: 'bg-[#c9c9c9] w-full h-full absolute' %}
-                            </div>
+                        {% endfor %}
+                      {% else %}
+                        <div class="x-thumbnail media-thumbnail relative opacity-30 w-full aspect-square">
+                          <div class="relative pb-[100%]">
+                            {% render 'icon-placeholder', icon: 'icon-product', class: 'bg-[#c9c9c9] w-full h-full absolute' %}
                           </div>
-                        {% endif %}
-                      </div>
+                        </div>
+                      {% endif %}
                     </div>
-                  {% endif %}
+                  </div>
                 {% endif %}
               </div>
             </div>

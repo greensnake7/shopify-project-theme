@@ -1,0 +1,48 @@
+{% doc %}
+  @example
+  --bg-image: url('{% render 'swatch-image-url', image: preview_image, swatch_size: settings.swatch_size, product_info: product_info, natural: swatch_natural, ratio_image: ratio_image %}')
+{% enddoc %}
+{%- liquid
+  assign swatch_width = box_px | times: 2
+
+  unless swatch_width > 0
+    if product_info
+      case swatch_size
+        when 'xl'
+          assign swatch_width = 148
+        when 'large'
+          assign swatch_width = 128
+        when 'medium'
+          assign swatch_width = 76
+        else
+          assign swatch_width = 56
+      endcase
+    else
+      case swatch_size
+        when 'xl'
+          assign swatch_width = 92
+        when 'large'
+          assign swatch_width = 76
+        when 'medium'
+          assign swatch_width = 64
+        else
+          assign swatch_width = 56
+      endcase
+    endif
+  endunless
+
+  assign swatch_ratio = 0
+  if natural
+    assign swatch_ratio = ratio_image | default: 0
+  endif
+  assign swatch_height = 0
+  if swatch_ratio > 0 and swatch_ratio < 1000
+    assign swatch_height = swatch_width | times: swatch_ratio | divided_by: 100.0 | round
+  endif
+
+  unless swatch_height > 0
+    assign swatch_height = swatch_width
+  endunless
+
+  echo image | image_url: width: swatch_width, height: swatch_height
+-%}
