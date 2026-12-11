@@ -157,12 +157,33 @@
             </div>
           </shopify-account>
         {%- endif -%}
-        <a href="{{ routes.cart_url }}" class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 block">
-          {% if cart.item_count > 0 %}
-            <sup>{{ cart.item_count }}</sup>
-          {% endif %}
-          {% render 'icon-alls', icon: 'icon-cart', animation_class: 'icon-animation' %}
-        </a>
+        {%- capture cart_count_label -%}{%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}99+{%- endif -%}{%- endcapture -%}
+        <div class="header-icon-cart cursor-pointer relative flex items-center">
+          <a
+            id="cart-icon"
+            href="{{ routes.cart_url }}"
+            class="relative flex items-center"
+            {% if settings.cart_type != 'page' %}
+              @click.prevent="setTimeout(() => { $store.xMiniCart.openCart(); }, 0)"
+              :class="$store.xMiniCart.open && 'pointer-events-none'"
+            {% endif %}
+            aria-controls="CartDrawer"
+            :aria-expanded="$store.xMiniCart.open"
+            aria-label="{{ 'accessibility.cart_count' | t: number: cart_count_label }}"
+          >
+            <span class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 block">
+              {% render 'icon-alls', icon: 'icon-cart', animation_class: 'icon-animation' %}
+            </span>
+            <div id="cart-icon-bubble" >
+              <div 
+                class="count_item absolute text-center place-content-center -top-2 -right-1 bg-(--color-success) text-(--color-background) font-medium h-6 w-6 rounded-full text-[9px]{% if cart == empty %} hidden{% endif %}" 
+                data-value="{{ cart.item_count }}"
+              >
+                {%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}99+{%- endif -%}
+              </div>
+            </div>
+          </a>
+        </div>
         <div class="w-11 h-11 pl-3 pr-3 pt-3 pb-3 {% if logo_position == 'left' %}block{% else %}hidden{% endif %} md:hidden"
           @click="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
           role="button"
@@ -223,6 +244,12 @@
   </div>
   <div x-cloak x-show="$store.xOverlay.showOverlayEl" class="fixed top-0 bottom-0 left-0 right-0 cursor-pointer z-20 transition-opacity duration-500 bg-[#c9c9c9]/30 backdrop-blur-xs"></div>
 </div>
+{% unless settings.show_minicart %}
+    {% render 'cart-noti', sticky_header: section.settings.sticky_header %}
+{% endunless %}
+{%- unless template == 'cart' or settings.cart_type == 'page' -%}
+  <div id="x-cart-drawer-container" class="z-70 fixed" @init-run.window="console.log('render'); $store.xHeader.renderAjax($el, 'cart-drawer', '#ajax-loading-cart');"></div>
+{%- endunless -%}
 {% schema %}
 {
   "name": "t:general.header",

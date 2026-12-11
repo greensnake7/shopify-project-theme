@@ -773,10 +773,6 @@
         "id": "buttons_animation",
         "options": [
           {
-            "value": "slide",
-            "label": "Slide"
-          },
-          {
             "value": "fill_up",
             "label": "Fill up"
           },
@@ -789,14 +785,14 @@
             "label": "Underline"
           }
         ],
-        "default": "slide",
+        "default": "fill_up",
         "label": "Primary button hover animation"
       },
       {
         "type": "html",
         "id": "custom_icon_button",
-        "label": "t:sections.all.icon.custom_icon",
-        "info": "t:sections.all.icon.info_button_icon",
+        "label": "Custom icon (SVG code)",
+        "info": "Applies to 'Sliced with icon' animation type.",
         "visible_if": "{{ settings.buttons_animation == 'sliced' }}"
       },
       {
@@ -1298,7 +1294,7 @@
       },
       {
         "type": "select",
-        "id": "image_ratio_card",
+        "id": "product_image_ratio",
         "options": [
           {
             "value": "standard",
@@ -1372,7 +1368,7 @@
       },
       {
         "type": "checkbox",
-        "id": "show_currency_codes",
+        "id": "currency_code_enable",
         "default": false,
         "label": "Show currency codes"
       },
@@ -1573,6 +1569,316 @@
             "label": "Large"
           }
         ]
+      }
+    ]
+  },
+  {
+    "name": "Cart",
+    "settings": [
+      {
+        "type": "select",
+        "id": "cart_type",
+        "options": [
+          {
+            "value": "drawer",
+            "label": "Drawer"
+          },
+          {
+            "value": "page",
+            "label": "Page"
+          }
+        ],
+        "default": "drawer",
+        "label": "Cart type"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_minicart",
+        "label": "Show cart drawer after adding product to cart",
+        "info": "If disabled, display a notification to inform product is sucessfully added to cart.",
+        "default": true,
+        "visible_if": "{{ settings.cart_type == 'drawer' }}"
+      },
+      {
+        "type": "select",
+        "id": "cart_drawer_size_mobile",
+        "options": [
+          {
+            "value": "fullscreen",
+            "label": "Fullscreen"
+          },
+          {
+            "value": "medium",
+            "label": "90% of screen height"
+          }
+        ],
+        "default": "fullscreen",
+        "label": "Cart drawer size on mobile",
+        "visible_if": "{{ settings.cart_type == 'drawer' }}"
+      },
+      {
+        "type": "select",
+        "id": "cart_icon",
+        "options": [
+          {
+            "value": "icon-cart",
+            "label": "Cart"
+          },
+          {
+            "value": "icon-hand-bag",
+            "label": "Hand bag"
+          },
+          {
+            "value": "icon-basket",
+            "label": "Basket"
+          }
+        ],
+        "default": "icon-cart",
+        "label": "Cart icon"
+      },
+      {
+        "type": "select",
+        "id": "cart_item_image_size",
+        "label": "Cart item image size",
+        "options": [
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "large",
+            "label": "Large"
+          }
+        ],
+        "default": "large"
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_show_vendor",
+        "label": "Show vendor",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_show_product_option",
+        "label": "Show product option name",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cart_note",
+        "label": "Enable cart note",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cart_payment_methods",
+        "label": "Enable payment icons",
+        "default": false
+      },
+      {
+        "type": "richtext",
+        "id": "custom_additional_text",
+        "label": "Cart drawer additional text"
+      },
+      {
+        "type": "url",
+        "id": "continue_shopping",
+        "label": "Continue shopping",
+        "default": "\/collections\/all"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_featured_discount",
+        "label": "Enable discount code field",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_enable_savings_amount",
+        "label": "Show savings amount",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_enable_delivery_date_picker",
+        "label": "Enable delivery date picker",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "slot_delivery_visibility",
+        "label": "Slot visibility",
+        "default": "30",
+        "visible_if": "{{ settings.cart_enable_delivery_date_picker }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "delivery_date_required",
+        "label": "Mark delivery date as required",
+        "default": false,
+        "visible_if": "{{ settings.cart_enable_delivery_date_picker }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_enable_terms_and_conditions",
+        "label": "Enable terms and conditions checkbox",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_auto_check_terms_and_conditions",
+        "label": "Auto-check terms and conditions checkbox",
+        "default": true,
+        "visible_if": "{{ settings.cart_enable_terms_and_conditions }}"
+      },
+      {
+        "type": "page",
+        "id": "cart_terms_and_conditions_page",
+        "label": "Terms and conditions page"
+      },
+      {
+        "type": "header",
+        "content": "Cart upsell"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_upsell_minicart",
+        "label": "Enable in minicart",
+        "default": true
+      },
+      {
+        "type": "select",
+        "id": "cart_upsell_position",
+        "label": "Cart upsell position",
+        "options": [
+          {
+            "value": "aside",
+            "label": "Right of cart"
+          },
+          {
+            "value": "under",
+            "label": "Under product list"
+          }
+        ],
+        "default": "aside"
+      },
+      {
+        "type": "product_list",
+        "id": "cart_upsell_product_list",
+        "limit": 20,
+        "label": "Products"
+      },
+      {
+        "type": "range",
+        "id": "number_of_product_shown",
+        "min": 1,
+        "max": 20,
+        "step": 1,
+        "default": 4,
+        "label": "Number of products shown"
+      },
+      {
+        "type": "text",
+        "id": "cart_upsell_section_label",
+        "label": "Section label",
+        "default": "You'll love this too"
+      },
+      {
+        "type": "header",
+        "content": "Save & Share cart"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_save_share_cart",
+        "label": "Enable Save & Share cart",
+        "info": "Use this link to save for later or forward to others.",
+        "default": false
+      },
+      {
+        "type": "header",
+        "content": "Countdown timer"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_cart_timer",
+        "label": "Enable cart timer",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "countdown_timer_message",
+        "label": "Countdown timer message",
+        "info": "Use {timer} to display the countdown timer.",
+        "default": "🔥 Items in your cart are reserved for {timer}.",
+        "visible_if": "{{ settings.enable_cart_timer }}"
+      },
+      {
+        "type": "range",
+        "id": "countdown_minute_number",
+        "min": 4,
+        "max": 120,
+        "step": 2,
+        "label": "Timer (minutes)",
+        "default": 10,
+        "unit": "m",
+        "visible_if": "{{ settings.enable_cart_timer }}"
+      },
+      {
+        "type": "header",
+        "content": "Empty cart recommendations"
+      },
+      {
+        "type": "richtext",
+        "id": "empty_cart_recommendation_text",
+        "label": "Text",
+        "default": "<p>Not sure where to start?<br/>Try these collections:</p>"
+      },
+      {
+        "type": "collection_list",
+        "id": "collection_list_recommendation",
+        "label": "Collection list"
+      }
+    ]
+  },
+  {
+    "name": "Shipping and delivery",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Free shipping"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_free_shipping",
+        "default": false,
+        "label": "Enable cart progress bar"
+      },
+      {
+        "type": "textarea",
+        "id": "order_amount_freeshipping",
+        "label": "Order amount for free shipping",
+        "placeholder": "US:USD:100 \nEU:EUR:150",
+        "visible_if": "{{ settings.enable_free_shipping }}"
+      },
+      {
+        "type": "text",
+        "id": "other_offer",
+        "label": "Order offer",
+        "default": "free gift",
+        "visible_if": "{{ settings.enable_free_shipping }}"
+      },
+      {
+        "type": "textarea",
+        "id": "order_amount_freegift",
+        "label": "Order amount for other offer",
+        "placeholder": "US:USD:100 \nEU:EUR:150",
+        "visible_if": "{{ settings.enable_free_shipping }}"
+      },
+      {
+        "type": "html",
+        "id": "custom_icon_other_offer",
+        "label": "Custom icon (SVG code)"
       }
     ]
   },

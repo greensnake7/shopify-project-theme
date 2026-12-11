@@ -852,7 +852,7 @@ requestAnimationFrame(() => {
       },
       scrollToAtcBtn(btnId) {
         const originalAtcBtn = document.querySelector(`#${btnId}`);
-        Alpine.store("xHeaderMenu")?.suppressScroll?.();
+        Alpine.store("xHeader")?.suppressScroll?.();
         originalAtcBtn.scrollIntoView({
           behavior: "smooth",
           block: 'center',
@@ -881,7 +881,7 @@ requestAnimationFrame(() => {
                   input.classList.add("required-picker");
                   this.stopAction = true;
                   if(!scrollStatus){
-                    Alpine.store("xHeaderMenu")?.suppressScroll?.();
+                    Alpine.store("xHeader")?.suppressScroll?.();
                     input.parentElement.querySelector('.text-required').scrollIntoView({
                       behavior: 'smooth',
                       block: 'center'
@@ -898,7 +898,7 @@ requestAnimationFrame(() => {
                   if (!this.stopAction && giftCardInput.required) {
                     this.stopAction = Alpine.$data(giftCardInput.closest('[x-data]')).onChangeInput(giftCardInput);
                     if (this.stopAction) {
-                      Alpine.store("xHeaderMenu")?.suppressScroll?.();
+                      Alpine.store("xHeader")?.suppressScroll?.();
                       giftCardInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                   }
@@ -1057,7 +1057,7 @@ requestAnimationFrame(() => {
               if (Alpine.store('xQuickView') && Alpine.store('xQuickView').show) {
                 Alpine.store('xQuickView').show = false;
               }
-              Alpine.store('xPopup').close();
+              Alpine.store('xOverlay').close();
               document.dispatchEvent(new CustomEvent("video-popup:close-popup"));
               if((quickView && Alpine.store('xQuickView').buttonQuickView && Alpine.store('xQuickView').buttonQuickView.dataset.addAsBundle) || (!quickView && this.$refs.product_form && this.$refs.product_form.querySelector('[data-add-as-bundle="true"]'))) {
                 document.dispatchEvent(new CustomEvent("cart:add-as-bundle"));
@@ -1103,6 +1103,476 @@ requestAnimationFrame(() => {
         }, 0)
       }
     }));
+  });
+});
+
+requestAnimationFrame(() => {
+  document.addEventListener('alpine:init', () => {
+    Alpine.data('xCart', () => ({
+      t: '',
+      loading: false,
+      customFieldInitOpened: false,
+      updateItemQty(itemId, line, inventory_policy, track_inventory, maxQty, willRemoveInsurance) {
+        let qty = parseInt(document.getElementById(`cart-qty-${itemId}`).value);
+        if (this.validateQty(qty)) {
+          if (track_inventory || inventory_policy !== "continue") {
+            this._postUpdateItem(itemId, line, qty, maxQty);
+          } else {
+            this._postUpdateItem(itemId, line, qty, qty);
+          }
+        }
+        if (willRemoveInsurance && qty <= 0) {
+          this.clearCart(itemId);
+          return;
+        }
+      },
+      minusItemQty(itemId, line, inventory_policy, track_inventory, maxQty, willRemoveInsurance) {
+        let qty = parseInt(document.getElementById(`cart-qty-${itemId}`).value);
+        if (this.validateQty(qty)) {
+          if (qty > 0) {
+            qty -= 1;
+            document.getElementById(`cart-qty-${itemId}`).value = qty;
+          }
+
+          if (track_inventory || inventory_policy !== "continue") {
+            this._postUpdateItem(itemId, line, qty, maxQty);
+          } else {
+            this._postUpdateItem(itemId, line, qty, qty);
+          }
+        }
+        if (willRemoveInsurance && qty <= 0) {
+          this.clearCart(itemId);
+          return;
+        }
+      },
+      plusItemQty(itemId, line, inventory_policy, track_inventory, maxQty) {
+        let qty = parseInt(document.getElementById(`cart-qty-${itemId}`).value);
+        if (this.validateQty(qty)) {
+          if (qty >= 0) {
+            qty += 1;
+            document.getElementById(`cart-qty-${itemId}`).value = qty;
+          }
+
+          if (track_inventory || inventory_policy !== "continue") {
+            this._postUpdateItem(itemId, line, qty, maxQty);
+          } else {
+            this._postUpdateItem(itemId, line, qty, qty);
+          }
+        }
+      },
+      removeItem(itemId, line, isShippingInsurance) {
+        this._postUpdateItem(itemId, line, 0, 0, 500, isShippingInsurance);
+      },
+      handleKeydown(evt, el) {
+        if (evt.key !== 'Enter') return;
+        evt.preventDefault();
+        el.blur();
+        el.focus();
+      },
+      _postUpdateItem(itemId, line, qty, maxQty, wait = 500, isShippingInsurance) {
+        if (isShippingInsurance) {
+          Alpine.store('xPopupInsurance').loading = true;
+        };
+        clearTimeout(this.t);
+
+        const func = async () => {
+          this.loading = true;
+
+          return Alpine.store('xCartHelper').withCartLock((standardEvent) => {
+            let removeEl = document.getElementById(`remove-${itemId}`);
+            if(removeEl){
+              removeEl.style.display = 'none';
+            }
+            document.getElementById(`loading-${itemId}`)?.classList?.remove('hidden');
+            let updateData = {
+              'line': `${line}`,
+              'quantity': `${qty}`,
+              'sections': Alpine.store('xCartHelper').getSectionsToRender().map(s => s.id),
+              'sections_url': window.location.pathname
+            };
+
+            let productIds = [];
+
+            return fetch(`${Shopify.routes.root}cart/change.js`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(updateData)
+            })
+            .then(response => {
+              return Alpine.store('xCartHelper').cartJson(response)
+            })
+            .then(parsedState => {
+              if (parsedState.status == '422') {
+                this._addErrorMessage(itemId, parsedState.message);
+                this.updateCart(line, itemId);
+                standardEvent.settle(null, Alpine.store('xCartHelper').userErrorsFrom(parsedState));
+              } else {
+                parsedState.items.forEach(item => { productIds.push(item.product_id); });
+                this.updateCartUI(parsedState, itemId, line, qty);
+                standardEvent.settle(parsedState);
+              }
+            })
+            .finally(() => {
+              productIds.forEach(id => { document.dispatchEvent(new CustomEvent(`product-card:clear:${id}`)); });
+              if (isShippingInsurance) {
+                Alpine.store('xPopupInsurance').loading = false;
+              };
+            });
+          }, {
+            type: 'shopify:cart:lines-update',
+            action: Number(qty) > 0 ? 'update' : 'remove',
+            context: 'cart',
+            lines: [{ id: itemId, quantity: Number(qty) || 0 }]
+          });
+        }
+
+        this.t = setTimeout(() => {
+          func();
+        }, wait);
+      },
+      updateCartUI(parsedState, itemId, line, qty) {
+        const items = document.querySelectorAll('.cart-item');
+        if (parsedState.errors) {
+          this._addErrorMessage(itemId, parsedState.errors);
+          return;
+        }
+        Alpine.store('xCartHelper').reRenderSections(parsedState.sections);
+        Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
+
+        const currentItemCount = Alpine.store('xCartHelper').currentItemCount
+        Alpine.store('xCartHelper').currentItemCount = parsedState.item_count;
+        if (currentItemCount != parsedState.item_count) {
+          document.dispatchEvent(new CustomEvent("cart:items-changed"));
+        }
+
+        const lineItemError = document.getElementById(`LineItemError-${itemId}`);
+        if (lineItemError) {lineItemError.classList.add('hidden');}
+        
+        const updatedValue = parsedState.items[line - 1] ? parsedState.items[line - 1].quantity : undefined;
+        
+        if (items.length === parsedState.items.length && updatedValue !== parseInt(qty)) {
+          let message = '';
+          if (typeof updatedValue === 'undefined') {
+            message = window.Eurus.cart_error;
+          } else {
+            message = window.Eurus.cart_quantity_error_html.replace('[quantity]', updatedValue);
+          }
+          this._addErrorMessage(itemId, message);
+        }
+        const loadingEl = document.getElementById(`loading-${itemId}`);
+        const removeEl = document.getElementById(`remove-${itemId}`);
+        if(removeEl){
+          removeEl.style.display = 'block';
+        }
+        if (loadingEl) {
+          loadingEl.classList.add('hidden');
+        }
+        this.loading = false;
+      },
+      updateCart(line, itemId) {
+        let url = ''
+        if (window.location.pathname !== '/cart'){
+          url = `${window.location.pathname}?section_id=cart-drawer`
+        } else {
+          url = `${window.location.pathname}`
+        }
+        fetch(url)
+        .then(reponse => {
+          return reponse.text();
+        })
+        .then(response => {
+          const parser = new DOMParser();
+          const html = parser.parseFromString(response,'text/html');
+          
+          const rpCartFooter = html.getElementById('main-cart-footer');
+          const cartFooter = document.getElementById('main-cart-footer');
+          if (rpCartFooter && cartFooter) {
+            cartFooter.innerHTML = rpCartFooter.innerHTML;
+          }
+          const rpItemInput = html.querySelector('.cart-item-qty-' + line);
+          const itemInput = document.querySelector('.cart-item-qty-' + line);
+          if (rpItemInput && itemInput) {
+            itemInput.value = rpItemInput.value;
+          }
+          const rpItemTotal = html.querySelector('.cart-item-price-' + line);
+          const itemTotal = document.querySelector('.cart-item-price-' + line);
+          if (itemTotal && rpItemTotal) {
+            itemTotal.innerHTML = rpItemTotal.innerHTML;
+          }
+          const rpPriceTotal = html.querySelector('.cart-drawer-price-total');
+          const priceTotal = document.querySelector('.cart-drawer-price-total');
+          if (rpPriceTotal && priceTotal) {
+            priceTotal.innerHTML = rpPriceTotal.innerHTML;
+          }
+          const rpCartIcon = html.getElementById('cart-icon-bubble');
+          const cartIcon = document.getElementById('cart-icon-bubble');
+          if (cartIcon && rpCartIcon) {
+            cartIcon.innerHTML = rpCartIcon.innerHTML;
+          }
+        }).finally(() => {
+          const loadingEl = document.getElementById(`loading-${itemId}`);
+          if (loadingEl) {
+            loadingEl.classList.add('hidden');
+          }
+          
+          const removeEl = document.getElementById(`remove-${itemId}`);
+          if(removeEl){
+            removeEl.style.display = 'block';
+          }
+          this.loading = false;
+        });
+      },
+      clearCart(itemId) {
+        let removeEl = document.getElementById(`remove-${itemId}`);
+        if(removeEl){
+          removeEl.style.display = 'none';
+        }
+        document.getElementById(`loading-${itemId}`)?.classList?.remove('hidden');
+
+        const clearedLines = Alpine.store('xCartHelper').cartLinesFromDom();
+        return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(window.Shopify.routes.root + 'cart/clear.js', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body:  JSON.stringify({ "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id) })
+        }).then((response) => {
+          return Alpine.store('xCartHelper').cartJson(response);
+        }).then((response) => {
+          standardEvent.settle(response);
+          return new Promise((resolve) => {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                Alpine.store('xCartHelper').reRenderSections(response.sections);
+                Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
+                document.dispatchEvent(new CustomEvent("cart:items-changed"));
+                resolve();
+              }, 0)
+            });
+          });
+        })
+        .catch((error) => {
+          standardEvent.fail(error);
+          console.error('Error:', error);
+        }).finally(() => {
+          document.cookie = `eurus_insurance=; path=/`;
+        }), {
+          type: 'shopify:cart:lines-update',
+          action: 'remove',
+          context: 'cart',
+          lines: clearedLines
+        });
+      },
+      async addShippingInsurance(productId) {
+        Alpine.store('xPopupInsurance').loading = true;
+        Alpine.store('xPopupInsurance').openInsuranceNoti = false;
+        let item = [{
+          id: productId,
+          quantity: 1
+        }];
+        return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(window.Shopify.routes.root + 'cart/add.js', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body:  JSON.stringify({ "items": item, "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id) })
+        }).then((response) => {
+          return Alpine.store('xCartHelper').cartJson(response);
+        }).then((response) => {
+          Alpine.store('xCartHelper').reRenderSections(response.sections);
+          document.dispatchEvent(new CustomEvent("product:added", {
+            detail: {
+              product: response.items
+            }
+          }));
+          Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
+          return Alpine.store('xCartHelper').settleWithCart(standardEvent);
+        })
+        .catch((error) => {
+          standardEvent.fail(error);
+          document.dispatchEvent(new CustomEvent("product:add-failed", {
+            detail: {
+              errorMessage: error
+            }
+          }));
+          console.error('Error:', error);
+        }).finally(() => {
+          document.cookie = `eurus_insurance=${productId}; path=/`;
+          Alpine.store('xPopupInsurance').loading = false;
+          Alpine.store('xPopupInsurance').openInsuranceNotification()
+        }), {
+          type: 'shopify:cart:lines-update',
+          action: 'add',
+          context: 'cart',
+          lines: [{ merchandiseId: productId, quantity: 1 }]
+        });
+      },
+      updateEstimateShippingAll(el) {
+        const cartItems = el.getElementsByClassName('cart-item');
+        Array.from(cartItems).forEach((item, index) => {
+          window.requestAnimationFrame(() => {
+            item.dispatchEvent(new CustomEvent(`cart-item:updateEstimateShipping:${index + 1}`));
+          })
+        });
+      },
+      waitForEstimateUpdate() {
+        return Alpine.store('xCartHelper').waitForCartUpdate();
+      },
+      async updateEstimateShipping(el, line, qty, itemId, cutOffHour, cutOffMinute, hour, minutes, calculationType, daysText, dayText, hrText, minText, excludeDay, holidayList, currentLanguage, shippingInsuranceId, cartSize) {
+        el.addEventListener(`cart-item:updateEstimateShipping:${line}`, async () => {
+          if (shippingInsuranceId === itemId) return;
+          const queryString = window.location.search;
+          if (queryString.includes("share_cart:true") && !Alpine.store('xCartShare').shared) {
+            return;
+          }
+
+          const key = el.getAttribute('x-data-update-estimate-key');
+          let estimateProperty = el.getAttribute('x-data-update-estimate-property');
+          let properties = JSON.parse(el.getAttribute('x-data-properties'));
+          
+          if (estimateProperty !== '' && estimateProperty.includes('time_to_cut_off')) {
+            if (Alpine.store('xEstimateDelivery').noti == '') Alpine.store('xEstimateDelivery').countdownCutOffTime(cutOffHour, cutOffMinute, hour, minutes, calculationType, daysText, dayText, hrText, minText, excludeDay, holidayList, currentLanguage);
+            estimateProperty = estimateProperty.replace('time_to_cut_off', Alpine.store('xEstimateDelivery').noti);
+            properties[key] = estimateProperty;
+            await Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(`${Shopify.routes.root}cart/change.js`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                'line': line,
+                'quantity': qty,
+                'properties': properties
+              })
+            })
+            .then((response) => {
+              return Alpine.store('xCartHelper').cartJson(response);
+            })
+            .then((cart) => { standardEvent.settle(cart, Alpine.store('xCartHelper').userErrorsFrom(cart)); }), {
+              type: 'shopify:cart:lines-update',
+              action: 'update',
+              context: 'cart',
+              lines: [{ id: itemId, quantity: Number(qty) || 0 }]
+            });
+          }
+        });
+      },
+      async updateDate(date) {
+        var formData = {
+          'attributes': {
+            'datetime-updated': `${date}`
+          }
+        };
+        return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(Shopify.routes.root+'cart/update', {
+          method:'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(formData)
+        }).then((response) => {
+          return Alpine.store('xCartHelper').cartJson(response);
+        }).then((cart) => {
+          if (window.Eurus && cart.attributes) window.Eurus.cart_attributes = cart.attributes;
+          standardEvent.settle(cart, Alpine.store('xCartHelper').userErrorsFrom(cart));
+        }), Alpine.store('xCartHelper').describeCartUpdate(formData));
+      },
+      _addErrorMessage(itemId, message) {
+        const lineItemError = document.getElementById(`LineItemError-${itemId}`);
+        if (!lineItemError) return;
+        lineItemError.classList.remove('hidden');
+        lineItemError
+          .getElementsByClassName('cart-item__error-text')[0]
+          .innerHTML = message;
+      },
+      validateQty: function(number) {
+        if((parseFloat(number) != parseInt(number)) && isNaN(number)) {
+          return false
+        }
+
+        return true;
+      }
+    }));
+
+    let cartQueue = Promise.resolve();
+
+    const standardEventCtor = {
+      'shopify:cart:lines-update': 'CartLinesUpdateEvent',
+      'shopify:cart:note-update': 'CartNoteUpdateEvent',
+      'shopify:cart:attributes-update': 'CartAttributesUpdateEvent',
+      'shopify:cart:discount-update': 'CartDiscountUpdateEvent'
+    };
+
+    const silentStandardEvent = { live: false, settle() {}, fail() {} };
+
+    function standardEventErrorCode(error) {
+      if (error && error.cartErrorCode) return error.cartErrorCode;
+      const status = error && error.status;
+      if (!status || status === 429 || status >= 500) return 'SERVICE_UNAVAILABLE';
+      if (status >= 400) return 'INVALID';
+      return 'SERVICE_UNAVAILABLE';
+    }
+
+    function beginStandardEvent(describe) {
+      if (!describe) return silentStandardEvent;
+
+      const library = window.StandardEvents;
+      if (!library) return silentStandardEvent;
+
+      let payload;
+      try {
+        payload = typeof describe === 'function' ? describe() : describe;
+      } catch (e) {
+        return silentStandardEvent;
+      }
+      if (!payload) return silentStandardEvent;
+
+      const Ctor = library[standardEventCtor[payload.type]];
+      if (!Ctor) return silentStandardEvent;
+      if (payload.type === 'shopify:cart:lines-update' && !(payload.lines && payload.lines.length)) return silentStandardEvent;
+
+      const { type, target, ...fields } = payload;
+      let element = target;
+      if (!element && window.EurusStandardEventTarget) {
+        try {
+          element = window.EurusStandardEventTarget({ type: type, action: fields.action });
+        } catch (e) {}
+      }
+      if (!element) element = document;
+
+      let deferred;
+      try {
+        deferred = Ctor.createPromise();
+        const event = new Ctor({ ...fields, promise: deferred.promise });
+        event.promise.catch(() => {});
+        element.dispatchEvent(event);
+      } catch (e) {
+        return silentStandardEvent;
+      }
+
+      let done = false;
+      return {
+        live: true,
+        settle(ajaxCart, userErrors) {
+          if (done) return;
+          done = true;
+          try {
+            deferred.resolve({
+              cart: ajaxCart ? Ctor.createCartFromAjaxResponse(ajaxCart) : null,
+              userErrors: userErrors || []
+            });
+          } catch (e) {}
+        },
+        fail(error) {
+          if (done) return;
+          done = true;
+          try {
+            element.dispatchEvent(new library.CartErrorEvent({
+              error: error && error.message ? error.message : String(error),
+              code: standardEventErrorCode(error)
+            }));
+          } catch (e) {}
+          deferred.reject(error);
+        }
+      };
+    }
 
     Alpine.store('xCartHelper', {
       currentItemCount: 0,
@@ -1123,7 +1593,7 @@ requestAnimationFrame(() => {
         }).then((response)=>{
           if (window.Eurus && response.attributes) window.Eurus.cart_attributes = response.attributes;
           standardEvent.settle(response, this.userErrorsFrom(response));
-          document.dispatchEvent(new CustomEvent('eurus:cart-drawer:order-note:update', {
+          document.dispatchEvent(new CustomEvent('cart-drawer:order-note:update', {
             detail: { message: response.note }
           } ));
         }), this.describeCartUpdate(data));
@@ -1135,7 +1605,7 @@ requestAnimationFrame(() => {
       validateCart: function(isCheckOut = false) {
         this.validated = true;
 
-        document.dispatchEvent(new CustomEvent("eurus:cart:validate", {detail: {isCheckOut: isCheckOut}}));
+        document.dispatchEvent(new CustomEvent("cart:validate", {detail: {isCheckOut: isCheckOut}}));
       },
       goToCheckout(e) {
         this.validateCart(true);
@@ -1163,16 +1633,6 @@ requestAnimationFrame(() => {
           e.preventDefault();
         }
       },
-      /**
-       * Runs a cart mutation with exclusive access to the cart, dispatching its standard
-       * event. Usage: withCartLock((standardEvent) => fetch(...).then(...), descriptor).
-       * Work deferred a tick must return a promise resolving after the deferred re-render.
-       * @param {Function} mutate Receives the standard-event handle; returns a promise.
-       * @param {object|Function} [describe] Event descriptor. Omitted, nothing dispatches.
-       *   On success the event settles with a null cart unless mutate settled it first; a
-       *   throw dispatches CartErrorEvent and rejects the caller.
-       * @returns {Promise<*>} Whatever mutate resolved with.
-       */
       withCartLock(mutate, describe) {
         const held = cartQueue.then(async () => {
           window.updatingCart = true;
@@ -1191,23 +1651,9 @@ requestAnimationFrame(() => {
         cartQueue = held.catch(() => {});
         return held;
       },
-      
-      /**
-       * Tail of the cart mutation queue. Await it to know pending writes finished, without
-       * taking the lock.
-       * @returns {Promise<void>}
-       */
       waitForCartUpdate() {
         return cartQueue;
       },
-
-      /**
-       * Settles an add-to-cart event, fetching cart.js for the full cart. Use after
-       * cart/add.js; endpoints that return the cart call standardEvent.settle(response).
-       * @param {object} standardEvent Handle from withCartLock.
-       * @param {Array} [userErrors] Validation errors, e.g. userErrorsFrom on a 422.
-       * @returns {Promise<void>} Resolves once settled, never rejects.
-       */
       settleWithCart(standardEvent, userErrors) {
         if (!standardEvent || !standardEvent.live) return Promise.resolve();
         return fetch(`${Shopify.routes.root}cart.js`)
@@ -1215,16 +1661,6 @@ requestAnimationFrame(() => {
           .then((cart) => { standardEvent.settle(cart, userErrors); })
           .catch(() => { standardEvent.settle(null, userErrors); });
       },
-
-      /**
-       * Builds the event descriptor for a cart/update body, for call sites that do not
-       * know statically what they write. Usage: withCartLock(mutate,
-       * this.describeCartUpdate(data)). One event only: a body combining keys reports the
-       * first match. Attributes are folded into window.Eurus.cart_attributes and reported
-       * whole; a null or empty value drops a key.
-       * @param {object} data The request body -- `note`, `attributes` or `discount`.
-       * @returns {object|null} Descriptor, or null when nothing should dispatch.
-       */
       describeCartUpdate(data) {
         if (!data) return null;
         if (data.note !== undefined) {
@@ -1252,25 +1688,12 @@ requestAnimationFrame(() => {
         }
         return null;
       },
-
-      /**
-       * Parses a cart response. Use instead of response.json() on every cart write.
-       * @param {Response} response
-       * @returns {Promise<object>} Parsed body for 2xx and 422 -- a declined cart is not a
-       *   failure. Any other status throws a cartRequestError.
-       */
       cartJson(response) {
         if (response.ok || response.status === 422) return response.json();
         return response.text().then(() => {
           throw Alpine.store('xCartHelper').cartRequestError(response);
         });
       },
-
-      /**
-       * Reads the current cart lines off the rendered quantity inputs. Call BEFORE a
-       * cart/clear.js request, while the line keys still exist.
-       * @returns {Array<{id: string, quantity: number}>} One removal per line.
-       */
       cartLinesFromDom() {
         const lines = [];
         const seen = {};
@@ -1282,15 +1705,6 @@ requestAnimationFrame(() => {
         });
         return lines;
       },
-
-      /**
-       * Builds the error a failed cart request should throw. Set .cartErrorCode on it
-       * before throwing to report a code more precise than the status implies.
-       * @param {Response} response
-       * @param {object} [body] Parsed body, if readable -- its description or message
-       *   becomes the error message.
-       * @returns {Error} With .status, and .cartErrorCode already set for a 429.
-       */
       cartRequestError(response, body) {
         const message = (body && (body.description || body.message)) || `Cart request failed with ${response.status}`;
         const error = new Error(message);
@@ -1298,14 +1712,6 @@ requestAnimationFrame(() => {
         if (response.status === 429) error.cartErrorCode = 'SERVICE_UNAVAILABLE';
         return error;
       },
-
-      /**
-       * Turns a 422 body into the userErrors a cart event resolves with. Safe to call with
-       * any parsed cart body.
-       * @param {object} response Parsed cart body.
-       * @returns {Array<{code: string, field: Array, message: string}>} Empty unless 422.
-       *   INVALID is the enum's generic value; build the array by hand for a sharper one.
-       */
       userErrorsFrom(response) {
         if (!response || response.status != '422') return [];
         return [{
@@ -1314,16 +1720,6 @@ requestAnimationFrame(() => {
           message: response.description || response.message || ''
         }];
       },
-      
-      /**
-       * Builds the `lines` for an add event from the body about to be posted. One entry
-       * point for every shape.
-       * @param {Array|object|FormData} source A JSON items array; an object keyed by
-       *   variant id, as the bundle sections build; or a product form's FormData, carrying
-       *   the main variant in id/quantity and extras in an items[N] series.
-       * @returns {Array<{merchandiseId: *, quantity: number}>} Adds are keyed by
-       *   merchandiseId; updates and removes use the cart line id. Quantities are coerced.
-       */
       addLines(source) {
         if (typeof FormData !== 'undefined' && source instanceof FormData) {
           const lines = [];
@@ -1475,13 +1871,6 @@ requestAnimationFrame(() => {
     });
 
     Alpine.store('xVariantHelper', {
-      /**
-       * Parses a standard-event view payload.
-       * @param {Element|Document|DocumentFragment|null} source An s-view-event marker, or
-       *   anything to search from: the climb takes the first marker inside each ancestor, and
-       *   a document or fragment matches on the first pass since it has no parentElement.
-       * @returns {object|null} The parsed payload, or null when there is none or it is invalid.
-       */
       viewPayload(source) {
         if (!source) return null;
         let marker = null;
@@ -1500,14 +1889,6 @@ requestAnimationFrame(() => {
           return null;
         }
       },
-
-      /**
-       * Reads the options a picker currently shows.
-       * @param {Element} root The picker element. Option groups carry data-option-title (the
-       *   raw option name) and data-option-index; input names differ per surface and are not used.
-       * @returns {Array<{name: string, value: string}>} One entry per chosen option, in option
-       *   order. A group with nothing chosen is left out.
-       */
       selectedOptions(root) {
         if (!root || !root.querySelectorAll) return [];
         const options = new Map();
@@ -1526,15 +1907,6 @@ requestAnimationFrame(() => {
         });
         return Array.from(options.keys()).sort((a, b) => a - b).map((key) => options.get(key));
       },
-
-      /**
-       * Shapes a Liquid variant blob as the ProductVariant a product:select promise resolves
-       * with. Use for card pickers, whose section response carries `variant | json` rather
-       * than a payload.
-       * @param {object|null} variant Parsed `variant | json` output.
-       * @param {Array<{name: string, value: string}>} [selectedOptions]
-       * @returns {object|null} null for no variant, which is what an unmatched selection reports.
-       */
       variantFromLiquid(variant, selectedOptions) {
         if (!variant || !variant.id) return null;
         const currency = (window.Shopify && window.Shopify.currency && window.Shopify.currency.active) || '';
@@ -1546,23 +1918,6 @@ requestAnimationFrame(() => {
           selectedOptions: selectedOptions || []
         };
       },
-
-      /**
-       * Dispatches shopify:product:select and returns the handle that settles its promise.
-       * @param {Element} element The element holding the option picker.
-       * @param {object|null} product Identity: id, title, handle. Falsy dispatches nothing.
-       * @param {Array<{name: string, value: string}>} selectedOptions The options after the
-       *   change; the event requires at least one.
-       * @returns {{live: boolean, resolve: Function, reject: Function}} `resolve(variant|null)`
-       *   and `reject(error)` settle once. `live` is false when nothing was dispatched.
-       */
-      /**
-       * Dispatches product:select for a selection the response already resolved, and settles
-       * it. Use when the identity changed mid-flight -- a combined-listing sibling swap.
-       * @param {Element} element The element holding the option picker.
-       * @param {Element|null} marker The s-view-event of the swapped-in product.
-       * @returns {boolean} False when the marker carried nothing usable.
-       */
       reportResolvedSelect(element, marker) {
         const payload = this.viewPayload(marker);
         if (!payload?.product) return false;
@@ -1608,6 +1963,65 @@ requestAnimationFrame(() => {
             deferred.reject(error);
           }
         };
+      }
+    });
+
+    Alpine.store('xMiniCart', {
+      open: false,
+      type: '',
+      loading: false,
+      needReload: false,
+      reLoad() {
+        this.loading = true;
+        const sections = Alpine.store('xCartHelper').getSectionsToRender().map(s => s.id).join(',');
+        fetch(`${window.location.pathname}?sections=${sections}`)
+        .then(response => response.json())
+        .then(response => {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              const focusState = Alpine.store('xCartHelper').captureCartFocus();
+              Alpine.store('xCartHelper').getSectionsToRender().forEach((section => {
+                section.selector.split(',').forEach((selector) => {
+                  const sectionElement = document.querySelector(selector);
+                  if (sectionElement && response[section.id]) {
+                    sectionElement.innerHTML = getSectionInnerHTML(response[section.id], selector);
+                  }
+                })
+              }));
+              Alpine.store('xCartHelper').restoreCartFocus(focusState);
+              this.loading = false;
+            }, 0)
+          });
+        });
+      },
+      openCart() {
+        const cartPath = window.Shopify.routes.root + 'cart';
+        if (window.location.pathname != cartPath && window.location.pathname != cartPath + '/') {
+          requestAnimationFrame(() => {
+            if (Alpine.store('xQuickView') && Alpine.store('xQuickView').show) {
+              Alpine.store('xQuickView').show = false;
+            }
+          });
+
+          requestAnimationFrame(() => {
+            if (window.xViewport.innerWidth < 768 || this.type == "drawer") {
+              setTimeout(() => {
+                Alpine.store('xOverlay').open();
+              }, 50);
+            }
+
+            requestAnimationFrame(() => {
+              document.getElementById('x-header-container').classList.remove('header-up');
+              this.open = true;
+            });
+          });
+        }
+      },
+      hideCart() {
+        requestAnimationFrame(() => {
+          this.open = false;
+          Alpine.store('xOverlay').close();
+        });
       }
     });
   });

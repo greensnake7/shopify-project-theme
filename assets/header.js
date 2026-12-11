@@ -182,6 +182,15 @@ if (!window.XTheme.loadedScript.has('header.js')) {
 
           this.scrollTimeout = setTimeout(clear, maxWait);
         },
+        renderAjax(el, id, element) {
+          fetch(
+            `${window.location.pathname}?sections=${id}`
+          ).then(response => response.json())
+          .then(response => {
+            let html = getSectionInnerHTML(response[id], element);
+            el.innerHTML = html;
+          }).finally();
+        },
         initTreeScroll(scroller) {
           if (scroller.dataset.treeScrollBound) return;
           scroller.dataset.treeScrollBound = 'true';

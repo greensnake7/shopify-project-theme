@@ -56,18 +56,24 @@
     <script>
       window.XTheme = {
         loadedScript: new Set(),
-        cart_add_url: '{{ routes.cart_add_url }}'
+        cart_add_url: '{{ routes.cart_add_url }}',
+        money_format: `{{ shop.money_format | replace: '\', '\\' | replace: '`', '\`' | replace: '${', '\${' }}`,
+        money_with_currency_format: `{{ shop.money_with_currency_format | replace: '\', '\\' | replace: '`', '\`' | replace: '${', '\${' }}`
       };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide/dist/js/splide.min.js" defer></script>
     {%- if request.design_mode -%}
       <script src="{{ 'theme-edit-mode.js' | asset_url }}" defer></script>
     {%- endif -%}
+    {% unless settings.show_minicart %}
+      <script src="{{ 'cart-noti.js' | asset_url }}" defer></script>
+    {% endunless %}
     {% if settings.theme_mode_enabled %}
       <script src="{{ 'dark-mode.js' | asset_url }}" defer></script>
     {% endif %}
     <script src="{{ 'theme.js' | asset_url }}" defer></script>
     <script src="{{ 'header.js' | asset_url }}" defer></script>
+    <script src="{{ 'quantity-selector.js' | asset_url }}" defer></script>
     <script src="{{ 'vendors.js' | asset_url }}" defer></script>
   </body>
 </html>

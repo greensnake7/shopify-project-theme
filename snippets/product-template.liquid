@@ -5,16 +5,11 @@
   assign unavailable_text = 'Unavailable'
   assign product_form_id = 'product-form-' | append: section.id
   assign product_form_id_sticky = 'product-form-sticky-' | append: section.id
-
   assign rounded_corner_image = false
   if settings.edges_type == 'rounded_corners'
     assign rounded_corner_image = true
   endif 
-
   assign loading = 'eager'
-
-  assign info_product_alignment = settings.info_alignment_card_product
-
   assign can_show_preorder = false
   if settings.preorder_show == 'yes' or settings.preorder_show == 'on_backordered' and product.selected_or_first_available_variant.inventory_policy == 'continue' and product.selected_or_first_available_variant.inventory_quantity < 1 and product.selected_or_first_available_variant.inventory_management != nil
     if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
@@ -24,7 +19,6 @@
       if list_product contains product.id 
         assign can_show_preorder = true
       endif
-
       unless can_show_preorder
         assign list_collection = settings.applied_collections_preorder | map: 'id'
         for collection in product.collections
@@ -52,9 +46,6 @@
     endif
     if block.type == 'sticky_add_to_cart'
       assign sticky_atc = true
-    endif
-    if block.type == 'engraving'
-      assign engraving_required = block.settings.engraving_required
     endif
     if block.type == 'customize_picker' 
       if block.settings.required
@@ -141,8 +132,6 @@
       assign cart_qty_variant = cart_qty_variant | plus: item.quantity
     endif
   endfor
-  assign only_left = product.selected_or_first_available_variant.quantity_rule.max | minus: cart_qty_variant
-  assign inventory_left = product.selected_or_first_available_variant.inventory_quantity | minus: cart_qty_variant | at_least: 0
   assign is_tracked_inventory = false
   if product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.inventory_management == 'shopify' and product.selected_or_first_available_variant.inventory_policy != 'continue'
     assign is_tracked_inventory = true
@@ -168,40 +157,6 @@
     ]
   {%- endcapture -%}
 {%- endif -%}
-{%- capture data_for_customer_event -%}
-  {
-    "product": {
-      "id": {{ product.id | default: 0 }},
-      "selected_variant_id": {{ product.selected_or_first_available_variant.id | default: 0 }},
-      "has_only_default_variant": {{ product.has_only_default_variant }},
-      "title": "{{ product.title | escape }}",
-      "variant_title": "{{ product.selected_or_first_available_variant.title | escape }}",
-      "sku": "{{ product.selected_or_first_available_variant.sku }}",
-      "currencyCode": "{{ cart.currency.iso_code }}",
-      "price": {{ product.selected_or_first_available_variant.price | default: 0 }},
-      "vendor": "{{ product.vendor | escape }}",
-      "category": "{{ collection.title | default: '' | escape }}"
-    }
-  }
-{%- endcapture %}
-
-{%- liquid
-  if section.settings.padding_type == 'theme'
-    assign section_padding_top = settings.section_padding_top
-    assign section_padding_bottom = settings.section_padding_bottom
-  else
-    assign section_padding_top = section.settings.padding_top
-    assign section_padding_bottom = section.settings.padding_bottom
-  endif
-
-  if section.settings.mobile_padding_type == 'theme'
-    assign section_padding_top_mobile = settings.section_padding_top_mobile
-    assign section_padding_bottom_mobile = settings.section_padding_bottom_mobile
-  else
-    assign section_padding_top_mobile = section.settings.padding_top_mobile
-    assign section_padding_bottom_mobile = section.settings.padding_bottom_mobile
-  endif
--%}
 
 <div 
   id="x-product-template-{{ product.id }}-{{ section.id }}"
@@ -447,7 +402,7 @@
                         x-data="{ openVendor: false }"
                         {{ block.shopify_attributes }}
                       >
-                        <button id="OpenVendorDetail" class="button-link effect-inline italic p-break-words relative cursor-pointer hover:text-[rgba(var(--colors-text-link))]" @click.prevent="openVendor = true; Alpine.store('xOverlay').open(); $store.xModal.setActiveElement('OpenVendorDetail')">
+                        <button id="OpenVendorDetail" class="button-link effect-inline italic p-break-words relative cursor-pointer hover:text-[rgba(var(--colors-text-link))]" @click.prevent="openVendor = true; Alpine.store('xOverlay').open(); ">
                           {{ product.vendor | escape }}
                         </button>
                         
@@ -659,95 +614,6 @@
                       .x-variant-picker + .x-block-buy-buttons {
                         margin-top: 8px;
                       }
-                      .button-product-{{ block.id }} {
-                        {% if block.settings.button_light != blank and block.settings.button_light.alpha != 0 %}
-                          --colors-button: {{ block.settings.button_light.red }}, {{ block.settings.button_light.green }}, {{ block.settings.button_light.blue }};
-                        {% endif %}
-                        {% if block.settings.button_text_light != blank and block.settings.button_text_light.alpha != 0 %}
-                          --colors-button-text: {{ block.settings.button_text_light.red }}, {{ block.settings.button_text_light.green }}, {{ block.settings.button_text_light.blue }};
-                        {% endif %}
-                        {% if block.settings.button_hover_light != blank and block.settings.button_hover_light.alpha != 0 %}
-                          --colors-button-hover: {{ block.settings.button_hover_light.red }}, {{ block.settings.button_hover_light.green }}, {{ block.settings.button_hover_light.blue }};
-                        {% endif %}
-                        {% if block.settings.button_text_hover_light != blank and block.settings.button_text_hover_light.alpha != 0 %}
-                          --colors-button-text-hover: {{ block.settings.button_text_hover_light.red }}, {{ block.settings.button_text_hover_light.green }}, {{ block.settings.button_text_hover_light.blue }};
-                        {% endif %}
-                        {% if block.settings.secondary_button_text_light != blank and block.settings.secondary_button_text_light.alpha != 0 %}
-                          --colors-secondary-button: {{ block.settings.secondary_button_text_light.red }}, {{ block.settings.secondary_button_text_light.green }}, {{ block.settings.secondary_button_text_light.blue }};
-                          --colors-line-secondary-button: {{ block.settings.secondary_button_text_light.red }}, {{ block.settings.secondary_button_text_light.green }}, {{ block.settings.secondary_button_text_light.blue }};
-                          --background-secondary-button: transparent;
-                        {% endif %}
-                        {% if block.settings.secondary_button_light != blank and block.settings.secondary_button_light.alpha != 0 %}
-                          --background-secondary-button: {{ block.settings.secondary_button_light.red }}, {{ block.settings.secondary_button_light.green }}, {{ block.settings.secondary_button_light.blue }};
-                          --colors-line-secondary-button: {{ block.settings.secondary_button_light.red }}, {{ block.settings.secondary_button_light.green }}, {{ block.settings.secondary_button_light.blue }};
-                        {% endif %}
-                      }
-                      {% if settings.theme_mode_enabled %}
-                        .dark .button-product-{{ block.id }} {
-                          {% if block.settings.button_dark != blank and block.settings.button_dark.alpha != 0 %}
-                            --colors-button: {{ block.settings.button_dark.red }}, {{ block.settings.button_dark.green }}, {{ block.settings.button_dark.blue }};
-                          {% elsif block.settings.button_light != blank and block.settings.button_light.alpha != 0 %}
-                            {% if block.settings.block_scheme == 'store' %}
-                              --colors-button: var(--colors-button-base);
-                            {% elsif block.settings.block_scheme == 'section' %}
-                              --colors-button: inherit;
-                            {% endif %}
-                          {% endif %}
-                          {% if block.settings.button_text_dark != blank and block.settings.button_text_dark.alpha != 0 %}
-                            --colors-button-text: {{ block.settings.button_text_dark.red }}, {{ block.settings.button_text_dark.green }}, {{ block.settings.button_text_dark.blue }};
-                          {% elsif block.settings.button_text_light != blank and block.settings.button_text_light.alpha != 0 %}
-                            {% if block.settings.block_scheme == 'store' %}
-                              --colors-button-text: var(--colors-button-text-base);
-                            {% elsif block.settings.block_scheme == 'section' %}
-                              --colors-button-text: inherit;
-                            {% endif %}
-                          {% endif %}
-                          {% if block.settings.button_hover_dark != blank and block.settings.button_hover_dark.alpha != 0 %}
-                            --colors-button-hover: {{ block.settings.button_hover_dark.red }}, {{ block.settings.button_hover_dark.green }}, {{ block.settings.button_hover_dark.blue }};
-                          {% elsif block.settings.button_hover_light != blank and block.settings.button_hover_light.alpha != 0 %}
-                            {% if block.settings.block_scheme == 'store' %}
-                              --colors-button-hover: var(--colors-button-hover-base);
-                            {% elsif block.settings.block_scheme == 'section' %}
-                              --colors-button-hover: inherit;
-                            {% endif %}
-                          {% endif %}
-                          {% if block.settings.button_text_hover_dark != blank and block.settings.button_text_hover_dark.alpha != 0 %}
-                            --colors-button-text-hover: {{ block.settings.button_text_hover_dark.red }}, {{ block.settings.button_text_hover_dark.green }}, {{ block.settings.button_text_hover_dark.blue }};
-                          {% elsif block.settings.button_text_hover_light != blank and block.settings.button_text_hover_light.alpha != 0 %}
-                            {% if block.settings.block_scheme == 'store' %}
-                              --colors-button-text-hover: var(--colors-button-text-hover-base);
-                            {% elsif block.settings.block_scheme == 'section' %}
-                              --colors-button-text-hover: inherit;
-                            {% endif %}
-                          {% endif %}
-                          {% if block.settings.secondary_button_text_dark != blank and block.settings.secondary_button_text_dark.alpha != 0 %}
-                            --colors-secondary-button: {{ block.settings.secondary_button_text_dark.red }}, {{ block.settings.secondary_button_text_dark.green }}, {{ block.settings.secondary_button_text_dark.blue }};
-                            {% if block.settings.secondary_button_dark != blank and block.settings.secondary_button_dark.alpha != 0 %}
-                              --background-secondary-button: {{ block.settings.secondary_button_dark.red }}, {{ block.settings.secondary_button_dark.green }}, {{ block.settings.secondary_button_dark.blue }};
-                              --colors-line-secondary-button: {{ block.settings.secondary_button_dark.red }}, {{ block.settings.secondary_button_dark.green }}, {{ block.settings.secondary_button_dark.blue }};
-                            {% else %}
-                              --background-secondary-button: transparent;
-                              --colors-line-secondary-button: {{ block.settings.secondary_button_text_dark.red }}, {{ block.settings.secondary_button_text_dark.green }}, {{ block.settings.secondary_button_text_dark.blue }};
-                            {% endif %}
-                          {% elsif block.settings.secondary_button_dark != blank and block.settings.secondary_button_dark.alpha != 0 %}
-                            {% if block.settings.block_scheme == 'store' %}
-                              --colors-secondary-button: var(--colors-secondary-button-base);
-                            {% elsif block.settings.block_scheme == 'section' %}
-                              --colors-secondary-button: inherit;
-                            {% endif %}
-                            --background-secondary-button: {{ block.settings.secondary_button_dark.red }}, {{ block.settings.secondary_button_dark.green }}, {{ block.settings.secondary_button_dark.blue }};
-                            --colors-line-secondary-button: {{ block.settings.secondary_button_dark.red }}, {{ block.settings.secondary_button_dark.green }}, {{ block.settings.secondary_button_dark.blue }};
-                          {% elsif block.settings.block_scheme == 'store' %}
-                            --colors-secondary-button: var(--colors-secondary-button-base);
-                            --background-secondary-button: var(--background-secondary-button-base);
-                            --colors-line-secondary-button: var(--colors-line-secondary-button-base);
-                          {% elsif block.settings.block_scheme == 'section' %}
-                            --colors-secondary-button: inherit;
-                            --background-secondary-button: inherit;
-                            --colors-line-secondary-button: inherit;
-                          {% endif %}
-                        }
-                      {% endif %}
                     {% endstyle %}
                     <div>
                       {%- form 'product', product, id: product_form_id, class: 'form', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
@@ -892,7 +758,7 @@
                             {% endcapture %}
                           {%- endif -%}
                           <span class="flex justify-center" :class="loading &&'invisible'">
-                            <span class="x-atc-text button-text w-fit pt-0.5 pb-0.5 pl-0.5 pr-0.5">
+                            <span class="x-atc-text button-text w-fit">
                               {%- if product.selected_or_first_available_variant == nil -%}
                                 Unavailable{{ add_to_cart_price }}
                               {%- elsif product.selected_or_first_available_variant.available == false or quantity_rule_soldout -%}
@@ -930,7 +796,24 @@
                         {%- if block.settings.show_dynamic_checkout and gift_card_recipient_active == false and type_file_upload == false -%}
                           {% unless settings.enable_shipping_insurance and settings.product_shipping_insurance != blank and settings.product_shipping_insurance.id == product.id %}
                             {% style %}
-                              {% if block.settings.dymanic_checkout_style == 'secondary' %}
+                              .payment-button .shopify-payment-button__button--unbranded {
+                                  border-radius: var(--border-radius);
+                                  font-family: var(--font-button);
+                                  font-weight: var(--font-button-weight);
+                                  font-style: var(--font-button-style);
+                                  letter-spacing: var(--button-letter-spacing);
+                                  text-transform: var(--button-text-tranform);
+                                  transition: none;
+                                  border: none;
+                                  height: auto;
+                                  position: relative;
+                                  z-index: 10;
+                                  -webkit-user-select: none;
+                                  -moz-user-select: none;
+                                  user-select: none;
+                                  border-width: 0px;
+                              }
+                              {% if block.settings.dynamic_checkout_style == 'secondary' %}
                                 .payment-button.button-outline .shopify-payment-button__button--unbranded {
                                   background: var(--color-secondary-button);
                                   color: var(--color-secondary-button-text);
@@ -940,20 +823,28 @@
                                 .payment-button-container:hover .payment-button.button-outline .shopify-payment-button__button--unbranded {
                                   box-shadow: inset 0 0 0 1px var(--color-secondary-button-text);
                                   background: var(--color-secondary-button);
-                                  transition: 0.3s;
+                                  transition: background-color 0.3s, color 0.3s, box-shadow 0.3s, opacity 0.3s, outline 0.3s, outline-offset 0.3s;
                                 }
                                 @media (min-width: 1024px){
                                   .payment-button.button-outline .shopify-payment-button__button--unbranded {
-                                    box-shadow: inset 0 0 0 1px color-mix(in_srgb, var(--color-secondary-button-text)_0.5, transparent);
-                                    background: color-mix(in_srgb, var(--color-secondary-button-text)_0.7, transparent);
-                                    transition: 0.3s;
+                                    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-secondary-button-text) 50%, transparent);
+                                    background: color-mix(in srgb, var(--color-secondary-button) 70%, transparent);
+                                    transition: background-color 0.3s, color 0.3s, box-shadow 0.3s, opacity 0.3s, outline 0.3s, outline-offset 0.3s;
                                   }
                                 }
                               {% else %}
                                 .payment-button.button-solid .shopify-payment-button__button--unbranded:hover:not([disabled]) {
                                   background-color: var(--color-primary-button-hover);
                                 }
+                                .payment-button.button-solid .shopify-payment-button__button--unbranded {
+                                  color: var(--color-primary-button-text);
+                                  background-color: var(--color-primary-button);
+                                }
                                 @media (min-width: 1024px) {
+                                  .payment-button .shopify-payment-button__button--unbranded {
+                                      overflow: hidden;
+                                      background-origin: border-box;
+                                  }
                                   .payment-button-container:hover .payment-button.button-solid.button-default .shopify-payment-button__button--unbranded {
                                     transition-property: background-color;
                                     background-color: var(--color-primary-button-hover);
@@ -988,28 +879,11 @@
                                     transition: transform 0.5s ease;
                                   }
                                 }
-                                {% if settings.buttons_color_mobile == "hover" %}
-                                  .payment-button.button-solid .shopify-payment-button__button--unbranded {
-                                    color: var(--color-primary-button-hover-text);
-                                    background-color: var(--color-primary-button-hover);
-                                  }
-                                  @media (min-width: 1024px){
-                                    .payment-button.button-solid .shopify-payment-button__button--unbranded {
-                                      color: var(--color-primary-button-text);
-                                      background: var(--color-primary-button);
-                                    }
-                                  }
-                                {% else %}
-                                  .payment-button.button-solid .shopify-payment-button__button--unbranded {
-                                    color: var(--color-primary-button-text);
-                                    background-color: var(--color-primary-button);
-                                  }
-                                {% endif %}
                               {% endif %}
                             {% endstyle %}
                             <div id="x-payment-button-{{ section.id }}" class="relative payment-button-container {% if can_show_preorder == true %}{% if block.settings.preorder_show_dynamic_button == false and product.selected_or_first_available_variant.inventory_quantity < 1 %} hidden{% endif %}{% endif %}" x-data="{ show: false }" x-intersect.once.margin.200px="show = true">
                               <template x-if="show">
-                                <div class="payment-button{% if block.settings.dymanic_checkout_style =='secondary' %} button-outline{% else %} button-solid{% endif %}{% if settings.buttons_animation != 'underline' and settings.buttons_animation != 'sliced' %} button-animation{% else %} button-default{% endif %}" x-intersect.once.margin.200px="$store.xShopifyPaymentBtn.load($el)">
+                                <div class="payment-button{% if block.settings.dynamic_checkout_style =='secondary' %} button-outline{% else %} button-solid{% endif %}{% if settings.buttons_animation != 'underline' and settings.buttons_animation != 'sliced' %} button-animation{% else %} button-default{% endif %}" x-intersect.once.margin.200px="$store.xShopifyPaymentBtn.load($el)">
                                   {{ form | payment_button }}
                                 </div>
                               </template>

@@ -111,6 +111,32 @@ body{
  * When a child element is given the `full-width` class, it will span
  * the entire viewport.
  */
+.x-theme [type='checkbox'],
+.x-theme [type='radio'] {
+  -webkit-appearance: none;
+}
+.x-theme [type='text'],
+.x-theme [type='email'],
+.x-theme [type='url'],
+.x-theme [type='password'],
+.x-theme [type='number'],
+.x-theme [type='date'],
+.x-theme [type='datetime-local'],
+.x-theme [type='month'],
+.x-theme [type='search'],
+.x-theme [type='tel'],
+.x-theme [type='time'],
+.x-theme [type='week'],
+.x-theme [multiple],
+.x-theme textarea {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  -webkit-border-radius: 0;
+}
+.x-theme select {
+  -webkit-appearance: none;
+}
 .x-section {
   margin-top: var(--advanced-sections-spacing);
   margin-bottom: var(--advanced-sections-spacing);
@@ -286,7 +312,7 @@ p {
 .is-active>[role="button"]>.animate_transition_slide__image, .is-active>[type="button"]>.animate_transition_slide__image, .is-active>.button>.animate_transition_slide__image{
   transform: scale(1);
 }
-button{border-radius:0px;border-style:none; background: transparent}
+button{border-style:none; background: transparent}
 button.button-outline, .button.button-outline {
   background: var(--color-secondary-button);
   color: var(--color-secondary-button-text);
@@ -536,6 +562,18 @@ a.effect-inline{
 }
 .hide-scrollbar::-webkit-scrollbar, .hide-scrollbar::-moz-scrollbar { display:none }
 .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.hide-spin-input::-webkit-outer-spin-button,
+.hide-spin-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.outer-spin-button::-webkit-outer-spin-button,
+.outer-spin-button::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+.outer-spin-button {
+  -moz-appearance: textfield;
+}
 .media-slide[aria-roledescription], .media-slide:not(:first-child){height:0px}
 .media-slide.is-active, .media-slide.image-zoom[aria-roledescription]{height:100%}
 .group:hover .image-first-hover{opacity:0}

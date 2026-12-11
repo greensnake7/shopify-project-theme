@@ -32,7 +32,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
         },
         scrollToAtcBtn(btnId) {
           const originalAtcBtn = document.querySelector(`#${btnId}`);
-          Alpine.store("xHeaderMenu")?.suppressScroll?.();
+          Alpine.store("xHeader")?.suppressScroll?.();
           originalAtcBtn.scrollIntoView({
             behavior: "smooth",
             block: 'center',
@@ -61,7 +61,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                     input.classList.add("required-picker");
                     this.stopAction = true;
                     if(!scrollStatus){
-                      Alpine.store("xHeaderMenu")?.suppressScroll?.();
+                      Alpine.store("xHeader")?.suppressScroll?.();
                       input.parentElement.querySelector('.text-required').scrollIntoView({
                         behavior: 'smooth',
                         block: 'center'
@@ -78,7 +78,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                     if (!this.stopAction && giftCardInput.required) {
                       this.stopAction = Alpine.$data(giftCardInput.closest('[x-data]')).onChangeInput(giftCardInput);
                       if (this.stopAction) {
-                        Alpine.store("xHeaderMenu")?.suppressScroll?.();
+                        Alpine.store("xHeader")?.suppressScroll?.();
                         giftCardInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       }
                     }

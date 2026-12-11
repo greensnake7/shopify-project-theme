@@ -100,7 +100,6 @@ if (!window.XTheme.loadedScript.has('product-media.js')) {
               document.documentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
           }, 200);
-          Alpine.store('xModal').activeElement = 'product-image-' + settings.section_id + '-' + position;
         },
         zoomClose() {
           this.zoomIsOpen = false;

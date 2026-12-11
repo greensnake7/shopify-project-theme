@@ -40,18 +40,18 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           });
         },
         _dispatchVariantSelected(html) {
-          document.dispatchEvent(new CustomEvent(`eurus:product-page-variant-select:updated:${sectionId}`, {
+          document.dispatchEvent(new CustomEvent(`product-page-variant-select:updated:${sectionId}`, {
             detail: { html: html }
           }));
         },
         _dispatchUpdateVariant(html="") {
-          document.dispatchEvent(new CustomEvent(`eurus:product-card-variant-select:updated:${sectionId}`, {
+          document.dispatchEvent(new CustomEvent(`product-card-variant-select:updated:${sectionId}`, {
             detail: {
               currentVariant: this.currentVariant,
               html: html
             }
           }));
-          document.dispatchEvent(new CustomEvent("eurus:variant:change", {
+          document.dispatchEvent(new CustomEvent("variant:change", {
             detail: {
               variant: this.currentVariant
             }
@@ -81,7 +81,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
             if (splideEl.splide && slideVariant) {
               splideEl.splide.go(index)
             } else {
-              document.addEventListener(`eurus:media-gallery-ready:${sectionId}`, () => {
+              document.addEventListener(`media-gallery-ready:${sectionId}`, () => {
                 if (splideEl.splide)
                   splideEl.splide.go(index);
               }, { once: true });
@@ -135,7 +135,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
                 }
               });
             }
-            document.dispatchEvent(new CustomEvent(`eurus:media-gallery-ready:${sectionId}`));
+            document.dispatchEvent(new CustomEvent(`media-gallery-ready:${sectionId}`));
             return;
           }
           const variantInputs = this.mediaOption.map(option =>
@@ -162,7 +162,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
             if (splideZoomEl?.splide) {
               splideZoomEl.splide.refresh();
             }
-            document.dispatchEvent(new CustomEvent(`eurus:media-gallery-ready:${sectionId}`));
+            document.dispatchEvent(new CustomEvent(`media-gallery-ready:${sectionId}`));
           } else {
             let optionConnects = [];
             variantInputs.forEach((variantInput) => {
@@ -206,7 +206,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
               if (splideZoomEl?.splide) {
                 splideZoomEl.splide.refresh();
               }
-              document.dispatchEvent(new CustomEvent(`eurus:media-gallery-ready:${sectionId}`));
+              document.dispatchEvent(new CustomEvent(`media-gallery-ready:${sectionId}`));
               return;
             }
             
@@ -232,7 +232,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
             if (showFeatured) {
               this._goToFirstSlide();
             }
-            document.dispatchEvent(new CustomEvent(`eurus:media-gallery-ready:${sectionId}`));
+            document.dispatchEvent(new CustomEvent(`media-gallery-ready:${sectionId}`));
           }
         },
         _setActiveMedia(productMedias, newMedias, activeMedia) {
@@ -454,7 +454,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           });
         },
         initEventSticky() {
-          document.addEventListener(`eurus:product-page-variant-select-sticky:updated:${sectionId}`, (e) => {
+          document.addEventListener(`product-page-variant-select-sticky:updated:${sectionId}`, (e) => {
             this.handleSticky = e.detail.variantElSticky;
             this.updateVariantSelector(-1, e.detail.targetUrl);
           });
@@ -519,7 +519,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           let params = isProductPage?`option_values=${selectedOptionValues.join(',')}`:`option_values=${selectedOptionValues.join(',')}&page=25000`;
           params += this._sellingPlanParam(url);
           link = updateFullpage?`${url}?${params}`:`${url}?section_id=${this.handleSectionId}&${params}`;
-          Alpine.store('xHelper').cancelRequest('eurus:product_info_request');
+          Alpine.store('xHelper').cancelRequest('product_info_request');
           const productSelect = isSwap ? null : this._beginProductSelect();
           const finish = (html) => {
             try {
@@ -540,7 +540,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
               this.loadingEls = inputId;
             });
             const controller = new AbortController();
-            Alpine.store('xHelper').requestControllers.set('eurus:product_info_request', controller);
+            Alpine.store('xHelper').requestControllers.set('product_info_request', controller);
             fetch(link, { signal: controller.signal })
               .then((response) => response.text())
               .then((responseText) => {
@@ -602,7 +602,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
         },
         initFirstAvailableVariant(el) {
           this.currentVariant = JSON.parse(el.querySelector(`script[type="application/json"][data-selected-variant]`).textContent);
-          document.addEventListener('eurus:cart:items-changed', () => {
+          document.addEventListener('cart:items-changed', () => {
             this.cachedResults = [];
             Alpine.store('xUpdateVariantQuanity').cachedResults = [];
             Alpine.store('xUpdateVariantQuanity').updateQuantity(sectionId, productUrl, this.currentVariant?.id);
@@ -708,12 +708,12 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           if (!container) return;
 
           const link = window.Shopify.routes.root + `variants/${variantId}/?section_id=pickup-availability`;
-          Alpine.store('xHelper').cancelRequest('eurus:pickup_availability_request');
+          Alpine.store('xHelper').cancelRequest('pickup_availability_request');
           if (this.cachedResults[link]) {
             container.innerHTML = this.cachedResults[link].innerHTML;
           } else {
             const controller = new AbortController();
-            Alpine.store('xHelper').requestControllers.set('eurus:pickup_availability_request', controller);
+            Alpine.store('xHelper').requestControllers.set('pickup_availability_request', controller);
             fetch(link, { signal: controller.signal })
             .then(response => response.text())
             .then(text => {
@@ -744,12 +744,12 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           if (!quantity && !pricingPB && !discountPB) return;
 
           const url = currentVariant ? `${productUrl}?variant=${currentVariant}&section_id=${sectionId}` : `${productUrl}?section_id=${sectionId}`;
-          Alpine.store('xHelper').cancelRequest(`eurus:variant_quantity_request_${sectionId}`);
+          Alpine.store('xHelper').cancelRequest(`variant_quantity_request_${sectionId}`);
           if (this.cachedResults[url]) {
             this.render(this.cachedResults[url], sectionId);
           } else {
             const controller = new AbortController();
-            Alpine.store('xHelper').requestControllers.set(`eurus:variant_quantity_request_${sectionId}`, controller);
+            Alpine.store('xHelper').requestControllers.set(`variant_quantity_request_${sectionId}`, controller);
             fetch(url, { signal: controller.signal })
               .then((response) => response.text())
               .then((responseText) => {
