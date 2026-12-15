@@ -248,7 +248,7 @@
     {% render 'cart-noti', sticky_header: section.settings.sticky_header %}
 {% endunless %}
 {%- unless template == 'cart' or settings.cart_type == 'page' -%}
-  <div id="x-cart-drawer-container" class="z-70 fixed" @init-run.window="console.log('render'); $store.xHeader.renderAjax($el, 'cart-drawer', '#ajax-loading-cart');"></div>
+  <div id="x-cart-drawer-container" class="z-70 fixed" @init-run.window="$store.xHeader.renderAjax($el, 'cart-drawer', '#ajax-loading-cart');"></div>
 {%- endunless -%}
 {% schema %}
 {

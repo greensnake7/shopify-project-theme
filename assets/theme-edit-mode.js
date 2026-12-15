@@ -236,6 +236,137 @@ document.addEventListener('alpine:init', () => {
     }
   });
 
+  Alpine.store('xProductRecommendations', {
+    loading: false,
+    listOfUpsellProducts: [],
+    el: '',
+    listUpsellId: [],
+    productCount: 0,
+    async loadUpsell(el, url, listId, limit, maxItems, sectionId) {
+      this.el = el;
+      this.loading = true;
+      this.listOfUpsellProducts = [];
+      this.productCount = 0;
+      this.listUpsellId = [];         
+      for (let i = 0; i < listId.length; i++) {
+        if (this.productCount >= maxItems) {
+          break;
+        }    
+        try {
+          const response = await fetch(`${url}&product_id=${listId[i]}&limit=${limit}&intent=related`);
+          const text = await response.text();
+          const html = document.createElement('div');
+          html.innerHTML = text;
+          const recommendations = html.querySelector('.product-recommendations');
+  
+          if (recommendations && recommendations.innerHTML.trim().length) {
+            const newUpsellProducts = recommendations.querySelectorAll('template[x-teleport="#cart-upsell-drawer"], template[x-teleport="#cart-upsell"]');
+            this.listOfUpsellProducts = [...newUpsellProducts, ...this.listOfUpsellProducts];
+  
+            for (let index = 0; index < this.listOfUpsellProducts.length; index++) {
+              if (this.productCount >= maxItems) {s
+                break;
+              }
+              
+              const element = this.listOfUpsellProducts[index];
+              const elementId = new DOMParser().parseFromString(element.innerHTML, 'text/html').querySelector('.hover-text-link, .link-product-variant').id;
+              
+              if (!this.listUpsellId.includes(elementId)) {
+                this.listUpsellId.push(elementId);
+                el.appendChild(element);
+                this.productCount++;
+              }
+            }
+  
+            if (recommendations.classList.contains('main-product')) {
+              el.className += ' mb-4 md:mb-6 border-y border-solid accordion empty:border-b-0';
+            }
+          } else if (recommendations && recommendations.classList.contains('main-product')) {
+            recommendations.classList.add("hidden");
+            el.innerHTML = recommendations.innerHTML;
+          }
+        } catch (e) {
+          console.error(e);
+        } finally {
+          requestAnimationFrame(() => {
+            document.getElementById(`x-upsell-${sectionId}`)?.splide?.refresh();
+            this.loading = false;
+          });
+        }
+      }
+      return this.productCount;
+    },
+    initUpsell(data, sectionId, productCount, columns) {
+      if (productCount > 0) {
+        data.show = true;
+      }
+      if (productCount <= columns) {
+        data.enable_carousel = false;
+        return;
+      }
+      data.enable_carousel = true;
+      setTimeout(() => {
+        const splideEl = document.getElementById(`x-upsell-${sectionId}`);
+        if (!splideEl) return;
+        if (splideEl.splide) {
+          splideEl.splide.root.style.setProperty('--progress-bar-end', splideEl.splide.Components.Slides.getLength());
+          splideEl.splide.refresh();
+        } else {
+          splideEl.querySelector('.splide-progress')?.style.setProperty('--progress-bar-end', productCount);
+          splideEl.dispatchEvent(new CustomEvent('run-slide', { bubbles: true }));
+        }
+        const progressBar = splideEl.querySelector('.splide-progress-bar');
+        if (progressBar) {
+          if (document.body.classList.contains('rtl')) {
+            progressBar.style.marginRight = '0';
+          } else {
+            progressBar.style.marginLeft = '0';
+          }
+        }
+      }, 200);
+    },
+    load(el, url) {
+      this.loading = true;
+      fetch(url)
+        .then(response => response.text())
+        .then(text => {
+          const html = document.createElement('div');
+          html.innerHTML = text;
+          const recommendations = html.querySelector('.product-recommendations');
+          const hasProductCard = recommendations && recommendations.getElementsByClassName('x-splide-slide').length > 0;
+          if (recommendations && recommendations.innerHTML.trim().length) {
+            requestAnimationFrame(() => {
+              el.innerHTML = recommendations.innerHTML;
+            });
+            if (recommendations.classList.contains('main-product')) {
+              el.className += ' mb-4 md:mb-6 border-y border-solid accordion empty:border-b-0';
+            }
+          } else if (recommendations.classList.contains('main-product')) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                recommendations.classList.add("hidden");
+                el.innerHTML = recommendations.innerHTML;
+              }, 0)
+            });
+          }
+          
+          if (!hasProductCard) {
+            this.loading = false;
+            el.style.display = 'none';
+          }
+        })
+        .catch(e => {
+          console.error(e);
+          this.loading = false;
+        })
+        .finally(() => {
+          requestAnimationFrame(() => {
+            window.yotpoWidgetsContainer?.initWidgets?.();
+          });
+        });
+    }
+  })
+
   Alpine.store('xShopifyPaymentBtn', {
     load(e) {
       if (Shopify && Shopify.PaymentButton) {
@@ -738,19 +869,6 @@ document.addEventListener('alpine:init', () => {
       }
       this._renderProductInfo(targetUrl, callback, updateFullpage, inputId, isSwap);
     },
-    _beginProductSelect() {
-      const helper = Alpine.store('xVariantHelper');
-      const payload = helper.viewPayload(element);
-      if (!payload) return null;
-      return helper.beginProductSelect(element, payload.product, helper.selectedOptions(element));
-    },
-    _reportSwapProductSelect(html) {
-      Alpine.store('xVariantHelper').reportResolvedSelect(
-        element, 
-        html.querySelector('.main-product s-view-event[view-event-payload]') || 
-        html.querySelector('[id^="x-product-template-"] s-view-event[view-event-payload]')
-      );
-    },
     _renderProductInfo(url, callback, updateFullpage, inputId, isSwap) {
       let link = "";
       const selectedOptionValues = this._getSelectedOptionValues();
@@ -761,18 +879,8 @@ document.addEventListener('alpine:init', () => {
       params += this._sellingPlanParam(url);
       link = updateFullpage?`${url}?${params}`:`${url}?section_id=${this.handleSectionId}&${params}`;
       Alpine.store('xHelper').cancelRequest('product_info_request');
-      const productSelect = isSwap ? null : this._beginProductSelect();
       const finish = (html) => {
-        try {
-          callback(html);
-          if (productSelect) {
-            productSelect.resolve(Alpine.store('xVariantHelper').viewPayload(html)?.product?.selectedVariant);
-          } else if (isSwap) {
-            this._reportSwapProductSelect(html);
-          }
-        } finally {
-          if (productSelect) productSelect.reject(new Error('The product section response could not be rendered.'));
-        }
+        callback(html);
       };
       if (this.cachedResults[link]) {
         finish(this.cachedResults[link]);
@@ -972,9 +1080,7 @@ document.addEventListener('alpine:init', () => {
     cachedResults: [],
     updateQuantity(sectionId, productUrl, currentVariant) {
       const quantity = document.getElementById('x-quantity-' + sectionId);
-      const pricingPB = document.getElementById('x-pricing-progress-bar-' + sectionId);
-      const discountPB = document.getElementById('discount-progress-bar-' + sectionId);
-      if (!quantity && !pricingPB && !discountPB) return;
+      if (!quantity) return;
 
       const url = currentVariant ? `${productUrl}?variant=${currentVariant}&section_id=${sectionId}` : `${productUrl}?section_id=${sectionId}`;
       Alpine.store('xHelper').cancelRequest(`variant_quantity_request_${sectionId}`);
@@ -996,46 +1102,6 @@ document.addEventListener('alpine:init', () => {
       const destination = document.getElementById('x-quantity-' + sectionId);
       const source = html.getElementById('x-quantity-'+ sectionId);
       if (source && destination) destination.innerHTML = source.innerHTML;
-
-      const destinationPricingPB = document.getElementById('x-pricing-progress-bar-' + sectionId);
-      const sourcePricingPB = html.getElementById('x-pricing-progress-bar-' + sectionId);
-      if (sourcePricingPB && destinationPricingPB) destinationPricingPB.innerHTML = sourcePricingPB.innerHTML;
-
-      const destinationDiscountPB = document.getElementById('discount-progress-bar-' + sectionId);
-      const sourceDiscountPB = html.getElementById('discount-progress-bar-'+ sectionId);
-      if (sourceDiscountPB && destinationDiscountPB) destinationDiscountPB.innerHTML = sourceDiscountPB.innerHTML;
-    },
-    listenQtyATC(cartQty, variantPrice, quantityPriceBreaks, productId, sectionId, currencyCodeEnable, moneyWithCurrency, moneyFormat) {      
-      const productTemplate = document.getElementById(`x-product-template-${productId}-${sectionId}`);
-      const money_format = currencyCodeEnable ? moneyWithCurrency : moneyFormat;
-
-      document.addEventListener(`quantity:changed-${sectionId}`, (e) => {
-        this.qtyATC = e.detail.qty;
-
-        let priceCurrent = variantPrice;
-        const update = (selector, value) => {
-          const el = productTemplate.querySelector(selector);
-          if (el) el.innerHTML = value;
-        };
-        let sumQty = Number(cartQty) + Number(this.qtyATC);
-        quantityPriceBreaks.forEach((priceBreak) => {
-          if (sumQty >= priceBreak.minimum_quantity) {
-            priceCurrent = priceBreak.price;
-          }
-        });
-        let priceCurrentFormat = Alpine.store('xHelper').formatMoney(priceCurrent, money_format);
-        let totalPrice = Alpine.store('xHelper').formatMoney(priceCurrent * sumQty, money_format);
-        let originalTotalPrice = Alpine.store('xHelper').formatMoney(variantPrice * sumQty, money_format);
-        let moneySave = Alpine.store('xHelper').formatMoney((variantPrice - priceCurrent) * sumQty, money_format);
-        update(`.pricingPB-price-per-item-${sectionId}`, priceCurrentFormat);
-        update(`.pricingPB-total-price-${sectionId}`, totalPrice);
-        if (priceCurrent == variantPrice) {
-          update(`.pricingPB-original-total-price-${sectionId}`, '');
-        } else {
-          update(`.pricingPB-original-total-price-${sectionId}`, originalTotalPrice);
-        }
-        update(`.pricingPB-money-save-${sectionId}`, moneySave);
-      });
     }
   });
 
@@ -1124,7 +1190,7 @@ document.addEventListener('alpine:init', () => {
         this.save();
       });
 
-      document.addEventListener('eurus:cart:validate', () => {
+      document.addEventListener('cart:validate', () => {
         this.checked = localStorage.cart_term_checked == 'agreed' ? true : false;
         if (!this.checked) Alpine.store('xCartHelper').validated = false;
       });
@@ -1147,4 +1213,968 @@ document.addEventListener('alpine:init', () => {
       }, 200);
     }
   }));
+
+  Alpine.data('xProductCart', () => ({
+    loading: false,
+    errorMessage: false,
+    mainHasError: false,
+    buttonSubmit: "",
+    error_message_wrapper: {},
+    stopAction: false,
+    insuranceVariantId: '',
+    errorTimer: null,
+    loadInsurance(id) {
+      if (this.insuranceVariantId == '') {
+        this.insuranceVariantId = id;
+      }
+    },
+    showError(message) {
+      const text = message || window.XTheme.cart_error;
+      this.errorMessage = true;
+      clearTimeout(this.errorTimer);
+      this.errorTimer = setTimeout(() => {
+        this.errorMessage = false;
+      }, 3000);
+      if (this.$refs.error_message) this.$refs.error_message.textContent = text;
+      if (this.$refs.error_message_mobile) this.$refs.error_message_mobile.textContent = text;
+    },
+    overStockLimit() {
+      const formId = this.$refs.product_form?.getAttribute('id');
+      if (!formId) return false;
+      const check = { limit: null };
+      document.dispatchEvent(new CustomEvent(`product:quantity-check:${formId}`, { detail: check }));
+      if (check.limit == null) return false;
+      this.showError(window.XTheme.cart_quantity_error_html.replace('[quantity]', check.limit));
+      return true;
+    },
+    scrollToAtcBtn(btnId) {
+      const originalAtcBtn = document.querySelector(`#${btnId}`);
+      Alpine.store("xHeader")?.suppressScroll?.();
+      originalAtcBtn.scrollIntoView({
+        behavior: "smooth",
+        block: 'center',
+        inline: 'center'
+      })
+    },
+    async addToCart(e, required, quickView, sticky) {
+      const addToBundle = quickView && Alpine.store('xQuickView') && Alpine.store('xQuickView').bundleTarget;
+      e.preventDefault();
+      if (!addToBundle && this.overStockLimit()) return;
+      if (!addToBundle) this.loading = true;
+
+      setTimeout(async () => {
+        if (required && !addToBundle) {
+          var productInfo = this.$el.closest('.product-info');
+          if(sticky){
+            productInfo = document.querySelector('.main-product .product-info') || document.querySelector('.product-info');
+          }
+          if (productInfo) {
+            var propertiesInput = productInfo.querySelectorAll(`.customization-picker`);
+            this.stopAction = false;
+            let scrollStatus = false;
+            
+            propertiesInput.length && propertiesInput.forEach((input) => {
+              if (input.required && input.value.trim() == '' || input.classList.contains("validate-checkbox")) {
+                input.classList.add("required-picker");
+                this.stopAction = true;
+                if(!scrollStatus){
+                  Alpine.store("xHeader")?.suppressScroll?.();
+                  input.parentElement.querySelector('.text-required').scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                  });
+                  scrollStatus = true;
+                }    
+              } else {
+                input.classList.remove("required-picker");
+              }                
+            });              
+
+            if (!this.stopAction) {
+              productInfo.querySelectorAll('.recipient_input').forEach(giftCardInput => {
+                if (!this.stopAction && giftCardInput.required) {
+                  this.stopAction = Alpine.$data(giftCardInput.closest('[x-data]')).onChangeInput(giftCardInput);
+                  if (this.stopAction) {
+                    Alpine.store("xHeader")?.suppressScroll?.();
+                    giftCardInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }
+                }
+              });
+            }
+          }
+          if (this.stopAction) {
+            setTimeout (() => {
+              this.loading = false;
+            }, 500);
+            return true;
+          }
+        }
+        if (addToBundle) {
+          const bundleTarget = Alpine.store('xQuickView').bundleTarget;
+          const selectedVariantEl = document.getElementById('quickview-product-content')?.querySelector('script[type="application/json"][data-selected-variant]');
+          const quickViewFormData = new FormData(this.$refs.product_form);
+
+          document.dispatchEvent(new CustomEvent(`quickview:add-to-bundle:${bundleTarget}`, {
+            detail: {
+              variant: selectedVariantEl ? JSON.parse(selectedVariantEl.textContent) : null,
+              quantity: Number(quickViewFormData.get('quantity')) || 1
+            }
+          }));
+          Alpine.store('xQuickView').close();
+          return true;
+        }
+
+        var productForm = this.$el.closest('.product-info') || this.$el.closest('form');
+        const mainForm = sticky ? document.getElementById(this.$refs.product_form.getAttribute('id').replace('product-form-sticky-', 'product-form-')) : null;
+        let formData = new FormData(this.$refs.product_form);
+        const productId = formData.get('product-id');
+        var edtElement = productForm ? productForm.querySelector(`.hidden.cart-edt-properties-${productId}`) : null;
+        if (!edtElement && mainForm) edtElement = document.querySelector(`.hidden.cart-edt-properties-${productId}[form="${mainForm.id}"]`);
+        if (edtElement) {
+          edtElement.value = edtElement.value.replace("time_to_cut_off", Alpine.store('xEstimateDelivery').noti)
+        }
+        formData = new FormData(this.$refs.product_form);
+
+        formData.append(
+          'sections',
+          Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
+        );
+        formData.append('sections_url', window.location.pathname);
+        const newFormData = new FormData();
+        for (let [key, value] of formData.entries()) {
+          if (value !== '') {
+            newFormData.append(key, value);
+          }
+        }
+        if (mainForm) {
+          const stickyKeys = new Set(newFormData.keys());
+          for (let [key, value] of new FormData(mainForm).entries()) {
+            if (key.startsWith('properties[') && value !== '' && !stickyKeys.has(key)) {
+              newFormData.append(key, value);
+            }
+          }
+        }
+
+        const linkedProductList = newFormData.getAll('properties[_linked_product_id][]');
+        const linkedProductListQty = newFormData.getAll('properties[_linked_product_id_qty][]');
+        if ((this.insuranceVariantId && !localStorage.getItem('insuranceRemoved') && (!match || match[1].trim() === '')) || (linkedProductList.length > 0) || (linkedProductListQty.length > 0)) {
+          const variantId = formData.get('id');
+          const productTitle = productForm ? productForm.querySelector(`.product-variant-title-${formData.get('product-id')}-${variantId}`)?.textContent : null
+          let additionalOptionData = [];
+          if (linkedProductListQty.length > 0) {
+            let qty = newFormData.get('quantity');
+            linkedProductListQty.forEach(val => {
+              additionalOptionData.push(
+                {
+                  id: val,
+                  quantity: qty,
+                  parent_id: variantId,
+                  properties: {
+                    "For": productTitle
+                  }
+                }
+              );
+            });
+          }
+          if (linkedProductList.length > 0) {
+            linkedProductList.forEach(val => {
+              additionalOptionData.push(
+                {
+                  id: val,
+                  quantity: 1,
+                  parent_id: variantId,
+                  properties: {
+                    "For": productTitle
+                  }
+                }
+              );
+            });
+          }
+          if (this.insuranceVariantId && !localStorage.getItem('insuranceRemoved') && (!match || match[1].trim() === '')) {
+            additionalOptionData.push(
+              {
+                id: this.insuranceVariantId,
+                quantity: 1
+              }
+            );
+          }
+          if (additionalOptionData.length !== 0) {
+            additionalOptionData.forEach((item, index) => {
+              const base = `items[${index}]`;
+
+              newFormData.append(`${base}[id]`, item.id);
+              newFormData.append(`${base}[quantity]`, item.quantity);
+
+              if (item.parent_id) {
+                newFormData.append(`${base}[parent_id]`, item.parent_id);
+              }
+
+              if (item.properties) {
+                Object.entries(item.properties).forEach(([key, value]) => {
+                  newFormData.append(`${base}[properties][${key}]`, value);
+                })
+              }
+            })
+          }
+        }
+
+        let resProductId;
+
+        await Alpine.store('xCartHelper').withCartLock(() => fetch(`${XTheme.cart_add_url}`, {
+          method:'POST',
+          headers: { Accept: 'application/javascript', 'X-Requested-With': 'XMLHttpRequest' },
+          body: newFormData
+        }).then(reponse => {
+          return Alpine.store('xCartHelper').cartJson(reponse);
+        }).then(async (response) => {
+          if (response.status == '422') {
+            document.dispatchEvent(new CustomEvent("product:add-failed", {
+              detail: {
+                errorMessage: response.description
+              }
+            }));
+            const recipientError = response.errors && typeof response.errors == 'object' && this.$refs.product_form?.querySelector('.recipient-error-message');
+            if (recipientError) {
+              this.error_message_wrapper = response.errors;
+              recipientError.classList.remove('hidden');
+            } else {
+              this.showError(response.description);
+            }
+            if (Alpine.store('xMiniCart')) {
+              Alpine.store('xMiniCart').reLoad();
+              document.dispatchEvent(new CustomEvent("cart:items-changed"));
+            }
+          } else {
+            resProductId = response.product_id;
+
+            if (this.$refs.product_form) {
+              document.dispatchEvent(new CustomEvent(`cart:custom-options:reset:${this.$refs.product_form.getAttribute('id')}`));
+            }
+
+            if (Alpine.store('xCartNoti') && Alpine.store('xCartNoti').enable) {
+              Alpine.store('xCartNoti').setItem(response); 
+            }
+            this.$refs.product_form?.querySelector('.recipient-error-message')?.classList.add('hidden');
+            this.error_message_wrapper = {};
+  
+            if (Alpine.store('xQuickView') && Alpine.store('xQuickView').show) {
+              Alpine.store('xQuickView').show = false;
+            }
+            Alpine.store('xOverlay').close();
+            document.dispatchEvent(new CustomEvent("video-popup:close-popup"));
+            if((quickView && Alpine.store('xQuickView').buttonQuickView && Alpine.store('xQuickView').buttonQuickView.dataset.addAsBundle) || (!quickView && this.$refs.product_form && this.$refs.product_form.querySelector('[data-add-as-bundle="true"]'))) {
+              document.dispatchEvent(new CustomEvent("cart:add-as-bundle"));
+            } else {
+              Alpine.store('xCartHelper').reRenderSections(response.sections);
+              if (!Alpine.store('xCartNoti') || !Alpine.store('xCartNoti').enable) {
+                Alpine.store('xMiniCart').openCart();
+              }               
+              Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
+              if (Alpine.store('xQuickView')) {
+                Alpine.store('xQuickView').closePopupMobile();
+              }
+              if (!this.$el.closest('#choose-options-mobile')) this.$el.closest('.choose-options')?.getElementsByClassName('js-close-button')[0]?.click();
+              this.$el.closest('.js-product-container')?.getElementsByClassName('js-close-button')[0]?.click();
+              document.dispatchEvent(new CustomEvent("cart:items-changed"));
+              document.dispatchEvent(new CustomEvent("cart:redirect"));
+              document.dispatchEvent(new CustomEvent("product:added", {
+                detail: {
+                  product: response
+                }
+              }));
+            }
+          }
+        }).catch((error) => {
+          this.showError();
+          document.dispatchEvent(new CustomEvent("product:add-failed", {
+            detail: {
+              errorMessage: error
+            }
+          }));
+          console.error('Error:', error);
+        }).finally(() => {
+          document.dispatchEvent(new CustomEvent(`product-card:clear:${resProductId}`));
+          this.loading = false;
+          document.cookie = `xtheme_insurance=${this.insuranceVariantId}; path=/`;
+        }));
+      }, 0)
+    }
+  }));
+
+  Alpine.store('xCartNoti', {
+    enable: false,
+    listItem: [],
+    show: false,
+    setItem(items) {
+      this.listItem = [];
+      if (items.items) {
+        this.listItem = items.items
+      } else {
+        this.listItem.push(items);
+      }
+      this.open();
+    },
+    open() {
+      this.show = true;
+      setTimeout(() => {
+        this.show = false;
+      }, 5000);
+    }
+  });
+
+  Alpine.store('xCartShare', {
+    openShareCart: false,
+    cartShareUrl: "",
+    shared: false,
+    copySuccess: false,
+    generateUrl() {
+      fetch(Shopify.routes.root + 'cart.js', {
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' }
+      })
+      .then(response => response.json())
+      .then(response => {
+        const items = response.items.slice().reverse();
+        const cartParams = items.map(item => `id:${item.variant_id},q:${item.quantity}`).join('&') + '&share_cart:true';
+        this.cartShareUrl = `${window.location.origin}?${cartParams}`;
+      });
+    },
+    copyURL() {
+      const cartShareInput = document.getElementById(`x-share-cart-field`);
+      if (cartShareInput) {
+        navigator.clipboard.writeText(cartShareInput.value).then(
+          () => {
+            this.copySuccess = true;
+            setTimeout(() => {
+              this.copySuccess = false;
+            }, 2000);
+          },
+          () => {
+          }
+        );
+      }
+    },
+    handleShareCart() {
+      const queryString = window.location.search;
+      if (queryString.includes("share_cart:true")) {
+        const items = queryString
+          .substring(1)
+          .split('&')
+          .reduce((listItem, param) => {
+              if (param.startsWith('id:')) {
+                const [idPart, quantityPart] = param.split(',');
+                const id = parseInt(idPart.slice(3)); 
+                const quantity = parseInt(quantityPart.slice(2));
+                listItem.push({ id, quantity });
+              }
+              return listItem;
+          }, []);
+        if (items.length > 0) {
+          this.addCartItems(items);
+        }
+      }
+    },
+    addCartItems(items) {
+      const formData = {
+        'items': items,
+        'sections': Alpine.store('xCartHelper').getSectionsToRender().map((s) => s.id)
+      }
+      
+      return Alpine.store('xCartHelper').withCartLock(() => fetch(Shopify.routes.root + "cart/add.js", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(formData)
+      }).then(response => Alpine.store('xCartHelper').cartJson(response))
+        .then(response => {
+          if (response.status == '422') {
+            document.dispatchEvent(new CustomEvent("product:add-failed", {
+              detail: {
+                errorMessage: response.description
+              }
+            }));
+          }
+          Alpine.store('xCartHelper').reRenderSections(response.sections);
+          Alpine.store('xMiniCart').openCart();
+          Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
+          document.dispatchEvent(new CustomEvent("cart:items-changed"));
+          document.dispatchEvent(new CustomEvent("product:added", {
+            detail: {
+              product: response.items
+            }
+          }));
+          this.shared = true;
+        })
+        .catch(error => {
+          document.dispatchEvent(new CustomEvent("product:add-failed", {
+            detail: {
+              errorMessage: error
+            }
+          }));
+          console.error(error);
+        }));
+    }
+  });
+
+  Alpine.data('xCartFields', (isCartDrawer, currentLanguage, excludeDay, holidayList, dateFormat) => ({
+    tDeliveryDate: '',
+    cartDeliveryDateField: '',
+    deliveryDateFieldError: false,
+    deliveryDateString: 'Select date',
+    deliveryDateValidationError: false,
+
+    loadDeliveryFieldData(required) {
+      this.cartDeliveryDateField = localStorage.cart_delivery_date_field ? localStorage.cart_delivery_date_field : '';
+      const deliveryDateInputEl = document.getElementById('x-cart-delivery-date-field');
+
+      if (deliveryDateInputEl) {
+        this.deliveryDateValidate(this.cartDeliveryDateField, deliveryDateInputEl);
+        this.saveDeliveryDateField();
+      }
+
+      document.addEventListener('cart:validate', (e) => {
+        this.cartDeliveryDateField = localStorage.cart_delivery_date_field ? localStorage.cart_delivery_date_field : '';
+
+        if (this.cartDeliveryDateField && isCartDrawer) {
+          const date = new Date(this.cartDeliveryDateField);
+          const dayOfTheMonth = date.getDate();
+          const fullMonth = new Intl.DateTimeFormat(`${currentLanguage}`, { month: 'long' }).format(date);
+
+          if (dateFormat == 'mm-dd') {
+            this.deliveryDateString = `${fullMonth} ${dayOfTheMonth < 10 ? `0${dayOfTheMonth}` : dayOfTheMonth}`;
+          } else {
+            this.deliveryDateString = `${dayOfTheMonth < 10 ? `0${dayOfTheMonth}` : dayOfTheMonth} ${fullMonth}`;
+          }
+        }
+
+        if (required && (!this.cartDeliveryDateField || this.cartDeliveryDateField.length == 0)) {
+          this.deliveryDateFieldError = true;
+          this.deliveryDateValidationError = false;
+          Alpine.store('xCartHelper').validated = false;
+          if (e.detail.isCheckOut) {
+            Alpine.store('xCartHelper').openField = 'delivery_date_field';
+          }
+        } else {
+          this.deliveryDateFieldError = false;
+        }
+      });
+    },
+
+    _getNextValidDate(date, minDate, maxDate) {
+      const holidayArray = holidayList ? holidayList.split(',').map(holiday => holiday.trim()) : [];
+      let isInvalid = true;
+      while (isInvalid) {
+        isInvalid = false;
+
+        if (excludeDay === 'saturday_sunday' && (date.getDay() === 6 || date.getDay() === 0)) {
+          if (date.getDay() === 6) {
+            date.setDate(date.getDate() + 2);
+          } else {
+            date.setDate(date.getDate() + 1);
+          }
+          this.deliveryDateValidationError = true;
+          this.deliveryDateFieldError = false;
+          isInvalid = true;
+          continue;
+        }
+
+        if (excludeDay === 'saturday' && date.getDay() === 6) {
+          date.setDate(date.getDate() + 1);
+          this.deliveryDateValidationError = true;
+          this.deliveryDateFieldError = false;
+          isInvalid = true;
+          continue;
+        }
+
+        if (excludeDay === 'sunday' && date.getDay() === 0) {
+          date.setDate(date.getDate() + 1);
+          this.deliveryDateValidationError = true;
+          this.deliveryDateFieldError = false;
+          isInvalid = true;
+          continue;
+        }
+
+        if (holidayArray.length > 0) {
+          const dayOfMonth = date.getDate();
+          const monthName = new Intl.DateTimeFormat('en', { month: 'long' }).format(date);
+
+          const dateString = `${monthName} ${dayOfMonth < 10 ? `0${dayOfMonth}` : dayOfMonth}`;
+
+          if (holidayArray.includes(dateString)) {
+            date.setDate(date.getDate() + 1);
+            this.deliveryDateValidationError = true;
+            this.deliveryDateFieldError = false;
+            isInvalid = true;
+            continue;
+          }
+        }
+
+        if ((minDate && date < minDate) || (maxDate && date > maxDate)) {
+          if (date < minDate) {
+            date = new Date(minDate.getTime());
+          }
+          if (date > maxDate) {
+            date = new Date(maxDate.getTime());
+          }
+
+          this.deliveryDateValidationError = true;
+          this.deliveryDateFieldError = false;
+          isInvalid = true;
+          break;
+        }
+      }
+      return date;
+    },
+
+    deliveryDateValidate(value, el) {
+      if (value) {
+        let date = new Date(value);
+        const maxDate = new Date(el.max);
+        const minDate = new Date(el.min);
+        date = this._getNextValidDate(date, minDate, maxDate);
+        this.cartDeliveryDateField = date.toISOString().split('T')[0];
+      }
+    },
+
+    saveDeliveryDateField(delivery_date_field_value, isCartPage) {
+      clearTimeout(this.tDeliveryDate);
+      if (delivery_date_field_value) {
+        this.cartDeliveryDateField = delivery_date_field_value;
+      }
+      const func = () => {
+        const deliveryDateInputEl = document.getElementById('x-cart-delivery-date-field');
+        if (deliveryDateInputEl) {
+          this.deliveryDateValidate(
+            this.cartDeliveryDateField,
+            deliveryDateInputEl
+          );
+        }
+
+        if (isCartDrawer && this.cartDeliveryDateField) {
+          const date = new Date(this.cartDeliveryDateField);
+          const dayOfTheMonth = date.getDate();
+          const fullMonth = new Intl.DateTimeFormat(`${currentLanguage}`, { month: 'long' }).format(date);
+
+          if (dateFormat == 'mm-dd') {
+            this.deliveryDateString = `${fullMonth} ${dayOfTheMonth < 10 ? `0${dayOfTheMonth}` : dayOfTheMonth}`;
+          } else {
+            this.deliveryDateString = `${dayOfTheMonth < 10 ? `0${dayOfTheMonth}` : dayOfTheMonth} ${fullMonth}`;
+          }
+        }
+        const attributes = { attributes: {} };
+        attributes.attributes['Delivery date'] = this.cartDeliveryDateField;
+
+        Alpine.store('xCartHelper').updateCart(attributes, true);
+
+        localStorage.cart_delivery_date_field =this.cartDeliveryDateField;
+
+        if (!isCartPage) {
+          this.deliveryDateValidationError = false;
+        }
+      };
+
+      this.tDeliveryDate = setTimeout(() => {
+        func();
+      }, 200);
+    }
+  }));
+
+  Alpine.data("xCouponCodeList", (sectionId) => ({
+    loading: true,
+    load() {
+      this.loading = true;
+      let url = `${window.location.pathname}?section_id=${sectionId}`;
+      fetch(url, {
+        method: 'GET'
+      }).then(
+        response => response.text()
+      ).then(responseText => {
+        const html = (new DOMParser()).parseFromString(responseText, 'text/html');
+        const contentId = `x-promo-code-list-${sectionId}`;
+        const newContent = html.getElementById(contentId);
+        if (newContent && !document.getElementById(contentId)) {
+          container.appendChild(newContent);
+        }
+        this.loading = false;
+      })
+    }
+  }));
+  
+  Alpine.data("xCouponCode", (freeShippingCodes) => ({
+    copySuccess: false,
+    loading: false,
+    disableCoupon: false,
+    disableComing: false,
+    discountCode: "",
+    errorMessage: false,
+    appliedDiscountCode: false,
+    onDiscountCodeChange: null,
+    emptyCartErrorTimer: null,
+    load(discountCode) {
+      this.setAppliedButton(discountCode)
+      if (this.onDiscountCodeChange) {
+        document.removeEventListener(`cart:discount-code:change`, this.onDiscountCodeChange)
+      }
+      this.onDiscountCodeChange = () => { this.setAppliedButton(discountCode) };
+      document.addEventListener(`cart:discount-code:change`, this.onDiscountCodeChange)
+    },
+    destroy() {
+      if (this.onDiscountCodeChange) {
+        document.removeEventListener(`cart:discount-code:change`, this.onDiscountCodeChange)
+        this.onDiscountCodeChange = null;
+      }
+      clearTimeout(this.emptyCartErrorTimer);
+    },
+    copyCode() {
+      if (this.copySuccess) return;
+
+      const discountCode = this.$refs.code_value.textContent.trim();
+      navigator.clipboard.writeText(discountCode).then(
+        () => {
+          this.copySuccess = true;
+          const copyEvent = new Event('copy');
+          document.dispatchEvent(copyEvent);
+          
+          setTimeout(() => {
+            this.copySuccess = false;
+          }, 5000);
+        },
+        () => {
+          this.showTooltip(this.$el);
+        }
+      );
+    },
+    showTooltip(el) {
+      const tooltip = document.createElement("div");
+      el.classList.add("relative", "pointer-events-none");
+      if (el.classList.contains('overflow-hidden')) {
+        el.classList.remove('overflow-hidden');
+        var classOverflow = true;
+      }
+      tooltip.className = "tooltip-copy";
+      let text = el.getAttribute("data-message");
+      tooltip.innerHTML = `<span class="line-clamp-2">${text}</span>`;
+      el.appendChild(tooltip);
+      setTimeout(() => {
+        tooltip.remove();
+        el.classList.remove("relative", "pointer-events-none");
+        classOverflow && el.classList.add("overflow-hidden");
+      }, 3000);
+    },
+    showEmptyCartError() {
+      const elementError = this.$el.closest('.promo-code-item')?.querySelector('.error-message');
+      this.errorMessage = true;
+      clearTimeout(this.emptyCartErrorTimer);
+      if (!elementError) {
+        Alpine.store('xCouponCodeDetail').discountFaild = true;
+        this.emptyCartErrorTimer = setTimeout(() => {
+          this.errorMessage = false;
+          Alpine.store('xCouponCodeDetail').discountFaild = false;
+        }, 5000);
+        return;
+      }
+      elementError.classList.remove('hidden', 'opacity-0');
+      elementError.classList.add('block', 'opacity-100');
+      this.emptyCartErrorTimer = setTimeout(() => {
+        this.errorMessage = false;
+        elementError.classList.remove('block', 'opacity-100');
+        elementError.classList.add('hidden', 'opacity-0');
+      }, 3000);
+    },
+    applyCouponCode(discountCode, isCart=false) {
+      Alpine.store('xCouponCodeDetail').discountFaild = false;
+      Alpine.store('xCouponCodeDetail').discountApplied = false;
+      Alpine.store('xCouponCodeDetail').discountCorrect = false;
+      Alpine.store('xCouponCodeDetail').getDiscountCode();
+      let appliedDiscountCodes = JSON.parse(JSON.stringify(Alpine.store('xCouponCodeDetail').appliedDiscountCodes));
+      let checkedDiscount = !!discountCode && appliedDiscountCodes.some(code => String(code).toLowerCase() === discountCode.toLowerCase());
+      if (freeShippingCodes) {
+        if (freeShippingCodes.includes(discountCode)) {
+          Alpine.store('xCouponCodeDetail').freeShippingApplied = true;
+          setTimeout(() => {
+            Alpine.store('xCouponCodeDetail').freeShippingApplied = false;
+          }, 5000);
+          return;
+        }
+      }
+
+      if (checkedDiscount) {
+        Alpine.store('xCouponCodeDetail').discountApplied = true;
+        const discountField = document.getElementById("x-cart-discount-field");
+        if (discountField) discountField.value = '';
+        this.discountCode = '';
+        setTimeout(() => {
+          Alpine.store('xCouponCodeDetail').discountApplied = false;
+        }, 3000);
+        return true;
+      }
+
+      if (Alpine.store('xCouponCodeDetail').cartEmpty) {
+        this.showEmptyCartError();
+        return;
+      }
+
+      if (discountCode) {
+        let discountCodes = appliedDiscountCodes.length > 0 ? [...new Set([...appliedDiscountCodes, discountCode])].join(",") : discountCode;
+        this.loading = true;
+        return Alpine.store('xCartHelper').withCartLock(() => fetch(`${Shopify.routes.root}cart/update.js`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            "discount": discountCodes,
+            "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
+          }),
+        }).then(response=>{
+          return Alpine.store('xCartHelper').cartJson(response);
+        }).then((response) => {
+          if (response.status != '422') {
+            Alpine.store('xCartHelper').reRenderSections(response.sections);
+            Alpine.store('xCouponCodeDetail').appliedDiscountCodes = []
+            response.discount_codes.forEach(code => {
+              if (code.applicable) {
+                Alpine.store('xCouponCodeDetail').appliedDiscountCodes.push(code.code);
+                if (code.code === discountCode) {
+                  checkedDiscount = true;
+                }
+              }
+            })
+            document.cookie = `discount_code=${Alpine.store('xCouponCodeDetail').appliedDiscountCodes}; path=/`;
+            if (checkedDiscount) {
+              Alpine.store('xCouponCodeDetail').discountCorrect = true;
+            } else {
+              Alpine.store('xCouponCodeDetail').discountFaild = true;
+            }
+            if (checkedDiscount && !Alpine.store('xCouponCodeDetail').appliedDiscountCodes.includes(discountCode)) {
+              Alpine.store('xCouponCodeDetail').appliedDiscountCodes.push(discountCode);
+            }
+            Alpine.store('xCartHelper').currentItemCount = response.item_count;
+            Alpine.store('xCouponCodeDetail').cartEmpty = response.item_count === 0;
+            document.dispatchEvent(new CustomEvent(`cart:discount-code:change`));
+            if (isCart == false) {
+              this.setAppliedButton(discountCode)
+              if (!checkedDiscount && response.item_count === 0) {
+                this.showEmptyCartError();
+              } else {
+                this.errorMessage = false;
+                if (response.item_count > 0) Alpine.store('xMiniCart').openCart();
+              }
+            }
+          }
+        }).finally(() => {
+          this.loading = false;
+          Alpine.store('xCouponCodeDetail').removedDiscountCode = '';
+          setTimeout(() => {
+            Alpine.store('xCouponCodeDetail').discountFaild = false;
+          }, 5000);
+          setTimeout(() => {
+            Alpine.store('xCouponCodeDetail').discountCorrect = false;
+          }, 3000);
+        }));
+      }
+    },
+    handleScheduleCoupon(el) {
+      let settings = xParseJSON(el.getAttribute('x-countdown-data'));
+      let timeSettings = Alpine.store('xHelper').handleTime(settings);
+      if (timeSettings.distance < 0 && settings.set_end_date) {
+        this.disableCoupon = true;
+      } else if ( timeSettings.startTime > timeSettings.now) {
+        this.disableCoupon = true;
+        this.disableComing = true;
+      }
+    },
+    onChange() {
+      this.discountCode = this.$el.value;
+    },
+    applyDiscountToCart() {
+      this.applyCouponCode(this.discountCode, true);
+    },
+    undoRemoveDiscount() {
+      this.applyCouponCode(Alpine.store('xCouponCodeDetail').removedDiscountCode, true);
+    },
+    setAppliedButton(discountCode) {
+      let appliedDiscountCodes = JSON.parse(JSON.stringify(Alpine.store('xCouponCodeDetail').appliedDiscountCodes))
+      const currentCode = discountCode ? discountCode.toLowerCase() : '';
+      if (currentCode && appliedDiscountCodes.some(code => String(code).toLowerCase() === currentCode)) {
+        this.appliedDiscountCode = true;
+      } else {
+        this.appliedDiscountCode = false;
+      }
+    }
+  }));
+
+  Alpine.store('xCouponCodeDetail', {
+    show: false,
+    promoCodeDetail: {},
+    sectionID: "",
+    discountCodeApplied: "",
+    appliedDiscountCodes: [],
+    removedDiscountCode: '',
+    cachedResults: [],
+    loading: false,
+    cartEmpty: null,
+    discountFaild: false,
+    discountApplied: false,
+    freeShippingApplied: false,
+    discountCorrect: false,
+    init() {
+      const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1000));
+      const updateCartEmpty = () => {
+        fetch(`${Shopify.routes.root}cart.js`)
+          .then((response) => (response.ok ? response.json() : null))
+          .then((cart) => {
+            if (cart) this.cartEmpty = cart.item_count === 0;
+          })
+          .catch(() => {});
+      };
+      idle(updateCartEmpty);
+      document.addEventListener('cart:items-changed', updateCartEmpty);
+    },
+    handleCouponSelect(shopUrl) {
+      var _this = this;
+      const promoCodeDetail = JSON.parse(JSON.stringify(this.promoCodeDetail));
+
+      document.addEventListener('shopify:section:select', function(event) {
+        if (event.target.classList.contains('section-promo-code') == false) {
+          if (window.Alpine) {
+            _this.close();
+          } else {
+            document.addEventListener('alpine:initialized', () => {
+              _this.close();
+            });
+          }
+        }
+      })
+
+      if(promoCodeDetail && promoCodeDetail.blockID && promoCodeDetail.sectionID) {
+        this.promoCodeDetail = xParseJSON(document.getElementById('x-data-promocode-' + promoCodeDetail.blockID).getAttribute('x-data-promocode'));
+        let contentContainer = document.getElementById('PromoCodeContent-' + this.promoCodeDetail.sectionID);
+        if (this.cachedResults[this.promoCodeDetail.blockID]) {
+          contentContainer.innerHTML = this.cachedResults[this.promoCodeDetail.blockID];
+          return true;
+        }
+        if (this.promoCodeDetail.page != '') {
+          let url = `${shopUrl}/pages/${this.promoCodeDetail.page}`;
+          fetch(url, {
+            method: 'GET'
+          }).then(
+            response => response.text()
+          ).then(responseText => {
+            const html = (new DOMParser()).parseFromString(responseText, 'text/html');
+            contentContainer.innerHTML = html.querySelector(".page__container .page__body")?.innerHTML;
+          })
+        } else if (this.promoCodeDetail.details != '') {
+          contentContainer.innerHTML = this.promoCodeDetail.details;
+          contentContainer.innerHTML = contentContainer.textContent;
+        }
+      }
+    },
+    load(el, blockID, shopUrl) {
+      this.promoCodeDetail = xParseJSON(el.closest('#x-data-promocode-' + blockID).getAttribute('x-data-promocode'));
+      let contentContainer = document.getElementById('PromoCodeContent-' + this.promoCodeDetail.sectionID);
+      this.sectionID = this.promoCodeDetail.sectionID;
+      if (this.cachedResults[blockID]) {
+        contentContainer.innerHTML = this.cachedResults[blockID];
+        return true;
+      }
+      if (this.promoCodeDetail.page != '') {
+        this.loading = true;
+        let url = `${shopUrl}/pages/${this.promoCodeDetail.page}`;
+        fetch(url, {
+          method: 'GET'
+        }).then(
+          response => response.text()
+        ).then(responseText => {
+          const html = (new DOMParser()).parseFromString(responseText, 'text/html');
+          const content = html.querySelector(".page__container .page__body")?.innerHTML;
+          contentContainer.innerHTML = content;
+          this.cachedResults[blockID] = content;
+        }).finally(() => {
+          this.loading = false;
+        })
+      } else if (this.promoCodeDetail.details != '') {
+        contentContainer.innerHTML = this.promoCodeDetail.details;
+        contentContainer.innerHTML = contentContainer.textContent;
+      }
+    },
+    showPromoCodeDetail() {
+      this.show = true;
+      Alpine.store('xPopup').open = true;
+    },
+    close() {
+      this.show = false;
+      Alpine.store('xPopup').close();
+    },
+    removeDiscountCode(el, isCart=false) {
+      Alpine.store('xCouponCodeDetail').discountFaild = false;
+      Alpine.store('xCouponCodeDetail').discountApplied = false;
+      Alpine.store('xCouponCodeDetail').discountCorrect = false;
+      
+      this.getDiscountCode();
+
+      const discountCode = el.closest('li.x-discount').querySelector('.discount-title:not(.hidden)').textContent.toLowerCase();
+
+      let discountIndex = this.appliedDiscountCodes.findIndex(code => code.toLowerCase() === discountCode);
+      if (discountIndex !== -1) {
+        this.appliedDiscountCodes.splice(discountIndex, 1);
+      } 
+
+      this.loading = true;
+      const remainingCodes = this.appliedDiscountCodes.slice();
+      return Alpine.store('xCartHelper').withCartLock(() => fetch(`${Shopify.routes.root}cart/update.js`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          "discount": this.appliedDiscountCodes.join(','),
+          "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
+        }),
+      }).then(response=>{
+        return Alpine.store('xCartHelper').cartJson(response);
+      }).then((response) => {
+        if (response.status != '422') {
+          Alpine.store('xCartHelper').reRenderSections(response.sections);
+          this.appliedDiscountCodes = []
+          response.discount_codes.forEach(code => {
+            if (code.applicable) this.appliedDiscountCodes.push(code.code);
+          })
+          document.cookie = `discount_code=${this.appliedDiscountCodes}; path=/`;
+          Alpine.store('xCartHelper').currentItemCount = response.item_count;
+          this.cartEmpty = response.item_count === 0;
+          document.dispatchEvent(new CustomEvent(`cart:discount-code:change`));
+          if (isCart == false) {
+            if (Alpine.store('xCartHelper').currentItemCount == 0) {
+              const elementError = el.closest('.promo-code-item')?.querySelector('.error-message');
+              if (elementError) {
+                elementError.classList.remove('hidden', 'opacity-0');
+                elementError.classList.add('block', 'opacity-100');
+
+                setTimeout(function() {
+                  elementError.classList.remove('block', 'opacity-100');
+                  elementError.classList.add('hidden', 'opacity-0');
+                }, 3000);
+              }
+            } else {
+              Alpine.store('xMiniCart').openCart();
+            }
+          }
+        }
+      }).finally(() => {
+        this.loading = false;
+        this.removedDiscountCode = discountCode;
+        setTimeout(() => {
+          Alpine.store('xCouponCodeDetail').discountFaild = false;
+        }, 5000);
+        setTimeout(() => {
+          Alpine.store('xCouponCodeDetail').discountCorrect = false;
+        }, 3000);
+      }));
+    },
+    clearRemovedDiscount() {
+      this.removedDiscountCode = '';
+    },
+    getDiscountCode() {
+      let cookieValue = document.cookie.match('(^|;)\\s*' + 'discount_code' + '\\s*=\\s*([^;]+)');
+      let appliedDiscountCodes = cookieValue ? cookieValue.pop() : '';
+      if (appliedDiscountCodes) {
+        this.appliedDiscountCodes = appliedDiscountCodes.split(",");
+      }
+    }
+  });
 })

@@ -10,7 +10,13 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
         buttonSubmit: "",
         error_message_wrapper: {},
         stopAction: false,
+        insuranceVariantId: '',
         errorTimer: null,
+        loadInsurance(id) {
+          if (this.insuranceVariantId == '') {
+            this.insuranceVariantId = id;
+          }
+        },
         showError(message) {
           const text = message || window.XTheme.cart_error;
           this.errorMessage = true;
@@ -140,7 +146,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
 
             const linkedProductList = newFormData.getAll('properties[_linked_product_id][]');
             const linkedProductListQty = newFormData.getAll('properties[_linked_product_id_qty][]');
-            if ((linkedProductList.length > 0) || (linkedProductListQty.length > 0)) {
+            if ((this.insuranceVariantId && !localStorage.getItem('insuranceRemoved') && (!match || match[1].trim() === '')) || (linkedProductList.length > 0) || (linkedProductListQty.length > 0)) {
               const variantId = formData.get('id');
               const productTitle = productForm ? productForm.querySelector(`.product-variant-title-${formData.get('product-id')}-${variantId}`)?.textContent : null
               let additionalOptionData = [];
@@ -173,7 +179,14 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                   );
                 });
               }
-
+              if (this.insuranceVariantId && !localStorage.getItem('insuranceRemoved') && (!match || match[1].trim() === '')) {
+                additionalOptionData.push(
+                  {
+                    id: this.insuranceVariantId,
+                    quantity: 1
+                  }
+                );
+              }
               if (additionalOptionData.length !== 0) {
                 additionalOptionData.forEach((item, index) => {
                   const base = `items[${index}]`;
@@ -196,7 +209,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
 
             let resProductId;
 
-            await Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(`${XTheme.cart_add_url}`, {
+            await Alpine.store('xCartHelper').withCartLock(() => fetch(`${XTheme.cart_add_url}`, {
               method:'POST',
               headers: { Accept: 'application/javascript', 'X-Requested-With': 'XMLHttpRequest' },
               body: newFormData
@@ -220,7 +233,6 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                   Alpine.store('xMiniCart').reLoad();
                   document.dispatchEvent(new CustomEvent("cart:items-changed"));
                 }
-                await Alpine.store('xCartHelper').settleWithCart(standardEvent, Alpine.store('xCartHelper').userErrorsFrom(response));
               } else {
                 resProductId = response.product_id;
 
@@ -260,10 +272,8 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                     }
                   }));
                 }
-                await Alpine.store('xCartHelper').settleWithCart(standardEvent);
               }
             }).catch((error) => {
-              standardEvent.fail(error);
               this.showError();
               document.dispatchEvent(new CustomEvent("product:add-failed", {
                 detail: {
@@ -274,12 +284,8 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
             }).finally(() => {
               document.dispatchEvent(new CustomEvent(`product-card:clear:${resProductId}`));
               this.loading = false;
-            }), {
-              type: 'shopify:cart:lines-update',
-              action: 'add',
-              context: quickView ? 'dialog' : 'product',
-              lines: Alpine.store('xCartHelper').addLines(newFormData)
-            });
+              document.cookie = `xtheme_insurance=${this.insuranceVariantId}; path=/`;
+            }));
           }, 0)
         }
       }))

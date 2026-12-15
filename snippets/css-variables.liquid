@@ -135,6 +135,7 @@
       --button-transform: rotate3d(0,0,1,10deg) translate3d(-1.2em,110%,0);
       --button-transform-origin: 0% 100%;
     {% endif %}
+    --cpd-image-ratio: {{ settings.product_image_ratio }};
   }
   .dark,
   .dark *:before {
@@ -302,27 +303,29 @@
     }
   {% endif %}
   {% if settings.buttons_animation == 'fill_up' %}
-    button.button-solid:before,
-    .button.button-solid:before {
-      content: "";
-      z-index: -1;
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      width: var(--button-width);
-      height: var(--button-height);
-      background-color: var(--color-primary-button-hover);
-      backface-visibility: hidden;
-      will-change: transform;
-      transform: var(--button-transform);
-      transform-origin: var(--button-transform-origin);
-      transition: transform 0.5s ease;
-    }
-    button.button-solid:hover:before,
-    .button.button-solid:hover:before {
-      transform: rotate3d(0,0,1,0) translateZ(0);
+    @media (min-width: 1024px) {
+      button.button-solid:before,
+      .button.button-solid:before {
+        content: "";
+        z-index: -1;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--button-width);
+        height: var(--button-height);
+        background-color: var(--color-primary-button-hover);
+        backface-visibility: hidden;
+        will-change: transform;
+        transform: var(--button-transform);
+        transform-origin: var(--button-transform-origin);
+        transition: transform 0.5s ease;
+      }
+      button.button-solid:hover:before,
+      .button.button-solid:hover:before {
+        transform: rotate3d(0,0,1,0) translateZ(0);
+      }
     }
   {% endif %}
 {% endstyle %}

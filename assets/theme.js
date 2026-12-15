@@ -10,6 +10,12 @@ const viewportObserver = new ResizeObserver(() => {
 
 viewportObserver.observe(document.documentElement);
 
+const getSectionInnerHTML = (html, selector = '.shopify-section') => {
+  return new DOMParser()
+    .parseFromString(html, 'text/html')
+    .querySelector(selector).innerHTML;
+}
+
 requestAnimationFrame(() => {
   // Optimize INP
   document.addEventListener('alpine:init', () => {
@@ -822,287 +828,6 @@ requestAnimationFrame(() => {
         }));
       }
     }));
-
-    Alpine.data('xProductCart', () => ({
-      loading: false,
-      errorMessage: false,
-      mainHasError: false,
-      buttonSubmit: "",
-      error_message_wrapper: {},
-      stopAction: false,
-      errorTimer: null,
-      showError(message) {
-        const text = message || window.XTheme.cart_error;
-        this.errorMessage = true;
-        clearTimeout(this.errorTimer);
-        this.errorTimer = setTimeout(() => {
-          this.errorMessage = false;
-        }, 3000);
-        if (this.$refs.error_message) this.$refs.error_message.textContent = text;
-        if (this.$refs.error_message_mobile) this.$refs.error_message_mobile.textContent = text;
-      },
-      overStockLimit() {
-        const formId = this.$refs.product_form?.getAttribute('id');
-        if (!formId) return false;
-        const check = { limit: null };
-        document.dispatchEvent(new CustomEvent(`product:quantity-check:${formId}`, { detail: check }));
-        if (check.limit == null) return false;
-        this.showError(window.XTheme.cart_quantity_error_html.replace('[quantity]', check.limit));
-        return true;
-      },
-      scrollToAtcBtn(btnId) {
-        const originalAtcBtn = document.querySelector(`#${btnId}`);
-        Alpine.store("xHeader")?.suppressScroll?.();
-        originalAtcBtn.scrollIntoView({
-          behavior: "smooth",
-          block: 'center',
-          inline: 'center'
-        })
-      },
-      async addToCart(e, required, quickView, sticky) {
-        const addToBundle = quickView && Alpine.store('xQuickView') && Alpine.store('xQuickView').bundleTarget;
-        e.preventDefault();
-        if (!addToBundle && this.overStockLimit()) return;
-        if (!addToBundle) this.loading = true;
-
-        setTimeout(async () => {
-          if (required && !addToBundle) {
-            var productInfo = this.$el.closest('.product-info');
-            if(sticky){
-              productInfo = document.querySelector('.main-product .product-info') || document.querySelector('.product-info');
-            }
-            if (productInfo) {
-              var propertiesInput = productInfo.querySelectorAll(`.customization-picker`);
-              this.stopAction = false;
-              let scrollStatus = false;
-              
-              propertiesInput.length && propertiesInput.forEach((input) => {
-                if (input.required && input.value.trim() == '' || input.classList.contains("validate-checkbox")) {
-                  input.classList.add("required-picker");
-                  this.stopAction = true;
-                  if(!scrollStatus){
-                    Alpine.store("xHeader")?.suppressScroll?.();
-                    input.parentElement.querySelector('.text-required').scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'center'
-                    });
-                    scrollStatus = true;
-                  }    
-                } else {
-                  input.classList.remove("required-picker");
-                }                
-              });              
-
-              if (!this.stopAction) {
-                productInfo.querySelectorAll('.recipient_input').forEach(giftCardInput => {
-                  if (!this.stopAction && giftCardInput.required) {
-                    this.stopAction = Alpine.$data(giftCardInput.closest('[x-data]')).onChangeInput(giftCardInput);
-                    if (this.stopAction) {
-                      Alpine.store("xHeader")?.suppressScroll?.();
-                      giftCardInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                  }
-                });
-              }
-            }
-            if (this.stopAction) {
-              setTimeout (() => {
-                this.loading = false;
-              }, 500);
-              return true;
-            }
-          }
-          if (addToBundle) {
-            const bundleTarget = Alpine.store('xQuickView').bundleTarget;
-            const selectedVariantEl = document.getElementById('quickview-product-content')?.querySelector('script[type="application/json"][data-selected-variant]');
-            const quickViewFormData = new FormData(this.$refs.product_form);
-
-            document.dispatchEvent(new CustomEvent(`quickview:add-to-bundle:${bundleTarget}`, {
-              detail: {
-                variant: selectedVariantEl ? JSON.parse(selectedVariantEl.textContent) : null,
-                quantity: Number(quickViewFormData.get('quantity')) || 1
-              }
-            }));
-            Alpine.store('xQuickView').close();
-            return true;
-          }
-
-          var productForm = this.$el.closest('.product-info') || this.$el.closest('form');
-          const mainForm = sticky ? document.getElementById(this.$refs.product_form.getAttribute('id').replace('product-form-sticky-', 'product-form-')) : null;
-          let formData = new FormData(this.$refs.product_form);
-          const productId = formData.get('product-id');
-          var edtElement = productForm ? productForm.querySelector(`.hidden.cart-edt-properties-${productId}`) : null;
-          if (!edtElement && mainForm) edtElement = document.querySelector(`.hidden.cart-edt-properties-${productId}[form="${mainForm.id}"]`);
-          if (edtElement) {
-            edtElement.value = edtElement.value.replace("time_to_cut_off", Alpine.store('xEstimateDelivery').noti)
-          }
-          formData = new FormData(this.$refs.product_form);
-
-          formData.append(
-            'sections',
-            Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
-          );
-          formData.append('sections_url', window.location.pathname);
-          const newFormData = new FormData();
-          for (let [key, value] of formData.entries()) {
-            if (value !== '') {
-              newFormData.append(key, value);
-            }
-          }
-          if (mainForm) {
-            const stickyKeys = new Set(newFormData.keys());
-            for (let [key, value] of new FormData(mainForm).entries()) {
-              if (key.startsWith('properties[') && value !== '' && !stickyKeys.has(key)) {
-                newFormData.append(key, value);
-              }
-            }
-          }
-
-          const linkedProductList = newFormData.getAll('properties[_linked_product_id][]');
-          const linkedProductListQty = newFormData.getAll('properties[_linked_product_id_qty][]');
-          if ((linkedProductList.length > 0) || (linkedProductListQty.length > 0)) {
-            const variantId = formData.get('id');
-            const productTitle = productForm ? productForm.querySelector(`.product-variant-title-${formData.get('product-id')}-${variantId}`)?.textContent : null
-            let additionalOptionData = [];
-            if (linkedProductListQty.length > 0) {
-              let qty = newFormData.get('quantity');
-              linkedProductListQty.forEach(val => {
-                additionalOptionData.push(
-                  {
-                    id: val,
-                    quantity: qty,
-                    parent_id: variantId,
-                    properties: {
-                      "For": productTitle
-                    }
-                  }
-                );
-              });
-            }
-            if (linkedProductList.length > 0) {
-              linkedProductList.forEach(val => {
-                additionalOptionData.push(
-                  {
-                    id: val,
-                    quantity: 1,
-                    parent_id: variantId,
-                    properties: {
-                      "For": productTitle
-                    }
-                  }
-                );
-              });
-            }
-
-            if (additionalOptionData.length !== 0) {
-              additionalOptionData.forEach((item, index) => {
-                const base = `items[${index}]`;
-
-                newFormData.append(`${base}[id]`, item.id);
-                newFormData.append(`${base}[quantity]`, item.quantity);
-
-                if (item.parent_id) {
-                  newFormData.append(`${base}[parent_id]`, item.parent_id);
-                }
-
-                if (item.properties) {
-                  Object.entries(item.properties).forEach(([key, value]) => {
-                    newFormData.append(`${base}[properties][${key}]`, value);
-                  })
-                }
-              })
-            }
-          }
-
-          let resProductId;
-
-          await Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(`${XTheme.cart_add_url}`, {
-            method:'POST',
-            headers: { Accept: 'application/javascript', 'X-Requested-With': 'XMLHttpRequest' },
-            body: newFormData
-          }).then(reponse => {
-            return Alpine.store('xCartHelper').cartJson(reponse);
-          }).then(async (response) => {
-            if (response.status == '422') {
-              document.dispatchEvent(new CustomEvent("product:add-failed", {
-                detail: {
-                  errorMessage: response.description
-                }
-              }));
-              const recipientError = response.errors && typeof response.errors == 'object' && this.$refs.product_form?.querySelector('.recipient-error-message');
-              if (recipientError) {
-                this.error_message_wrapper = response.errors;
-                recipientError.classList.remove('hidden');
-              } else {
-                this.showError(response.description);
-              }
-              if (Alpine.store('xMiniCart')) {
-                Alpine.store('xMiniCart').reLoad();
-                document.dispatchEvent(new CustomEvent("cart:items-changed"));
-              }
-              await Alpine.store('xCartHelper').settleWithCart(standardEvent, Alpine.store('xCartHelper').userErrorsFrom(response));
-            } else {
-              resProductId = response.product_id;
-
-              if (this.$refs.product_form) {
-                document.dispatchEvent(new CustomEvent(`cart:custom-options:reset:${this.$refs.product_form.getAttribute('id')}`));
-              }
-
-              if (Alpine.store('xCartNoti') && Alpine.store('xCartNoti').enable) {
-                Alpine.store('xCartNoti').setItem(response); 
-              }
-              this.$refs.product_form?.querySelector('.recipient-error-message')?.classList.add('hidden');
-              this.error_message_wrapper = {};
-    
-              if (Alpine.store('xQuickView') && Alpine.store('xQuickView').show) {
-                Alpine.store('xQuickView').show = false;
-              }
-              Alpine.store('xOverlay').close();
-              document.dispatchEvent(new CustomEvent("video-popup:close-popup"));
-              if((quickView && Alpine.store('xQuickView').buttonQuickView && Alpine.store('xQuickView').buttonQuickView.dataset.addAsBundle) || (!quickView && this.$refs.product_form && this.$refs.product_form.querySelector('[data-add-as-bundle="true"]'))) {
-                document.dispatchEvent(new CustomEvent("cart:add-as-bundle"));
-              } else {
-                Alpine.store('xCartHelper').reRenderSections(response.sections);
-                if (!Alpine.store('xCartNoti') || !Alpine.store('xCartNoti').enable) {
-                  Alpine.store('xMiniCart').openCart();
-                }               
-                Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
-                if (Alpine.store('xQuickView')) {
-                  Alpine.store('xQuickView').closePopupMobile();
-                }
-                if (!this.$el.closest('#choose-options-mobile')) this.$el.closest('.choose-options')?.getElementsByClassName('js-close-button')[0]?.click();
-                this.$el.closest('.js-product-container')?.getElementsByClassName('js-close-button')[0]?.click();
-                document.dispatchEvent(new CustomEvent("cart:items-changed"));
-                document.dispatchEvent(new CustomEvent("cart:redirect"));
-                document.dispatchEvent(new CustomEvent("product:added", {
-                  detail: {
-                    product: response
-                  }
-                }));
-              }
-              await Alpine.store('xCartHelper').settleWithCart(standardEvent);
-            }
-          }).catch((error) => {
-            standardEvent.fail(error);
-            this.showError();
-            document.dispatchEvent(new CustomEvent("product:add-failed", {
-              detail: {
-                errorMessage: error
-              }
-            }));
-            console.error('Error:', error);
-          }).finally(() => {
-            document.dispatchEvent(new CustomEvent(`product-card:clear:${resProductId}`));
-            this.loading = false;
-          }), {
-            type: 'shopify:cart:lines-update',
-            action: 'add',
-            context: quickView ? 'dialog' : 'product',
-            lines: Alpine.store('xCartHelper').addLines(newFormData)
-          });
-        }, 0)
-      }
-    }));
   });
 });
 
@@ -1178,7 +903,7 @@ requestAnimationFrame(() => {
         const func = async () => {
           this.loading = true;
 
-          return Alpine.store('xCartHelper').withCartLock((standardEvent) => {
+          return Alpine.store('xCartHelper').withCartLock(() => {
             let removeEl = document.getElementById(`remove-${itemId}`);
             if(removeEl){
               removeEl.style.display = 'none';
@@ -1207,11 +932,9 @@ requestAnimationFrame(() => {
               if (parsedState.status == '422') {
                 this._addErrorMessage(itemId, parsedState.message);
                 this.updateCart(line, itemId);
-                standardEvent.settle(null, Alpine.store('xCartHelper').userErrorsFrom(parsedState));
               } else {
                 parsedState.items.forEach(item => { productIds.push(item.product_id); });
                 this.updateCartUI(parsedState, itemId, line, qty);
-                standardEvent.settle(parsedState);
               }
             })
             .finally(() => {
@@ -1220,11 +943,6 @@ requestAnimationFrame(() => {
                 Alpine.store('xPopupInsurance').loading = false;
               };
             });
-          }, {
-            type: 'shopify:cart:lines-update',
-            action: Number(qty) > 0 ? 'update' : 'remove',
-            context: 'cart',
-            lines: [{ id: itemId, quantity: Number(qty) || 0 }]
           });
         }
 
@@ -1255,9 +973,9 @@ requestAnimationFrame(() => {
         if (items.length === parsedState.items.length && updatedValue !== parseInt(qty)) {
           let message = '';
           if (typeof updatedValue === 'undefined') {
-            message = window.Eurus.cart_error;
+            message = window.XTheme.cart_error;
           } else {
-            message = window.Eurus.cart_quantity_error_html.replace('[quantity]', updatedValue);
+            message = window.XTheme.cart_quantity_error_html.replace('[quantity]', updatedValue);
           }
           this._addErrorMessage(itemId, message);
         }
@@ -1331,8 +1049,7 @@ requestAnimationFrame(() => {
         }
         document.getElementById(`loading-${itemId}`)?.classList?.remove('hidden');
 
-        const clearedLines = Alpine.store('xCartHelper').cartLinesFromDom();
-        return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(window.Shopify.routes.root + 'cart/clear.js', {
+        return Alpine.store('xCartHelper').withCartLock(() => fetch(window.Shopify.routes.root + 'cart/clear.js', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -1341,7 +1058,6 @@ requestAnimationFrame(() => {
         }).then((response) => {
           return Alpine.store('xCartHelper').cartJson(response);
         }).then((response) => {
-          standardEvent.settle(response);
           return new Promise((resolve) => {
             requestAnimationFrame(() => {
               setTimeout(() => {
@@ -1354,16 +1070,10 @@ requestAnimationFrame(() => {
           });
         })
         .catch((error) => {
-          standardEvent.fail(error);
           console.error('Error:', error);
         }).finally(() => {
-          document.cookie = `eurus_insurance=; path=/`;
-        }), {
-          type: 'shopify:cart:lines-update',
-          action: 'remove',
-          context: 'cart',
-          lines: clearedLines
-        });
+          document.cookie = `xtheme_insurance=; path=/`;
+        }));
       },
       async addShippingInsurance(productId) {
         Alpine.store('xPopupInsurance').loading = true;
@@ -1372,7 +1082,7 @@ requestAnimationFrame(() => {
           id: productId,
           quantity: 1
         }];
-        return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(window.Shopify.routes.root + 'cart/add.js', {
+        return Alpine.store('xCartHelper').withCartLock(() => fetch(window.Shopify.routes.root + 'cart/add.js', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -1388,10 +1098,9 @@ requestAnimationFrame(() => {
             }
           }));
           Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
-          return Alpine.store('xCartHelper').settleWithCart(standardEvent);
+          return;
         })
         .catch((error) => {
-          standardEvent.fail(error);
           document.dispatchEvent(new CustomEvent("product:add-failed", {
             detail: {
               errorMessage: error
@@ -1399,15 +1108,10 @@ requestAnimationFrame(() => {
           }));
           console.error('Error:', error);
         }).finally(() => {
-          document.cookie = `eurus_insurance=${productId}; path=/`;
+          document.cookie = `xtheme_insurance=${productId}; path=/`;
           Alpine.store('xPopupInsurance').loading = false;
           Alpine.store('xPopupInsurance').openInsuranceNotification()
-        }), {
-          type: 'shopify:cart:lines-update',
-          action: 'add',
-          context: 'cart',
-          lines: [{ merchandiseId: productId, quantity: 1 }]
-        });
+        }));
       },
       updateEstimateShippingAll(el) {
         const cartItems = el.getElementsByClassName('cart-item');
@@ -1436,7 +1140,7 @@ requestAnimationFrame(() => {
             if (Alpine.store('xEstimateDelivery').noti == '') Alpine.store('xEstimateDelivery').countdownCutOffTime(cutOffHour, cutOffMinute, hour, minutes, calculationType, daysText, dayText, hrText, minText, excludeDay, holidayList, currentLanguage);
             estimateProperty = estimateProperty.replace('time_to_cut_off', Alpine.store('xEstimateDelivery').noti);
             properties[key] = estimateProperty;
-            await Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(`${Shopify.routes.root}cart/change.js`, {
+            await Alpine.store('xCartHelper').withCartLock(() => fetch(`${Shopify.routes.root}cart/change.js`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
               body: JSON.stringify({
@@ -1447,13 +1151,7 @@ requestAnimationFrame(() => {
             })
             .then((response) => {
               return Alpine.store('xCartHelper').cartJson(response);
-            })
-            .then((cart) => { standardEvent.settle(cart, Alpine.store('xCartHelper').userErrorsFrom(cart)); }), {
-              type: 'shopify:cart:lines-update',
-              action: 'update',
-              context: 'cart',
-              lines: [{ id: itemId, quantity: Number(qty) || 0 }]
-            });
+            }));
           }
         });
       },
@@ -1463,16 +1161,15 @@ requestAnimationFrame(() => {
             'datetime-updated': `${date}`
           }
         };
-        return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(Shopify.routes.root+'cart/update', {
+        return Alpine.store('xCartHelper').withCartLock(() => fetch(Shopify.routes.root+'cart/update', {
           method:'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(formData)
         }).then((response) => {
           return Alpine.store('xCartHelper').cartJson(response);
         }).then((cart) => {
-          if (window.Eurus && cart.attributes) window.Eurus.cart_attributes = cart.attributes;
-          standardEvent.settle(cart, Alpine.store('xCartHelper').userErrorsFrom(cart));
-        }), Alpine.store('xCartHelper').describeCartUpdate(formData));
+          if (window.XTheme && cart.attributes) window.XTheme.cart_attributes = cart.attributes;
+        }));
       },
       _addErrorMessage(itemId, message) {
         const lineItemError = document.getElementById(`LineItemError-${itemId}`);
@@ -1493,87 +1190,6 @@ requestAnimationFrame(() => {
 
     let cartQueue = Promise.resolve();
 
-    const standardEventCtor = {
-      'shopify:cart:lines-update': 'CartLinesUpdateEvent',
-      'shopify:cart:note-update': 'CartNoteUpdateEvent',
-      'shopify:cart:attributes-update': 'CartAttributesUpdateEvent',
-      'shopify:cart:discount-update': 'CartDiscountUpdateEvent'
-    };
-
-    const silentStandardEvent = { live: false, settle() {}, fail() {} };
-
-    function standardEventErrorCode(error) {
-      if (error && error.cartErrorCode) return error.cartErrorCode;
-      const status = error && error.status;
-      if (!status || status === 429 || status >= 500) return 'SERVICE_UNAVAILABLE';
-      if (status >= 400) return 'INVALID';
-      return 'SERVICE_UNAVAILABLE';
-    }
-
-    function beginStandardEvent(describe) {
-      if (!describe) return silentStandardEvent;
-
-      const library = window.StandardEvents;
-      if (!library) return silentStandardEvent;
-
-      let payload;
-      try {
-        payload = typeof describe === 'function' ? describe() : describe;
-      } catch (e) {
-        return silentStandardEvent;
-      }
-      if (!payload) return silentStandardEvent;
-
-      const Ctor = library[standardEventCtor[payload.type]];
-      if (!Ctor) return silentStandardEvent;
-      if (payload.type === 'shopify:cart:lines-update' && !(payload.lines && payload.lines.length)) return silentStandardEvent;
-
-      const { type, target, ...fields } = payload;
-      let element = target;
-      if (!element && window.EurusStandardEventTarget) {
-        try {
-          element = window.EurusStandardEventTarget({ type: type, action: fields.action });
-        } catch (e) {}
-      }
-      if (!element) element = document;
-
-      let deferred;
-      try {
-        deferred = Ctor.createPromise();
-        const event = new Ctor({ ...fields, promise: deferred.promise });
-        event.promise.catch(() => {});
-        element.dispatchEvent(event);
-      } catch (e) {
-        return silentStandardEvent;
-      }
-
-      let done = false;
-      return {
-        live: true,
-        settle(ajaxCart, userErrors) {
-          if (done) return;
-          done = true;
-          try {
-            deferred.resolve({
-              cart: ajaxCart ? Ctor.createCartFromAjaxResponse(ajaxCart) : null,
-              userErrors: userErrors || []
-            });
-          } catch (e) {}
-        },
-        fail(error) {
-          if (done) return;
-          done = true;
-          try {
-            element.dispatchEvent(new library.CartErrorEvent({
-              error: error && error.message ? error.message : String(error),
-              code: standardEventErrorCode(error)
-            }));
-          } catch (e) {}
-          deferred.reject(error);
-        }
-      };
-    }
-
     Alpine.store('xCartHelper', {
       currentItemCount: 0,
       cartFocus: null,
@@ -1583,7 +1199,7 @@ requestAnimationFrame(() => {
       openDiscountField: '',
       updateCart: async function(data, needValidate = false) {
         const formData = JSON.stringify(data);
-        return this.withCartLock((standardEvent) => fetch(Shopify.routes.root + 'cart/update', {
+        return this.withCartLock(() => fetch(Shopify.routes.root + 'cart/update', {
           method:'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: formData
@@ -1591,12 +1207,12 @@ requestAnimationFrame(() => {
           if (needValidate) this.validateCart();
           return this.cartJson(response);
         }).then((response)=>{
-          if (window.Eurus && response.attributes) window.Eurus.cart_attributes = response.attributes;
-          standardEvent.settle(response, this.userErrorsFrom(response));
+          if (window.XTheme && response.attributes) window.XTheme.cart_attributes = response.attributes;
           document.dispatchEvent(new CustomEvent('cart-drawer:order-note:update', {
             detail: { message: response.note }
-          } ));
-        }), this.describeCartUpdate(data));
+          }));
+          return response;
+        }));
       },
       cartValidationRequest() {
         this.validateCart();
@@ -1620,30 +1236,23 @@ requestAnimationFrame(() => {
             }
           };
 
-          this.withCartLock((standardEvent) => fetch(Shopify.routes.root+'cart/update', {
+          this.withCartLock(() => fetch(Shopify.routes.root+'cart/update', {
             method:'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify(formData)
           }).then((response) => {
             return this.cartJson(response);
-          }).then((cart) => {
-            standardEvent.settle(cart, this.userErrorsFrom(cart));
-          }), this.describeCartUpdate(formData));
+          }));
         } else {
           e.preventDefault();
         }
       },
-      withCartLock(mutate, describe) {
+      withCartLock(mutate) {
         const held = cartQueue.then(async () => {
           window.updatingCart = true;
-          const standardEvent = beginStandardEvent(describe);
           try {
-            const result = await mutate(standardEvent);
-            standardEvent.settle(null);
+            const result = await mutate();
             return result;
-          } catch (error) {
-            standardEvent.fail(error);
-            throw error;
           } finally {
             window.updatingCart = false;
           }
@@ -1654,56 +1263,11 @@ requestAnimationFrame(() => {
       waitForCartUpdate() {
         return cartQueue;
       },
-      settleWithCart(standardEvent, userErrors) {
-        if (!standardEvent || !standardEvent.live) return Promise.resolve();
-        return fetch(`${Shopify.routes.root}cart.js`)
-          .then((response) => (response.ok ? response.json() : null))
-          .then((cart) => { standardEvent.settle(cart, userErrors); })
-          .catch(() => { standardEvent.settle(null, userErrors); });
-      },
-      describeCartUpdate(data) {
-        if (!data) return null;
-        if (data.note !== undefined) {
-          return { type: 'shopify:cart:note-update', context: 'cart', note: String(data.note || '') };
-        }
-        if (data.attributes) {
-          const merged = Object.assign({}, (window.Eurus && window.Eurus.cart_attributes) || {});
-          Object.keys(data.attributes).forEach((key) => {
-            const value = data.attributes[key];
-            if (value === null || value === '') delete merged[key];
-            else merged[key] = value;
-          });
-          return {
-            type: 'shopify:cart:attributes-update',
-            context: 'cart',
-            attributes: Object.keys(merged).map((key) => ({ key: key, value: String(merged[key]) }))
-          };
-        }
-        if (data.discount !== undefined) {
-          return {
-            type: 'shopify:cart:discount-update',
-            context: 'cart',
-            discountCodes: String(data.discount).split(',').filter(Boolean).map((code) => ({ code: code }))
-          };
-        }
-        return null;
-      },
       cartJson(response) {
         if (response.ok || response.status === 422) return response.json();
         return response.text().then(() => {
           throw Alpine.store('xCartHelper').cartRequestError(response);
         });
-      },
-      cartLinesFromDom() {
-        const lines = [];
-        const seen = {};
-        document.querySelectorAll('[id^="cart-qty-"]').forEach((input) => {
-          const key = input.id.slice(9);
-          if (!key || seen[key]) return;
-          seen[key] = true;
-          lines.push({ id: key, quantity: 0 });
-        });
-        return lines;
       },
       cartRequestError(response, body) {
         const message = (body && (body.description || body.message)) || `Cart request failed with ${response.status}`;
@@ -1712,33 +1276,6 @@ requestAnimationFrame(() => {
         if (response.status === 429) error.cartErrorCode = 'SERVICE_UNAVAILABLE';
         return error;
       },
-      userErrorsFrom(response) {
-        if (!response || response.status != '422') return [];
-        return [{
-          code: 'INVALID',
-          field: [],
-          message: response.description || response.message || ''
-        }];
-      },
-      addLines(source) {
-        if (typeof FormData !== 'undefined' && source instanceof FormData) {
-          const lines = [];
-          const id = source.get('id');
-          if (id) lines.push({ merchandiseId: id, quantity: Number(source.get('quantity')) || 1 });
-          for (let index = 0; source.has(`items[${index}][id]`); index++) {
-            lines.push({
-              merchandiseId: source.get(`items[${index}][id]`),
-              quantity: Number(source.get(`items[${index}][quantity]`)) || 1
-            });
-          }
-          return lines;
-        }
-        return Object.values(source || {}).map((item) => ({
-          merchandiseId: item.id || item.merchandiseId,
-          quantity: Number(item.quantity) || 1
-        }));
-      },
-
       getSectionsToRender() {
         const cartItemEl = document.getElementById('main-cart-items');
         if (cartItemEl) {
@@ -1871,24 +1408,6 @@ requestAnimationFrame(() => {
     });
 
     Alpine.store('xVariantHelper', {
-      viewPayload(source) {
-        if (!source) return null;
-        let marker = null;
-        if (source.tagName === 'S-VIEW-EVENT') {
-          marker = source;
-        } else {
-          while (source && source.querySelector && !marker) {
-            marker = source.querySelector('s-view-event[view-event-payload]');
-            source = source.parentElement;
-          }
-        }
-        if (!marker) return null;
-        try {
-          return JSON.parse(marker.getAttribute('view-event-payload'));
-        } catch (error) {
-          return null;
-        }
-      },
       selectedOptions(root) {
         if (!root || !root.querySelectorAll) return [];
         const options = new Map();
@@ -1916,52 +1435,6 @@ requestAnimationFrame(() => {
           availableForSale: !!variant.available,
           price: { amount: ((Number(variant.price) || 0) / 100).toFixed(2), currencyCode: currency },
           selectedOptions: selectedOptions || []
-        };
-      },
-      reportResolvedSelect(element, marker) {
-        const payload = this.viewPayload(marker);
-        if (!payload?.product) return false;
-        const variant = payload.product.selectedVariant;
-        const selectedOptions = variant?.selectedOptions || payload.selectedOptions;
-        if (!selectedOptions || !selectedOptions.length) return false;
-        this.beginProductSelect(element, payload.product, selectedOptions).resolve(variant);
-        return true;
-      },
-
-      beginProductSelect(element, product, selectedOptions) {
-        const inert = { live: false, resolve() {}, reject() {} };
-        const library = window.StandardEvents;
-        if (!library || !library.ProductSelectEvent) return inert;
-        if (!product || !product.id) return inert;
-        if (!selectedOptions || !selectedOptions.length) return inert;
-
-        let deferred;
-        try {
-          deferred = library.ProductSelectEvent.createPromise();
-          const event = new library.ProductSelectEvent({
-            product: { id: product.id, title: product.title, handle: product.handle },
-            selectedOptions: selectedOptions,
-            promise: deferred.promise
-          });
-          event.promise.catch(() => {});
-          (element && element.isConnected ? element : document).dispatchEvent(event);
-        } catch (error) {
-          return inert;
-        }
-
-        let done = false;
-        return {
-          live: true,
-          resolve(variant) {
-            if (done) return;
-            done = true;
-            deferred.resolve({ variant: variant || null });
-          },
-          reject(error) {
-            if (done) return;
-            done = true;
-            deferred.reject(error);
-          }
         };
       }
     });
@@ -2022,6 +1495,157 @@ requestAnimationFrame(() => {
           this.open = false;
           Alpine.store('xOverlay').close();
         });
+      }
+    });
+
+    Alpine.store("xEstimateDelivery", {
+      day: 0,
+      hour: 0,
+      minute: 0,
+      noti: '',
+      countdownCutOffTime(cutOffHour, cutOffMinute, hrsText, minsText, calculationType, daysText, dayText, hrText, minText, excludeDay, holidayList) {
+        if (this.noti != '') return;
+        const holidayArray = holidayList ? holidayList.split(',').map(holiday => { 
+          const parts = holiday.trim().split(' ');
+          const day = parts.pop().padStart(2, '0');
+          
+          return `${parts.join(' ')} ${day}`;
+        }) : [];
+
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentMinute = now.getMinutes();
+
+        const current = new Date(now.getFullYear(), now.getMonth(), now.getDate(), currentHour, currentMinute);
+        const cutOff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), cutOffHour, cutOffMinute);
+
+        if (current >= cutOff) {
+          cutOff.setDate(cutOff.getDate() + 1);
+        }
+        if (calculationType == 'working') {
+          let isInvalid = true;
+
+          while (isInvalid) {
+            isInvalid = false;
+
+            if (excludeDay === 'saturday_sunday' && (cutOff.getDay() === 6 || cutOff.getDay() === 0)) {
+              if (cutOff.getDay() === 6) {
+                cutOff.setDate(cutOff.getDate() + 2);
+              } else {
+                cutOff.setDate(cutOff.getDate() + 1);
+              }
+              isInvalid = true;
+              continue;
+            }
+
+            if (excludeDay === 'saturday' && cutOff.getDay() === 6) {
+              cutOff.setDate(cutOff.getDate() + 1);
+              isInvalid = true;
+              continue;
+            }
+
+            if (excludeDay === 'sunday' && cutOff.getDay() === 0) {
+              cutOff.setDate(cutOff.getDate() + 1);
+              isInvalid = true;
+              continue;
+            }
+
+            if (holidayArray.length > 0) {
+              const dayOfMonth = cutOff.getDate();
+              const monthName = new Intl.DateTimeFormat('en', { month: "long" }).format(cutOff);
+              const dateString = `${monthName} ${dayOfMonth < 10 ? `0${dayOfMonth}` : dayOfMonth}`;
+
+              if (holidayArray.includes(dateString)) {
+                cutOff.setDate(cutOff.getDate() + 1);
+                isInvalid = true;
+                continue;
+              }
+            }
+          }
+        }
+
+        const diffMs = cutOff - current;
+
+        this.day = Math.floor(diffMs / 1000 / 60 / 60 / 24);
+        this.hour = Math.floor((diffMs / 1000 / 60 / 60) % 24);
+        this.minute = Math.floor((diffMs / 1000 / 60) % 60);
+
+        this.noti = this.day > 0 ? this.day + ' ' + (this.day > 1 ? daysText : dayText) + ' ' : ''
+        this.noti += this.hour > 0 ? this.hour + ' ' + (this.hour > 1 ? hrsText : hrText) + ' ' + this.minute + ' ' + (this.minute > 1 ? minsText : minText) : this.minute + ' ' + (this.minute > 1 ? minsText : minText);
+        return this.noti;
+      },
+      calculateCutOffTime(el, cutOffHour, cutOffMinute, hrsText, minsText, calculationType, daysText, dayText, hrText, minText, excludeDay, holidayList) {
+        const holidayArray = holidayList ? holidayList.split(',').map(holiday => { 
+          const parts = holiday.trim().split(' ');
+          const day = parts.pop().padStart(2, '0');
+
+          return `${parts.join(' ')} ${day}`;
+        }) : [];
+
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentMinute = now.getMinutes();
+
+        const current = new Date(now.getFullYear(), now.getMonth(), now.getDate(), currentHour, currentMinute);
+        const cutOff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), cutOffHour, cutOffMinute);
+
+        if (current >= cutOff) {
+          cutOff.setDate(cutOff.getDate() + 1);
+        }
+
+        if (calculationType == 'working') {
+          let isInvalid = true;
+
+          while (isInvalid) {
+            isInvalid = false;
+
+            if (excludeDay === 'saturday_sunday' && (cutOff.getDay() === 6 || cutOff.getDay() === 0)) {
+              if (cutOff.getDay() === 6) {
+                cutOff.setDate(cutOff.getDate() + 2);
+              } else {
+                cutOff.setDate(cutOff.getDate() + 1);
+              }
+              isInvalid = true;
+              continue;
+            }
+
+            if (excludeDay === 'saturday' && cutOff.getDay() === 6) {
+              cutOff.setDate(cutOff.getDate() + 1);
+              isInvalid = true;
+              continue;
+            }
+
+            if (excludeDay === 'sunday' && cutOff.getDay() === 0) {
+              cutOff.setDate(cutOff.getDate() + 1);
+              isInvalid = true;
+              continue;
+            }
+
+            if (holidayArray.length > 0) {
+              const dayOfMonth = cutOff.getDate();
+              const monthName = new Intl.DateTimeFormat('en', { month: "long" }).format(cutOff);
+              const dateString = `${monthName} ${dayOfMonth < 10 ? `0${dayOfMonth}` : dayOfMonth}`;
+
+              if (holidayArray.includes(dateString)) {
+                cutOff.setDate(cutOff.getDate() + 1);
+                isInvalid = true;
+                continue;
+              }
+            }
+          }
+        }
+
+        const diffMs = cutOff - current;
+        
+        const day = Math.floor(diffMs / 1000 / 60 / 60 / 24);
+        const hour = Math.floor((diffMs / 1000 / 60 / 60) % 24);
+        const minute = Math.floor((diffMs / 1000 / 60) % 60);
+        let noti = day > 0 ? day + ' ' + (day > 1 ? daysText : dayText) + ' ' : ''
+        noti += hour > 0 ? hour + ' ' + (hour > 1 ? hrsText : hrText) + ' ' + minute + ' ' + (minute > 1 ? minsText : minText) : minute + ' ' + (minute > 1 ? minsText : minText);
+
+        this.noti = noti;
+
+        el.value = el.value.replace('time_to_cut_off', noti);
       }
     });
   });

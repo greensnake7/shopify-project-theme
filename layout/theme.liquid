@@ -27,7 +27,6 @@
 
     {% # Load and preload the critical CSS %}
     {{ 'theme.css' | asset_url | stylesheet_tag: preload: true }}
-
     {{ content_for_header }}
   </head>
 
@@ -55,8 +54,11 @@
     {% sections 'footer-group' %}
     <script>
       window.XTheme = {
+        cart_error: `There was an error while updating your cart. Please try again.`,
+        cart_quantity_error_html: `You can only add [quantity] of this item to your cart.`,
         loadedScript: new Set(),
         cart_add_url: '{{ routes.cart_add_url }}',
+        cart_attributes: {{ cart.attributes | json }},
         money_format: `{{ shop.money_format | replace: '\', '\\' | replace: '`', '\`' | replace: '${', '\${' }}`,
         money_with_currency_format: `{{ shop.money_with_currency_format | replace: '\', '\\' | replace: '`', '\`' | replace: '${', '\${' }}`
       };
@@ -68,6 +70,9 @@
     {% unless settings.show_minicart %}
       <script src="{{ 'cart-noti.js' | asset_url }}" defer></script>
     {% endunless %}
+    {%- if settings.countdown_timer_message -%}
+      <script src="{{ 'cart-countdown-timer.js' | asset_url }}" defer></script>
+    {%- endif -%}
     {% if settings.theme_mode_enabled %}
       <script src="{{ 'dark-mode.js' | asset_url }}" defer></script>
     {% endif %}

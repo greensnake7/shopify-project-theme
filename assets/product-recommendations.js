@@ -132,7 +132,7 @@ if (!window.XTheme.loadedScript.has('product-recommendations.js')) {
               });
             });
         }
-      })     
+      })
     });
   });
 }

@@ -13,7 +13,7 @@ if (!window.XTheme.loadedScript.has('cart-term.js')) {
             this.save();
           });
 
-          document.addEventListener('eurus:cart:validate', () => {
+          document.addEventListener('cart:validate', () => {
             this.checked = localStorage.cart_term_checked == 'agreed' ? true : false;
             if (!this.checked) Alpine.store('xCartHelper').validated = false;
           });

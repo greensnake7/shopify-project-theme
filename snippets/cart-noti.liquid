@@ -62,7 +62,7 @@
       <div class="w-full flex bundler-product relative gap-4 pt-5" x-data="{ item: JSON.parse(JSON.stringify(item)) }">
         <div class="bundler-product-image min-w-18 w-18 h-18 relative">
           <a x-bind:href="item.productUrl" class="block disable-effect w-full">
-            <div class="relative w-full overflow-hidden float-left before:h-0 before:block before:pb-[100.0%]{% if settings.edges_type == 'rounded_corners' %} rounded-lg{% endif %}">
+            <div class="relative w-full overflow-hidden float-left aspect-square{% if settings.edges_type == 'rounded_corners' %} rounded-lg{% endif %}">
               {% # theme-check-disable ImgLazyLoading %}
               <img
                 x-show="item.featured_image.url"
@@ -78,7 +78,7 @@
                 height="150"
               >
               {% # theme-check-enable ImgLazyLoading %}
-              <div class="bg-[#c9c9c9] absolute top-0 left-0 w-full h-full" x-show="!item.featured_image.url">
+              <div class="bg-[#c9c9c9] w-full h-full" x-show="!item.featured_image.url">
                 {%- render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
               </div>
             </div>

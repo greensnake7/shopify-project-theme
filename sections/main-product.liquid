@@ -348,6 +348,62 @@
   ],
   "blocks": [
     {
+      "type": "estimate_delivery",
+      "name": "Estimated delivery time",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "To customize message for each product, create a metafield with the key 'custom.delivery_date_message ' and type 'Rich text'."
+        },
+        {
+          "type": "paragraph",
+          "content": "This block will be automatically hidden when the product is sold out."
+        },
+        {
+          "type": "checkbox",
+          "id": "hide_when_pre_order",
+          "default": false,
+          "label": "Hide when Pre-order is enabled"
+        },
+        {
+          "type": "richtext",
+          "id": "message",
+          "default": "<p>Estimated delivery between <strong>earliest_delivery_date and latest_delivery_date.</strong> Order within <strong>time_to_cut_off.</strong></p>",
+          "label": "Message"
+        },
+        {
+          "type": "paragraph",
+          "content": "You can use these codes in the message:"
+        },
+        {
+          "type": "paragraph",
+          "content": "earliest_delivery_date to show earliest delivery date."
+        },
+        {
+          "type": "paragraph",
+          "content": "latest_delivery_date to show latest delivery date."
+        },
+        {
+          "type": "paragraph",
+          "content": "time_to_cut_off to show the amount of time left before cut-off time."
+        },
+        {
+          "type": "checkbox",
+          "id": "show_background",
+          "default": false,
+          "label": "Show background"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_border",
+          "label": "Show border",
+          "default": false,
+          "visible_if": "{{ block.settings.show_background  == false }}"
+        }
+      ],
+      "limit": 1
+    },
+    {
       "type": "variant_picker",
       "name": "Variant picker",
       "limit": 1,

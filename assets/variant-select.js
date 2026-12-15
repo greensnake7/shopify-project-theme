@@ -497,19 +497,6 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           }
           this._renderProductInfo(targetUrl, callback, updateFullpage, inputId, isSwap);
         },
-        _beginProductSelect() {
-          const helper = Alpine.store('xVariantHelper');
-          const payload = helper.viewPayload(element);
-          if (!payload) return null;
-          return helper.beginProductSelect(element, payload.product, helper.selectedOptions(element));
-        },
-        _reportSwapProductSelect(html) {
-          Alpine.store('xVariantHelper').reportResolvedSelect(
-            element, 
-            html.querySelector('.main-product s-view-event[view-event-payload]') || 
-            html.querySelector('[id^="x-product-template-"] s-view-event[view-event-payload]')
-          );
-        },
         _renderProductInfo(url, callback, updateFullpage, inputId, isSwap) {
           let link = "";
           const selectedOptionValues = this._getSelectedOptionValues();
@@ -520,18 +507,8 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           params += this._sellingPlanParam(url);
           link = updateFullpage?`${url}?${params}`:`${url}?section_id=${this.handleSectionId}&${params}`;
           Alpine.store('xHelper').cancelRequest('product_info_request');
-          const productSelect = isSwap ? null : this._beginProductSelect();
           const finish = (html) => {
-            try {
-              callback(html);
-              if (productSelect) {
-                productSelect.resolve(Alpine.store('xVariantHelper').viewPayload(html)?.product?.selectedVariant);
-              } else if (isSwap) {
-                this._reportSwapProductSelect(html);
-              }
-            } finally {
-              if (productSelect) productSelect.reject(new Error('The product section response could not be rendered.'));
-            }
+            callback(html);
           };
           if (this.cachedResults[link]) {
             finish(this.cachedResults[link]);
@@ -739,9 +716,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
         cachedResults: [],
         updateQuantity(sectionId, productUrl, currentVariant) {
           const quantity = document.getElementById('x-quantity-' + sectionId);
-          const pricingPB = document.getElementById('x-pricing-progress-bar-' + sectionId);
-          const discountPB = document.getElementById('discount-progress-bar-' + sectionId);
-          if (!quantity && !pricingPB && !discountPB) return;
+          if (!quantity) return;
 
           const url = currentVariant ? `${productUrl}?variant=${currentVariant}&section_id=${sectionId}` : `${productUrl}?section_id=${sectionId}`;
           Alpine.store('xHelper').cancelRequest(`variant_quantity_request_${sectionId}`);
@@ -763,46 +738,6 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           const destination = document.getElementById('x-quantity-' + sectionId);
           const source = html.getElementById('x-quantity-'+ sectionId);
           if (source && destination) destination.innerHTML = source.innerHTML;
-
-          const destinationPricingPB = document.getElementById('x-pricing-progress-bar-' + sectionId);
-          const sourcePricingPB = html.getElementById('x-pricing-progress-bar-' + sectionId);
-          if (sourcePricingPB && destinationPricingPB) destinationPricingPB.innerHTML = sourcePricingPB.innerHTML;
-
-          const destinationDiscountPB = document.getElementById('discount-progress-bar-' + sectionId);
-          const sourceDiscountPB = html.getElementById('discount-progress-bar-'+ sectionId);
-          if (sourceDiscountPB && destinationDiscountPB) destinationDiscountPB.innerHTML = sourceDiscountPB.innerHTML;
-        },
-        listenQtyATC(cartQty, variantPrice, quantityPriceBreaks, productId, sectionId, currencyCodeEnable, moneyWithCurrency, moneyFormat) {      
-          const productTemplate = document.getElementById(`x-product-template-${productId}-${sectionId}`);
-          const money_format = currencyCodeEnable ? moneyWithCurrency : moneyFormat;
-
-          document.addEventListener(`quantity:changed-${sectionId}`, (e) => {
-            this.qtyATC = e.detail.qty;
-
-            let priceCurrent = variantPrice;
-            const update = (selector, value) => {
-              const el = productTemplate.querySelector(selector);
-              if (el) el.innerHTML = value;
-            };
-            let sumQty = Number(cartQty) + Number(this.qtyATC);
-            quantityPriceBreaks.forEach((priceBreak) => {
-              if (sumQty >= priceBreak.minimum_quantity) {
-                priceCurrent = priceBreak.price;
-              }
-            });
-            let priceCurrentFormat = Alpine.store('xHelper').formatMoney(priceCurrent, money_format);
-            let totalPrice = Alpine.store('xHelper').formatMoney(priceCurrent * sumQty, money_format);
-            let originalTotalPrice = Alpine.store('xHelper').formatMoney(variantPrice * sumQty, money_format);
-            let moneySave = Alpine.store('xHelper').formatMoney((variantPrice - priceCurrent) * sumQty, money_format);
-            update(`.pricingPB-price-per-item-${sectionId}`, priceCurrentFormat);
-            update(`.pricingPB-total-price-${sectionId}`, totalPrice);
-            if (priceCurrent == variantPrice) {
-              update(`.pricingPB-original-total-price-${sectionId}`, '');
-            } else {
-              update(`.pricingPB-original-total-price-${sectionId}`, originalTotalPrice);
-            }
-            update(`.pricingPB-money-save-${sectionId}`, moneySave);
-          });
         }
       });
     });

@@ -1,0 +1,322 @@
+{%- style -%}
+  {%- if show_background -%}
+    {{ container_id }} .x-estimate-delivery {
+      background: var(--color-background-secondary);
+      --color-background: var(--color-background-secondary);
+    }
+  {% endif %}
+
+  {{ container_id }} {
+    color: var(--color-heading);
+    --color-heading: var(--color-heading);
+  }
+
+  {% if settings.theme_mode_enabled %}
+    .dark {{ container_id }} {
+      --color-heading: var(--color-heading);
+    }
+  {% endif %}
+{%- endstyle -%}
+{%- liquid
+  assign delivery_date_min_global = 0
+  assign delivery_date_min_custom = 0
+  assign check_data_min_global = false
+
+  assign delivery_date_max_global = 0
+  assign delivery_date_max_custom = 0
+  assign check_data_max_global = false
+
+  for item in items
+    if item.id == settings.product_shipping_insurance.selected_or_first_available_variant.id
+      continue
+    endif
+    assign is_edt_disabled = false
+    for property in item.properties 
+      if property.first == 'Preorder' 
+        assign is_edt_disabled = true
+      endif 
+    endfor
+    if is_edt_disabled
+      continue 
+    endif
+    
+    assign requires_shipping = false
+    assign requires_shipping = item.requires_shipping
+    
+    if item.product.gift_card? != true and requires_shipping != false
+      if item.product.metafields.custom.delivery_date_min != blank or item.variant.metafields.custom.delivery_date_min != blank
+        if item.variant.metafields.custom.delivery_date_min != blank
+          assign item_delivery_date_min = item.variant.metafields.custom.delivery_date_min
+        else 
+          assign item_delivery_date_min = item.product.metafields.custom.delivery_date_min
+        endif
+        assign delivery_date_min_custom_item = item_delivery_date_min | plus: 0
+
+        if delivery_date_min_custom_item > delivery_date_min_custom 
+          assign delivery_date_min_custom = delivery_date_min_custom_item
+        endif 
+      else 
+        assign check_data_min_global = true
+      endif 
+
+      if item.product.metafields.custom.delivery_date_max != blank or item.variant.metafields.custom.delivery_date_max != blank
+        if item.variant.metafields.custom.delivery_date_max != blank
+          assign item_delivery_date_max = item.variant.metafields.custom.delivery_date_max
+        else 
+          assign item_delivery_date_max = item.product.metafields.custom.delivery_date_max
+        endif
+        assign delivery_date_max_custom_item = item_delivery_date_max | plus: 0
+
+        if delivery_date_max_custom_item > delivery_date_max_custom 
+          assign delivery_date_max_custom = delivery_date_max_custom_item
+        endif 
+      else 
+        assign check_data_max_global = true
+      endif 
+    endif
+  endfor
+
+  if check_data_min_global
+    assign delivery_date_min_global = settings.estimate_delivery_min | plus: 0
+  endif 
+
+  assign delivery_date_min = delivery_date_min_global
+  if delivery_date_min_custom > delivery_date_min_global
+    assign delivery_date_min = delivery_date_min_custom
+  endif 
+
+  if check_data_max_global
+    assign delivery_date_max_global = settings.estimate_delivery_max | plus: 0
+  endif 
+
+  assign delivery_date_max = delivery_date_max_global
+  if delivery_date_max_custom > delivery_date_max_global
+    assign delivery_date_max = delivery_date_max_custom
+  endif
+-%}
+{% if delivery_date_min != 0 or delivery_date_max != 0 %}
+  {% comment %}theme-check-disable TranslationKeyExists{% endcomment %}
+  {% liquid 
+    assign current_minute = "now" | date: "%M"
+    assign current_time_of_day = "now" | date: "%H" | append: current_minute | plus: 0
+    assign cutoff_minute = settings.estimate_delivery_cutoff_minute | prepend: '0' | slice: -2, 2
+    assign cutoff_time = settings.estimate_delivery_cutoff_hour | append: cutoff_minute | plus: 0
+
+    assign now_date = "now" | date: "%w" | plus: 0
+    assign now_second = 'now' | date: "%s" | plus: 0
+    capture closed_today
+      render 'estimate-delivery-closed-today', now_date: now_date, now_second: now_second
+    endcapture
+    assign closed_today = closed_today | strip
+
+    if current_time_of_day > cutoff_time or closed_today == '1'
+      assign delivery_date_min = delivery_date_min | plus: 1
+      assign delivery_date_max = delivery_date_max | plus: 1
+    endif
+
+    if settings.weekend_delivery_exclusions != 'none'
+      if delivery_date_min == delivery_date_max
+        assign same_min_max = true
+      endif
+      assign number_sunday_before_min = 0
+      assign delivery_date_max_before = delivery_date_max
+      for i in (1..delivery_date_max)
+        assign data_week = now_date | plus: i
+        if data_week > 6 
+          assign number_reduced = data_week | modulo: 7
+          assign data_week = number_reduced
+        endif
+        if data_week == 6 and settings.weekend_delivery_exclusions contains 'saturday'
+          if i <= delivery_date_min 
+            assign delivery_date_min = delivery_date_min | plus: 1
+          endif
+          assign delivery_date_max = delivery_date_max | plus: 1
+        endif
+        if data_week == 0 and settings.weekend_delivery_exclusions contains 'sunday'
+          assign delivery_date_max = delivery_date_max | plus: 1
+            if i <= delivery_date_min 
+              assign delivery_date_min = delivery_date_min | plus: 1
+            endif
+        endif 
+      endfor
+      assign delivery_date_max_after = delivery_date_max
+      if delivery_date_max_before < delivery_date_max
+        assign number_sunday_before_min = 0
+        assign delivery_date_max_before_new = delivery_date_max_before | plus: 1
+        for i in (delivery_date_max_before_new..delivery_date_max)
+          assign data_week = now_date | plus: i
+          if data_week > 6 
+            assign number_reduced = data_week | modulo: 7
+            assign data_week = number_reduced
+          endif    
+          if data_week == 6 and settings.weekend_delivery_exclusions contains 'saturday'
+            if i <= delivery_date_min 
+              assign delivery_date_min = delivery_date_min | plus: 1
+            endif
+            assign delivery_date_max = delivery_date_max | plus: 1
+            if settings.weekend_delivery_exclusions contains 'sunday'
+              if i <= delivery_date_min 
+                assign delivery_date_min = delivery_date_min | plus: 1
+                assign number_sunday_before_min = number_sunday_before_min | plus: 1
+              endif
+            endif
+          endif
+          if data_week == 0 and settings.weekend_delivery_exclusions contains 'sunday'
+            assign delivery_date_max = delivery_date_max | plus: 1
+            if number_sunday_before_min == 0
+              if i <= delivery_date_min 
+                assign delivery_date_min = delivery_date_min | plus: 1
+              endif
+            else
+              assign number_sunday_before_min = number_sunday_before_min | minus: 1
+            endif
+          endif 
+        endfor
+      endif
+      assign delivery_date_max_before_check = delivery_date_max
+      if delivery_date_max_after < delivery_date_max
+        for n in (1..100)
+          assign number_sunday_before_min = 0
+          assign delivery_date_max_before_new = delivery_date_max_after | plus: 1
+          assign delivery_date_max_before_check = delivery_date_max
+          for i in (delivery_date_max_before_new..delivery_date_max)
+            assign data_week = now_date | plus: i
+            if data_week > 6 
+              assign number_reduced = data_week | modulo: 7
+              assign data_week = number_reduced
+            endif    
+            if data_week == 6 and settings.weekend_delivery_exclusions contains 'saturday'
+              if i <= delivery_date_min 
+                assign delivery_date_min = delivery_date_min | plus: 1
+              endif
+              assign delivery_date_max = delivery_date_max | plus: 1
+              if settings.weekend_delivery_exclusions contains 'sunday'
+                if i <= delivery_date_min 
+                  assign delivery_date_min = delivery_date_min | plus: 1
+                  assign number_sunday_before_min = number_sunday_before_min | plus: 1
+                endif
+              endif
+            endif
+            if data_week == 0 and settings.weekend_delivery_exclusions contains 'sunday'
+              assign delivery_date_max = delivery_date_max | plus: 1
+              if number_sunday_before_min == 0
+                if i <= delivery_date_min 
+                  assign delivery_date_min = delivery_date_min | plus: 1
+                endif
+              else
+                assign number_sunday_before_min = number_sunday_before_min | minus: 1
+              endif
+            endif 
+          endfor
+          assign delivery_date_max_after = delivery_date_max
+          if delivery_date_max_before_check >= delivery_date_max
+            break
+          endif
+        endfor
+      endif
+      if same_min_max
+        assign delivery_date_max = delivery_date_min 
+      endif
+      assign to_min_date_seconds = delivery_date_min | times: 86400
+      assign to_max_date_seconds = delivery_date_max | times: 86400
+    endif
+    if settings.holidays_delivery_exclusions
+      assign holidays_delivery_exclusions = settings.holidays_delivery_exclusions | newline_to_br | strip_newlines | split: '<br />'
+      for holiday in holidays_delivery_exclusions
+        assign before_holidays = delivery_date_max
+        assign to_min_date_seconds = delivery_date_min | times: 86400
+        assign to_max_date_seconds = delivery_date_max | times: 86400
+        assign min_date_time = 'now' | date: "%s" | plus: to_min_date_seconds | date: "%B %d"
+        assign max_date_time = 'now' | date: "%s" | plus: to_max_date_seconds | date: "%B %d"
+        assign min_date_s = min_date_time | date: "%s" | plus: 0
+        assign max_date_s = max_date_time | date: "%s" | plus: 0
+        assign holiday_s = holiday | date: "%s" | plus: 0
+        assign holiday_format = holiday_s | date: "%B %d"
+        if holiday_format == min_date_time
+          assign delivery_date_min = delivery_date_min | plus: 1
+          assign delivery_date_max = delivery_date_max | plus: 1
+        elsif holiday_format == max_date_time
+          assign delivery_date_max = delivery_date_max | plus: 1
+        elsif holiday_s > min_date_s and holiday_s < max_date_s
+          assign delivery_date_max = delivery_date_max | plus: 1
+        elsif holiday_s < min_date_s and holiday_s > now_second
+          assign delivery_date_min = delivery_date_min | plus: 1
+          assign delivery_date_max = delivery_date_max | plus: 1
+        endif
+          
+        if settings.weekend_delivery_exclusions != 'none' and before_holidays < delivery_date_max
+          assign delivery_date_min_now = now_date | plus: delivery_date_min
+          assign delivery_date_max_now = now_date | plus: delivery_date_max   
+          if delivery_date_min_now > 6
+            assign delivery_date_min_now = delivery_date_min_now | modulo: 7
+          endif
+          if delivery_date_max_now > 6
+            assign delivery_date_max_now = delivery_date_max_now | modulo: 7
+          endif
+          if delivery_date_min_now == 6 and settings.weekend_delivery_exclusions contains 'saturday'
+            assign delivery_date_min = delivery_date_min | plus: 1
+            if settings.weekend_delivery_exclusions contains 'sunday'
+              assign delivery_date_min = delivery_date_min | plus: 1
+            endif
+          endif
+          if delivery_date_min_now == 0 and settings.weekend_delivery_exclusions contains 'sunday'
+           assign delivery_date_min = delivery_date_min | plus: 1
+          endif 
+          if delivery_date_max_now == 6 and settings.weekend_delivery_exclusions contains 'saturday'
+           assign delivery_date_max = delivery_date_max | plus: 1
+           if settings.weekend_delivery_exclusions contains 'sunday'
+             assign delivery_date_max = delivery_date_max | plus: 1
+           endif
+          endif
+          if delivery_date_max_now == 0 and settings.weekend_delivery_exclusions contains 'sunday'
+           assign delivery_date_max = delivery_date_max | plus: 1
+          endif
+        endif
+      endfor
+      assign to_min_date_seconds = delivery_date_min | times: 86400
+      assign to_max_date_seconds = delivery_date_max | times: 86400 
+    endif
+    
+    assign min_date_month = 'now' | date: "%s" | plus: to_min_date_seconds | date: "%B"
+    assign min_date_day = 'now' | date: "%s" | plus: to_min_date_seconds | date: "%d"
+    assign max_date_month = 'now' | date: "%s" | plus: to_max_date_seconds | date: "%B"
+    assign max_date_day = 'now' | date: "%s" | plus: to_max_date_seconds | date: "%d"
+    
+    assign min_date_month_format =  'date_time.month.' | append: min_date_month | t
+    assign max_date_month_format =  'date_time.month.' | append: max_date_month | t
+
+    assign max_date_string = max_date_month_format | append: ' ' | append: max_date_day
+    assign min_date_string = min_date_month_format | append: ' ' | append: min_date_day
+    
+    if settings.date_format_estimate_cart == 'dd-mm' or settings.date_format_estimate_cart == 'dd-mm-dot'
+      assign day_suffix = ''
+      if settings.date_format_estimate_cart == 'dd-mm-dot'
+        assign day_suffix = '.'
+      endif
+      assign min_date_string = min_date_day | append: day_suffix | append: ' ' | append: min_date_month_format
+      assign max_date_string = max_date_day | append: day_suffix | append: ' ' | append: max_date_month_format
+    endif
+    
+    if delivery_date_min == 0
+      assign min_date_string = ''
+    endif 
+    if delivery_date_max == 0
+      assign max_date_string = ''
+    endif
+  %}
+  {% assign holiday_list = settings.holidays_delivery_exclusions | newline_to_br | strip_newlines | replace: '<br />', "," %}
+  <div class="x-estimate-delivery{% if show_background %}{% if mini_cart %} p-4{% else %} py-4 px-5 lg:px-7{% endif %}{% endif %}{% if box_type == 'rounded_corners' %} rounded-md{% endif %}"
+    x-intersect.once="$store.xEstimateDelivery.countdownCutOffTime('{{ settings.estimate_delivery_cutoff_hour }}', '{{ settings.estimate_delivery_cutoff_minute }}', 'hours', 'minutes', '{{ settings.cutoff_calculation_type }}', 'Days', 'Day', 'hour', 'minute', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}')"
+  >
+    {%- capture cut_off_time -%} 
+      <span x-html="$store.xEstimateDelivery.noti"></span>
+    {%- endcapture -%}
+    <div class="inline-flex relative items-center justify-center gap-2">
+      <div class="mr-2 w-5 h-5 shrink-0">{% render 'icon-alls', icon: 'icon-delivery' %}</div>
+      <div class="estimate-content ltr hover:pointer-events-auto pointer-events-none p-break-words rte">
+        {{ message | replace: 'earliest_delivery_date', min_date_string | replace: 'latest_delivery_date', max_date_string | replace: 'time_to_cut_off', cut_off_time }}
+      </div>
+    </div>
+  </div>
+{% endif %}
+

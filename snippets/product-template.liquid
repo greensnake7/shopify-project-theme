@@ -102,6 +102,17 @@
     assign option_with_value = option_with_value | split: ','
   endif
 
+  assign shipping_insurance = false
+  if settings.enable_shipping_insurance and settings.product_shipping_insurance != blank and settings.product_shipping_insurance.selected_or_first_available_variant.available
+    assign shipping_insurance = settings.product_shipping_insurance.selected_or_first_available_variant.id
+    for item in cart.items
+      if item.product.selected_or_first_available_variant.id == shipping_insurance
+        assign shipping_insurance = false
+        break
+      endif
+    endfor
+  endif
+
   unless settings.hide_cart
     assign check_against_inventory = true
     if product.selected_or_first_available_variant.inventory_management != 'shopify' or product.selected_or_first_available_variant.inventory_policy == 'continue'
@@ -694,6 +705,12 @@
                           {% unless block.settings.show_add_to_cart %}
                             style="display: none;"
                           {% endunless %}
+                          {% if settings.enable_shipping_insurance and settings.shipping_insurance_added_by_default and shipping_insurance %}
+                            @init-run.window="loadInsurance('{{ shipping_insurance }}')"
+                          {% endif %}      
+                          {% if settings.enable_shipping_insurance and settings.product_shipping_insurance != blank and settings.product_shipping_insurance.id == product.id %}
+                            style="display: none;"
+                          {% endif %}
                           x-intersect.once.margin.200px="Alpine.store('xCartHelper').validateCart();"
                           data-available="{{ product.selected_or_first_available_variant.available }}"
                           {% if disable_atc %}
@@ -1684,7 +1701,7 @@
                       x-labels-data="{{ data_for_label | escape }}"
                     ></div>
                   </div> {% endcomment %}
-                {% comment %} {%- when 'estimate_delivery' -%}
+                {%- when 'estimate_delivery' -%}
                   {% if block.settings.message != blank %}
                     {% liquid 
                       if product.gift_card? or can_show_preorder and block.settings.hide_when_pre_order
@@ -1699,37 +1716,21 @@
                         assign hide_edt_available = true
                       endif
                     %}
-                    <div id="x-estimate-delivery-container-{{ section.id }}" class="{% render'scheme-class', scheme: block.settings.block_scheme, is_block: true %} x-block-estimate-delivery w-full mb-4 md:mb-6{% if hide_edt_available or product.gift_card? or requires_shipping == false or can_show_preorder and block.settings.hide_when_pre_order %} hidden disable-estimate{% endif %}" {{ block.shopify_attributes }}>
+                    <div id="x-estimate-delivery-container-{{ section.id }}" class="x-block-estimate-delivery w-full mb-4 md:mb-6{% if hide_edt_available or product.gift_card? or requires_shipping == false or can_show_preorder and block.settings.hide_when_pre_order %} hidden disable-estimate{% endif %}" {{ block.shopify_attributes }}>
                       {%- assign container_id = 'x-estimate-delivery-' | append: section.id -%}
                       {%- render 'estimate-delivery',
                         block_id: block.id,
                         product: product,
                         message: block.settings.message,
-                        tooltip_text: block.settings.tooltip_text,
-                        tooltip_icon: block.settings.tooltip_icon,
-                        custom_icon: block.settings.custom_icon,
-                        tooltip_message: block.settings.tooltip_message,
-                        tooltip_icon_position: block.settings.tooltip_icon_position,
                         container_id: container_id,
                         show_background: block.settings.show_background,
                         show_border: block.settings.show_border,
-                        block_scheme: block.settings.block_scheme,
-                        box_type: block.settings.box_type,
-                        background_color_light: block.settings.background_color_light,
-                        message_color_light: block.settings.message_color_light,
-                        border_color_light: block.settings.border_color_light,
-                        background_color_dark: block.settings.background_color_dark,
-                        message_color_dark: block.settings.message_color_dark,
-                        border_color_dark: block.settings.border_color_dark,
-                        bg_tooltip_color_light: block.settings.bg_tooltip_color_light,
-                        tooltip_color_light: block.settings.tooltip_color_light,
-                        bg_tooltip_color_dark: block.settings.bg_tooltip_color_dark,
-                        tooltip_color_dark: block.settings.tooltip_color_dark,
+                        box_type: settings.edges_type,
                         show_content_center: show_content_center,
                         current_variant: product.selected_or_first_available_variant
                       -%}
                     </div>
-                  {% endif %} {% endcomment %}
+                  {% endif %}
                 {% comment %} {%- when 'separator' -%}
                   <div class="x-block-separator block-separator-{{ block.id }} border-t border-solid w-full mb-4 md:mb-6"{{ block.shopify_attributes }}></div> {% endcomment %}
                 {% comment %} {%- when 'html' -%}
@@ -2502,8 +2503,8 @@
                   {% endif %}
                 </div>
               {% endif %}
-              {% comment %} <div class="hidden{% if disable_cart_edt %} disable-cart-edt{% endif %}" id="cart-edt-{{ section.id }}">
-                {% if settings.show_in_cart_items != 'none' %}
+              <div class="hidden{% if disable_cart_edt %} disable-cart-edt{% endif %}" id="cart-edt-{{ section.id }}">
+                {% if settings.show_in_cart_items %}
                   {% if can_show_preorder != true and product.selected_or_first_available_variant.requires_shipping == true or can_show_preorder and settings.hide_when_pre_order != true %}
                     {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, product_form_id: product_form_id, disable_cart_edt: disable_cart_edt %}
                   {% endif %}
@@ -2518,7 +2519,7 @@
                     {% endif %}
                   {% endif %}
                 {% endif %}
-              </div> {% endcomment %}
+              </div>
             </div>
           </div>
         </div>

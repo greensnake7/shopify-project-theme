@@ -1297,27 +1297,27 @@
         "id": "product_image_ratio",
         "options": [
           {
-            "value": "standard",
+            "value": "3/4",
             "label": "Standard (3:4)"
           },
           {
-            "value": "square",
+            "value": "1/1",
             "label": "Square (1:1)"
           },
           {
-            "value": "portrait",
+            "value": "2/3",
             "label": "Portrait (2:3)"
           },
           {
-            "value": "landscape",
+            "value": "4/3",
             "label": "Landscape (4:3)"
           },
           {
-            "value": "wide",
+            "value": "16/9",
             "label": "Wide (16:9)"
           }
         ],
-        "default": "standard",
+        "default": "3/4",
         "label": "Image ratio"
       },
       {
@@ -1618,26 +1618,6 @@
       },
       {
         "type": "select",
-        "id": "cart_icon",
-        "options": [
-          {
-            "value": "icon-cart",
-            "label": "Cart"
-          },
-          {
-            "value": "icon-hand-bag",
-            "label": "Hand bag"
-          },
-          {
-            "value": "icon-basket",
-            "label": "Basket"
-          }
-        ],
-        "default": "icon-cart",
-        "label": "Cart icon"
-      },
-      {
-        "type": "select",
         "id": "cart_item_image_size",
         "label": "Cart item image size",
         "options": [
@@ -1837,7 +1817,47 @@
       {
         "type": "collection_list",
         "id": "collection_list_recommendation",
-        "label": "Collection list"
+        "label": "Collection redirect"
+      },
+      {
+        "type": "header",
+        "content": "Estimated delivery time in cart"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_estimate_cart",
+        "default": false,
+        "label": "Show in cart",
+        "info": "Show estimated delivery time for the whole cart."
+      },
+      {
+        "type": "checkbox",
+        "id": "show_in_cart_items",
+        "default": false,
+        "label": "Show in each cart items",
+        "info": "Displays the estimated delivery time (EDT) separately for each cart item, directly below the item, when enabled"
+      },
+      {
+        "type": "richtext",
+        "id": "message_estimate_cart",
+        "default": "<p>Estimated delivery between <strong>earliest_delivery_date and latest_delivery_date.</strong> Order within <strong>time_to_cut_off.</strong></p>",
+        "label": "Message"
+      },
+      {
+        "type": "paragraph",
+        "content": "You can use these codes in the message:"
+      },
+      {
+        "type": "paragraph",
+        "content": "earliest_delivery_date to show earliest delivery date."
+      },
+      {
+        "type": "paragraph",
+        "content": "latest_delivery_date to show latest delivery date."
+      },
+      {
+        "type": "paragraph",
+        "content": "time_to_cut_off to show the amount of time left before cut-off time."
       }
     ]
   },
@@ -1858,7 +1878,7 @@
         "type": "textarea",
         "id": "order_amount_freeshipping",
         "label": "Order amount for free shipping",
-        "placeholder": "US:USD:100 \nEU:EUR:150",
+        "placeholder": "100",
         "visible_if": "{{ settings.enable_free_shipping }}"
       },
       {
@@ -1872,13 +1892,272 @@
         "type": "textarea",
         "id": "order_amount_freegift",
         "label": "Order amount for other offer",
-        "placeholder": "US:USD:100 \nEU:EUR:150",
+        "placeholder": "100",
         "visible_if": "{{ settings.enable_free_shipping }}"
       },
       {
         "type": "html",
         "id": "custom_icon_other_offer",
-        "label": "Custom icon (SVG code)"
+        "label": "Custom icon (SVG code)",
+        "visible_if": "{{ settings.enable_free_shipping }}"
+      },
+      {
+        "type": "header",
+        "content": "Shipping insurance (Extra fee)"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_shipping_insurance",
+        "label": "Enable Shipping insurance (Extra fee)",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "shipping_insurance_added_by_default",
+        "label": "Shipping insurance added by default",
+        "default": false
+      },
+      {
+        "type": "product",
+        "id": "product_shipping_insurance",
+        "label": "Product insurance"
+      },
+      {
+        "type": "text",
+        "id": "title_shipping_insurance",
+        "default": "Shipping insurance",
+        "label": "Title"
+      },
+      {
+        "type": "richtext",
+        "id": "description_shipping_insurance",
+        "default": "<p>Protect your orders from damage, loss or theft.</p>",
+        "label": "Description"
+      },
+      {
+        "type": "header",
+        "content": "Estimated delivery time"
+      },
+      {
+        "type": "checkbox",
+        "id": "hide_when_pre_order",
+        "default": false,
+        "label": "Hide when Pre-order is enabled"
+      },
+      {
+        "type": "text",
+        "id": "estimate_delivery_min",
+        "label": "Minimum day(s) of delivery",
+        "default": "3",
+        "info": "The minimum number of days needed to ship all orders from the time the order is placed. To customize for each product, create a metafield with the key 'custom.delivery_date_min' and type 'Text'."
+      },
+      {
+        "type": "text",
+        "id": "estimate_delivery_max",
+        "label": "Maximum day(s) of delivery",
+        "default": "5",
+        "info": "The maximum number of days needed to ship all orders from the time the order is placed. To customize for each product, create a metafield with the key 'custom.delivery_date_max' and type 'Text'."
+      },
+      {
+        "type": "header",
+        "content": "Cut-off time"
+      },
+      {
+        "type": "select",
+        "id": "estimate_delivery_cutoff_hour",
+        "options": [
+          {
+            "value": "0",
+            "label": "12 AM"
+          },
+          {
+            "value": "1",
+            "label": "01 AM"
+          },
+          {
+            "value": "2",
+            "label": "02 AM"
+          },
+          {
+            "value": "3",
+            "label": "03 AM"
+          },
+          {
+            "value": "4",
+            "label": "04 AM"
+          },
+          {
+            "value": "5",
+            "label": "05 AM"
+          },
+          {
+            "value": "6",
+            "label": "06 AM"
+          },
+          {
+            "value": "7",
+            "label": "07 AM"
+          },
+          {
+            "value": "8",
+            "label": "08 AM"
+          },
+          {
+            "value": "9",
+            "label": "09 AM"
+          },
+          {
+            "value": "10",
+            "label": "10 AM"
+          },
+          {
+            "value": "11",
+            "label": "11 AM"
+          },
+          {
+            "value": "12",
+            "label": "12 PM"
+          },
+          {
+            "value": "13",
+            "label": "01 PM"
+          },
+          {
+            "value": "14",
+            "label": "02 PM"
+          },
+          {
+            "value": "15",
+            "label": "03 PM"
+          },
+          {
+            "value": "16",
+            "label": "04 PM"
+          },
+          {
+            "value": "17",
+            "label": "05 PM"
+          },
+          {
+            "value": "18",
+            "label": "06 PM"
+          },
+          {
+            "value": "19",
+            "label": "07 PM"
+          },
+          {
+            "value": "20",
+            "label": "08 PM"
+          },
+          {
+            "value": "21",
+            "label": "09 PM"
+          },
+          {
+            "value": "22",
+            "label": "10 PM"
+          },
+          {
+            "value": "23",
+            "label": "11 PM"
+          }
+        ],
+        "default": "12",
+        "label": "Hour"
+      },
+      {
+        "type": "range",
+        "id": "estimate_delivery_cutoff_minute",
+        "min": 0,
+        "max": 59,
+        "step": 1,
+        "default": 0,
+        "label": "Minute"
+      },
+      {
+        "type": "select",
+        "id": "cutoff_calculation_type",
+        "label": "Cut-off time calculation",
+        "options": [
+          {
+            "label": "Everyday",
+            "value": "everyday"
+          },
+          {
+            "label": "Working days only",
+            "value": "working"
+          }
+        ],
+        "default": "everyday"
+      },
+      {
+        "type": "select",
+        "id": "weekend_delivery_exclusions",
+        "options": [
+          {
+            "value": "none",
+            "label": "None"
+          },
+          {
+            "value": "saturday",
+            "label": "Saturday"
+          },
+          {
+            "value": "sunday",
+            "label": "Sunday"
+          },
+          {
+            "value": "saturday_sunday",
+            "label": "Two weekend days"
+          }
+        ],
+        "default": "none",
+        "label": "Weekend delivery exclusions",
+        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
+      },
+      {
+        "type": "textarea",
+        "id": "holidays_delivery_exclusions",
+        "label": "Holidays delivery exclusions",
+        "info": "Enter excluded dates in the format 'Month Day', one per line.",
+        "placeholder": "October 20 \nNovember 21 \nJanuary 1 \nMarch 8",
+        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
+      },
+      {
+        "type": "paragraph",
+        "content": "Configure holidays as follows for accurate results:",
+        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
+      },
+      {
+        "type": "paragraph",
+        "content": "1. Enter holidays in chronological order.",
+        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
+      },
+      {
+        "type": "paragraph",
+        "content": "2. Exclude holidays that fall on a weekend (already covered by the Weekend delivery exclusions).",
+        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
+      },
+      {
+        "type": "select",
+        "id": "date_format_estimate_cart",
+        "options": [
+          {
+            "value": "dd-mm",
+            "label": "dd-mmm"
+          },
+          {
+            "value": "dd-mm-dot",
+            "label": "dd. mmm"
+          },
+          {
+            "value": "mm-dd",
+            "label": "mmm-dd"
+          }
+        ],
+        "default": "mm-dd",
+        "label": "Date format"
       }
     ]
   },

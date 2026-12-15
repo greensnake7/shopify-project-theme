@@ -1,16 +1,5 @@
 {%- liquid
   assign name_edt = 'Note'
-  assign ratio = 1
-  case settings.product_image_ratio
-    when "portrait"
-      assign ratio = 1.5
-    when "landscape"
-      assign ratio = 0.75
-    when "wide"
-      assign ratio = 0.5625
-    when "3/4"
-      assign ratio = 1.33
-  endcase
 
   if settings.cart_type == 'drawer'
     if settings.lang_direction contains request.locale.iso_code
@@ -87,9 +76,6 @@
   assign holiday_list = settings.holidays_delivery_exclusions | newline_to_br | strip_newlines | replace: '<br />', ","
 
   assign has_cart_fields = false
-  if settings.show_cart_custom_field and settings.cart_custom_field_label != blank
-    assign has_cart_fields = true
-  endif
   if settings.cart_enable_delivery_date_picker
     assign has_cart_fields = true
   endif
@@ -151,29 +137,11 @@
   x-cloak
   :class="$store.xMiniCart.open && 'cart-open'"
   {% if has_cart_fields %}
-    {% if settings.cart_custom_field_required or settings.delivery_date_required %}
-      x-intersect.once="
-      {% if settings.cart_custom_field_required and settings.delivery_date_required == false %}
-        localStorage.getItem('cart_custom_field') ? '' : ($store.xCartHelper.openField = ($store.xCartHelper.openField == 'custom_field') ? false : 'custom_field')
-      {% elsif settings.delivery_date_required and settings.cart_custom_field_required == false %}
-        localStorage.getItem('cart_delivery_date_field') ? '' : $store.xCartHelper.openDeliveryDateField = true
-      {% elsif settings.delivery_date_required and settings.cart_custom_field_required %} 
-        if (!localStorage.getItem('cart_custom_field') && !localStorage.getItem('cart_delivery_date_field')) {
-          $store.xCartHelper.openField = ($store.xCartHelper.openField == 'custom_field') ? false : 'custom_field';
-          customFieldInitOpened = true
-        } else if (localStorage.getItem('cart_custom_field') && !localStorage.getItem('cart_delivery_date_field')) {
-          $store.xCartHelper.openDeliveryDateField = true
-        } else if (!localStorage.getItem('cart_custom_field') && localStorage.getItem('cart_delivery_date_field')) {
-          $store.xCartHelper.openField = ($store.xCartHelper.openField == 'custom_field') ? false : 'custom_field'
-        }
-      {% endif %}"
+    {% if settings.delivery_date_required %}
+      x-intersect.once="localStorage.getItem('cart_delivery_date_field') ? '' : $store.xCartHelper.openDeliveryDateField = true"
     {% endif %}
   {% endif %} 
 >
-  <s-view-event
-    id="CartDrawerViewEvent"
-    view-event-trigger="manual"
-    view-event-payload='{{ cart | standard_event_data: "view", context: "dialog" | escape }}'></s-view-event>
   <div 
     {% if has_cart_fields %}
       x-data="xCartFields(true, '{{ request.locale.iso_code }}', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ settings.date_format_estimate_cart }}')"
@@ -186,14 +154,12 @@
       role="dialog"
       aria-modal="true"
       tabindex="-1"
-      class="z-30 overflow-hidden flex flex-col fixed bottom-0 left-0 {{ mobile_cart_height }} {{ max_mobile_cart_height }}{%- if settings.edges_type == "rounded_corners" %} md:max-h-[calc(100vh-20px)]{% else %} md:max-h-screen{% endif %} w-full bg-(--color-background) md:w-96
-        {%- if settings.edges_type == "rounded_corners" %}{% unless settings.cart_drawer_size_mobile == "fullscreen" %} rounded-t-[10px]{% endunless %} md:rounded-[10px] md:m-2.5{% endif -%}
-        md:h-full md:z-auto md:relative
-        {%- unless settings.cart_upsell_position == 'aside' and cart != empty %} lg:w-lg{%- endunless -%} md:left-auto"
+      class="z-30 overflow-hidden flex flex-col fixed bottom-0 left-0 {{ mobile_cart_height }} {{ max_mobile_cart_height }}{% if settings.edges_type == "rounded_corners" %} md:max-h-[calc(100vh-20px)]{% else %} md:max-h-screen{% endif %} w-full bg-(--color-background) md:w-96
+        {% if settings.edges_type == "rounded_corners" %}{% unless settings.cart_drawer_size_mobile == "fullscreen" %} rounded-t-[10px]{% endunless %} md:rounded-[10px] md:m-2.5{% endif %} md:h-full md:z-auto md:relative
+        {% unless settings.cart_upsell_position == 'aside' and cart != empty %} lg:w-lg{% endunless %} md:left-auto"
       x-show="$store.xMiniCart.open"
       x-data="{ show: false, productCount: 0 }"
       data-live-count="{{ 'accessibility.cart_count' | t: number: cart.item_count | escape }}"
-      x-intersect.full="$store.xCartAnalytics.viewCart();"
       {% if settings.cart_upsell_position == 'aside' %}{% unless cart == empty %} :class="show ? 'lg:max-w-240 lg:w-screen' : 'lg:w-lg'"{% endunless %}{% endif %}
       x-transition:enter="transition-all ease-in-out duration-500"
       x-transition:enter-start="opacity-0 transform translate-y-1/3{{ anima_init }}"
@@ -208,7 +174,7 @@
         </div>
       </div>
       <div class="x-cart-heading pl-4 md:pl-9 pr-2 pt-1 pb-1 md:pt-2 md:pb-2 flex justify-between items-center">
-        <div class="relative flex gap-1 items-center z-0">
+        <div class="relative flex gap-5 items-center z-0">
           <p class="h3">Your cart</p>
           {%- if cart.item_count > 0 -%}
             <div class="x-cart-item-count pr-2 pl-2 pt-0.5 pb-0.5 bg-(--color-primary-button) text-(--color-primary-button-text) w-fit h-fit rounded-full">
@@ -229,13 +195,13 @@
           {% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}
         </button>
       </div>
-      <div class="border-t flex-1 overflow-auto scrollbar-body grow {% if settings.enable_upsell_minicart and settings.cart_upsell_position == 'aside' %}lg:pr-9{% if cart == empty %} lg:pl-9{% endif %}{% else %}lg:pr-0{% endif %} pb-4" :class="$store.xMiniCart.loading ? 'opacity-0': 'opacity-1'">
+      <div class="border-t flex-1 overflow-auto scrollbar-body grow {% if settings.enable_upsell_minicart and settings.cart_upsell_position == 'aside' %}lg:pr-9{% if cart == empty %} lg:pl-9{% endif %}{% else %}lg:pr-0{% endif %} pb-4" :class="$store.xMiniCart.loading ? 'opacity-0': 'opacity-100'">
         <div class="flex flex-col h-full relative justify-between">
           {%- if cart == empty -%}
             <div 
-              class="px-6 flex flex-col justify-center text-center py-14{% if settings.cart_type != 'popup' and settings.collection_list_recommendation == blank %} md:h-screen{% endif %}"
+              class="px-6 flex flex-col justify-center text-center py-14 {% if settings.collection_list_recommendation == blank %}md:h-screen{% endif %}"
               {% if settings.countdown_timer_message != blank and settings.enable_cart_timer %}
-                x-data='xCartCountdownTimer({{ settings.countdown_timer_message | escape | json }}, {{ settings.countdown_minute_number }}, {{ settings.action_after_time_expired | json }})'
+                x-data='xCartCountdownTimer({{ settings.countdown_timer_message | escape | json }}, {{ settings.countdown_minute_number }})'
                 x-intersect="$data.clearLocalStorage()"
               {% endif %}
             >
@@ -264,16 +230,17 @@
               {% endif %}
               {%- if shop.customer_accounts_enabled and customer == nil -%}
                 <p class="mt-16 mb-2">Have an account?</p>
-                <a class="mt-3" href="{{ routes.account_login_url }}">Log in</a> to checkout faster.
+                <p class="mt-3"><a href="{{ routes.account_login_url }}" class="effect-inline hover-text-link relative">Log in</a> to checkout faster.</p>
               {%- endif -%}
             </div>
           {%- else -%}
             {% comment %}theme-check-disable TranslationKeyExists{% endcomment %}
             {% liquid
-              if settings.show_in_cart_items != 'none'
+              if settings.show_in_cart_items
                 assign current_minute = "now" | date: "%M"
                 assign current_time_of_day = "now" | date: "%H" | append: current_minute | plus: 0
-                assign cutoff_time = settings.estimate_delivery_cutoff_hour | append: settings.estimate_delivery_cutoff_minute | plus: 0
+                assign cutoff_minute = settings.estimate_delivery_cutoff_minute | prepend: '0' | slice: -2, 2
+                assign cutoff_time = settings.estimate_delivery_cutoff_hour | append: cutoff_minute | plus: 0
                 
                 assign date_update = 0
                 if current_time_of_day > cutoff_time
@@ -310,7 +277,7 @@
               </div>
             {% endif %}
             {% comment %} Cart items {% endcomment %}
-            {% comment %} <div {% if is_update_date %}x-intersect.once="updateDate(`{{ update_date_string }}`)"{% endif %} 
+            <div {% if is_update_date %}x-intersect.once="updateDate(`{{ update_date_string }}`)"{% endif %} 
               class="relative px-5 lg:px-9 bg-[color-mix(in_srgb, var(--colors-text)_5%, transparent)] lg:bg-none overflow-auto scrollbar-body scrollbar-visible flex-1 z-20 pt-2 pb-8 md:max-h-screen xl:pt-3" 
               :class="{ 'pointer-events-none' : loading {% if settings.cart_upsell_position == 'aside' %}, 'lg:w-7/12 min-h-50' : show, 'lg:pr-5 {% if settings.enable_upsell_minicart %}max-h-96{% else %}max-h-full{% endif %} h-full': !show{% endif %} }"
             >
@@ -321,391 +288,15 @@
                     {%- render 'estimate-delivery-cart',
                       items: cart.items,
                       message: settings.message_estimate_cart,
-                      tooltip_text: settings.tooltip_text_cart,
-                      tooltip_icon: settings.tooltip_icon_cart,
-                      custom_icon: settings.custom_icon_cart,
-                      tooltip_message: settings.tooltip_message_cart,
-                      tooltip_icon_position: settings.tooltip_icon_position_cart,
                       container_id: '#x-estimate-delivery-minicart',
-                      show_background: settings.show_background_estimate_cart,
-                      box_type: settings.box_type_estimate_cart,
+                      show_background: true,
+                      box_type: settings.edges_type,
                       mini_cart: true
                     -%}
                   </div>
                 {% endif %}
               {% endif %}
-              
-              {% if settings.show_in_cart_items == 'show_cart' %}
-                {% comment %}theme-check-disable TranslationKeyExists{% endcomment %}
-                {%- liquid
-                  assign is_update_date = true
-                  assign market = localization.country.iso_code
-                  assign delivery_date_min_global = 0
-                  assign delivery_date_min_custom = 0
-                  assign check_data_min_global = false
-                
-                  assign delivery_date_max_global = 0
-                  assign delivery_date_max_custom = 0
-                  assign check_data_max_global = false
-                  assign message = settings.message_estimate_cart
-                  for item in cart.items
-                    assign is_edt_disabled = false
-                    for property in item.properties 
-                      if property.first == 'Preorder' 
-                        assign is_edt_disabled = true
-                      endif 
-                    endfor
-                    if is_edt_disabled
-                      continue 
-                    endif
-                    assign requires_shipping = false
-                    assign requires_shipping = item.requires_shipping
 
-                    if item.product.gift_card? != true and requires_shipping != false
-                      if item.product.metafields.custom.delivery_date_min != blank or item.variant.metafields.custom.delivery_date_min != blank
-                        if item.variant.metafields.custom.delivery_date_min != blank
-                          assign date_min_cart_item = item.variant.metafields.custom.delivery_date_min
-                        else 
-                          assign date_min_cart_item = item.product.metafields.custom.delivery_date_min
-                        endif
-                        if date_min_cart_item contains ';'
-                          assign estimate_mins = date_min_cart_item | split: ";"
-                          for estimate_min in estimate_mins
-                            assign code_market_min_custom = estimate_min | split: ":" | first | remove: " "
-                            assign min_custom_value_market = estimate_min | split: ":" | last
-                  
-                            if code_market_min_custom == market
-                              assign delivery_date_min_custom_item = min_custom_value_market | plus: 0
-                            endif 
-                          endfor
-                        elsif date_min_cart_item contains ':'
-                          assign code_market_min_custom = date_min_cart_item | split: ":" | first | remove: " "
-                          assign min_custom_value_market = date_min_cart_item | split: ":" | last
-                
-                          if code_market_min_custom == market
-                            assign delivery_date_min_custom_item = min_custom_value_market | plus: 0
-                          endif 
-                        else
-                          assign delivery_date_min_custom_item = date_min_cart_item | plus: 0
-                        endif
-                  
-                        if delivery_date_min_custom_item > delivery_date_min_custom 
-                          assign delivery_date_min_custom = delivery_date_min_custom_item
-                        endif 
-                      else 
-                        assign check_data_min_global = true
-                      endif 
-                  
-                      if item.product.metafields.custom.delivery_date_max != blank or item.variant.metafields.custom.delivery_date_max != blank
-                        if item.variant.metafields.custom.delivery_date_max != blank
-                          assign date_max_cart_item = item.variant.metafields.custom.delivery_date_max
-                        else 
-                          assign date_max_cart_item = item.product.metafields.custom.delivery_date_max
-                        endif
-                        if date_max_cart_item contains ';'
-                          assign estimate_maxs = date_max_cart_item | split: ";"
-                          for estimate_max in estimate_maxs
-                            assign code_market_max_custom = estimate_max | split: ":" | first | remove: " "
-                            assign max_custom_value_market = estimate_max | split: ":" | last
-                  
-                            if code_market_max_custom == market
-                              assign delivery_date_max_custom_item = max_custom_value_market | plus: 0
-                            endif 
-                          endfor
-                        elsif date_max_cart_item contains ':'
-                          assign code_market_max_custom = date_max_cart_item | split: ":" | first | remove: " "
-                          assign max_custom_value_market = date_max_cart_item | split: ":" | last
-                
-                          if code_market_max_custom == market
-                            assign delivery_date_max_custom_item = max_custom_value_market | plus: 0
-                          endif 
-                        else
-                          assign delivery_date_max_custom_item = date_max_cart_item | plus: 0
-                        endif
-                  
-                        if delivery_date_max_custom_item > delivery_date_max_custom 
-                          assign delivery_date_max_custom = delivery_date_max_custom_item
-                        endif 
-                      else 
-                        assign check_data_max_global = true
-                      endif 
-                    endif
-                  endfor
-                
-                  if check_data_min_global
-                    if settings.estimate_delivery_min contains ';'
-                      assign estimate_mins = settings.estimate_delivery_min | split: ";"
-                      for estimate_min in estimate_mins
-                        assign code_market_min_global = estimate_min | split: ":" | first | remove: " "
-                        assign min_global_value_market = estimate_min | split: ":" | last
-                
-                        if code_market_min_global == market
-                          assign delivery_date_min_global = min_global_value_market | plus: 0
-                        endif 
-                      endfor
-                    elsif settings.estimate_delivery_min contains ':'
-                      assign code_market_min_global = settings.estimate_delivery_min | split: ":" | first | remove: " "
-                      assign min_global_value_market = settings.estimate_delivery_min | split: ":" | last
-              
-                      if code_market_min_global == market
-                        assign delivery_date_min_global = min_global_value_market | plus: 0
-                      endif 
-                    else
-                      assign delivery_date_min_global = settings.estimate_delivery_min | plus: 0
-                    endif 
-                  endif
-                
-                  assign delivery_date_min = delivery_date_min_global
-                  if delivery_date_min_custom > delivery_date_min_global
-                    assign delivery_date_min = delivery_date_min_custom
-                  endif 
-                
-                  if check_data_max_global
-                    if settings.estimate_delivery_max contains ';'
-                      assign estimate_maxs = settings.estimate_delivery_max | split: ";"
-                      for estimate_max in estimate_maxs
-                        assign code_market_max_global = estimate_max | split: ":" | first | remove: " "
-                        assign max_global_value_market = estimate_max | split: ":" | last
-                
-                        if code_market_max_global == market
-                          assign delivery_date_max_global = max_global_value_market | plus: 0
-                        endif 
-                      endfor
-                    elsif settings.estimate_delivery_max contains ':'
-                      assign code_market_max_global = settings.estimate_delivery_max | split: ":" | first | remove: " "
-                      assign max_global_value_market = settings.estimate_delivery_max | split: ":" | last
-              
-                      if code_market_max_global == market
-                        assign delivery_date_max_global = max_global_value_market | plus: 0
-                      endif 
-                    else
-                      assign delivery_date_max_global = settings.estimate_delivery_max | plus: 0
-                    endif 
-                  endif
-                
-                  assign delivery_date_max = delivery_date_max_global
-                  if delivery_date_max_custom > delivery_date_max_global
-                    assign delivery_date_max = delivery_date_max_custom
-                  endif 
-                  
-                  assign current_minute = "now" | date: "%M"
-                  assign current_time_of_day = "now" | date: "%H" | append: current_minute | plus: 0
-                  assign cutoff_time = settings.estimate_delivery_cutoff_hour | append: settings.estimate_delivery_cutoff_minute | plus: 0
-              
-                  assign now_date = "now" | date: "%w" | plus: 0
-                  assign now_second = 'now' | date: "%s" | plus: 0
-                  capture closed_today
-                    render 'estimate-delivery-closed-today', now_date: now_date, now_second: now_second
-                  endcapture
-                  assign closed_today = closed_today | strip
-
-                  if current_time_of_day > cutoff_time or closed_today == '1'
-                    assign delivery_date_min = delivery_date_min | plus: 1
-                  endif
-                  if current_time_of_day > cutoff_time or closed_today == '1'
-                    assign delivery_date_max = delivery_date_max | plus: 1
-                  endif
-              
-                  if settings.weekend_delivery_exclusions != 'none'
-                    if delivery_date_min == delivery_date_max
-                      assign same_min_max = true
-                    endif
-                    assign number_sunday_before_min = 0
-                    assign delivery_date_max_before = delivery_date_max
-                    for i in (1..delivery_date_max)
-                      assign data_week = now_date | plus: i
-                      if data_week > 6 
-                        assign number_reduced = data_week | modulo: 7
-                        assign data_week = number_reduced
-                      endif
-                      if data_week == 6 and settings.weekend_delivery_exclusions contains 'saturday'
-                        if i <= delivery_date_min 
-                          assign delivery_date_min = delivery_date_min | plus: 1
-                        endif
-                        assign delivery_date_max = delivery_date_max | plus: 1
-                      endif
-                      if data_week == 0 and settings.weekend_delivery_exclusions contains 'sunday'
-                        assign delivery_date_max = delivery_date_max | plus: 1
-                          if i <= delivery_date_min 
-                            assign delivery_date_min = delivery_date_min | plus: 1
-                          endif
-                      endif 
-                    endfor
-                    assign delivery_date_max_after = delivery_date_max
-                    if delivery_date_max_before < delivery_date_max
-                      assign number_sunday_before_min = 0
-                      assign delivery_date_max_before_new = delivery_date_max_before | plus: 1
-                      for i in (delivery_date_max_before_new..delivery_date_max)
-                        assign data_week = now_date | plus: i
-                        if data_week > 6 
-                          assign number_reduced = data_week | modulo: 7
-                          assign data_week = number_reduced
-                        endif    
-                        if data_week == 6 and settings.weekend_delivery_exclusions contains 'saturday'
-                          if i <= delivery_date_min 
-                            assign delivery_date_min = delivery_date_min | plus: 1
-                          endif
-                          assign delivery_date_max = delivery_date_max | plus: 1
-                          if settings.weekend_delivery_exclusions contains 'sunday'
-                            if i <= delivery_date_min 
-                              assign delivery_date_min = delivery_date_min | plus: 1
-                              assign number_sunday_before_min = number_sunday_before_min | plus: 1
-                            endif
-                          endif
-                        endif
-                        if data_week == 0 and settings.weekend_delivery_exclusions contains 'sunday'
-                          assign delivery_date_max = delivery_date_max | plus: 1
-                          if number_sunday_before_min == 0
-                            if i <= delivery_date_min 
-                              assign delivery_date_min = delivery_date_min | plus: 1
-                            endif
-                          else
-                            assign number_sunday_before_min = number_sunday_before_min | minus: 1
-                          endif
-                        endif 
-                      endfor
-                    endif
-                    assign delivery_date_max_before_check = delivery_date_max
-                    if delivery_date_max_after < delivery_date_max
-                      for n in (1..100)
-                        assign number_sunday_before_min = 0
-                        assign delivery_date_max_before_new = delivery_date_max_after | plus: 1
-                        assign delivery_date_max_before_check = delivery_date_max
-                        for i in (delivery_date_max_before_new..delivery_date_max)
-                          assign data_week = now_date | plus: i
-                          if data_week > 6 
-                            assign number_reduced = data_week | modulo: 7
-                            assign data_week = number_reduced
-                          endif    
-                          if data_week == 6 and settings.weekend_delivery_exclusions contains 'saturday'
-                            if i <= delivery_date_min 
-                              assign delivery_date_min = delivery_date_min | plus: 1
-                            endif
-                            assign delivery_date_max = delivery_date_max | plus: 1
-                            if settings.weekend_delivery_exclusions contains 'sunday'
-                              if i <= delivery_date_min 
-                                assign delivery_date_min = delivery_date_min | plus: 1
-                                assign number_sunday_before_min = number_sunday_before_min | plus: 1
-                              endif
-                            endif
-                          endif
-                          if data_week == 0 and settings.weekend_delivery_exclusions contains 'sunday'
-                            assign delivery_date_max = delivery_date_max | plus: 1
-                            if number_sunday_before_min == 0
-                              if i <= delivery_date_min 
-                                assign delivery_date_min = delivery_date_min | plus: 1
-                              endif
-                            else
-                              assign number_sunday_before_min = number_sunday_before_min | minus: 1
-                            endif
-                          endif 
-                        endfor
-                        assign delivery_date_max_after = delivery_date_max
-                        if delivery_date_max_before_check >= delivery_date_max
-                          break
-                        endif
-                      endfor
-                    endif
-                    if same_min_max
-                      assign delivery_date_max = delivery_date_min 
-                    endif
-                    assign to_min_date_seconds = delivery_date_min | times: 86400
-                    assign to_max_date_seconds = delivery_date_max | times: 86400
-                  endif
-                  if settings.holidays_delivery_exclusions
-                    assign holidays_delivery_exclusions = settings.holidays_delivery_exclusions | newline_to_br | strip_newlines | split: '<br />'
-                    for holiday in holidays_delivery_exclusions
-                      assign before_holidays = delivery_date_max
-                      assign to_min_date_seconds = delivery_date_min | times: 86400
-                      assign to_max_date_seconds = delivery_date_max | times: 86400
-                      assign min_date_time = 'now' | date: "%s" | plus: to_min_date_seconds | date: "%B %d"
-                      assign max_date_time = 'now' | date: "%s" | plus: to_max_date_seconds | date: "%B %d"
-                      assign min_date_s = min_date_time | date: "%s" | plus: 0
-                      assign max_date_s = max_date_time | date: "%s" | plus: 0
-                      assign holiday_s = holiday | date: "%s" | plus: 0
-                      assign holiday_format = holiday_s | date: "%B %d"
-                      if holiday_format == min_date_time
-                        assign delivery_date_min = delivery_date_min | plus: 1
-                        assign delivery_date_max = delivery_date_max | plus: 1
-                      elsif holiday_format == max_date_time
-                        assign delivery_date_max = delivery_date_max | plus: 1
-                      elsif holiday_s > min_date_s and holiday_s < max_date_s
-                        assign delivery_date_max = delivery_date_max | plus: 1
-                      elsif holiday_s < min_date_s and holiday_s > now_second
-                        assign delivery_date_min = delivery_date_min | plus: 1
-                        assign delivery_date_max = delivery_date_max | plus: 1
-                      endif
-                        
-                      if settings.weekend_delivery_exclusions != 'none' and before_holidays < delivery_date_max
-                        assign delivery_date_min_now = now_date | plus: delivery_date_min
-                        assign delivery_date_max_now = now_date | plus: delivery_date_max   
-                        if delivery_date_min_now > 6
-                          assign delivery_date_min_now = delivery_date_min_now | modulo: 7
-                        endif
-                        if delivery_date_max_now > 6
-                          assign delivery_date_max_now = delivery_date_max_now | modulo: 7
-                        endif
-                        if delivery_date_min_now == 6 and settings.weekend_delivery_exclusions contains 'saturday'
-                          assign delivery_date_min = delivery_date_min | plus: 1
-                          if settings.weekend_delivery_exclusions contains 'sunday'
-                            assign delivery_date_min = delivery_date_min | plus: 1
-                          endif
-                        endif
-                        if delivery_date_min_now == 0 and settings.weekend_delivery_exclusions contains 'sunday'
-                         assign delivery_date_min = delivery_date_min | plus: 1
-                        endif 
-                        if delivery_date_max_now == 6 and settings.weekend_delivery_exclusions contains 'saturday'
-                         assign delivery_date_max = delivery_date_max | plus: 1
-                         if settings.weekend_delivery_exclusions contains 'sunday'
-                           assign delivery_date_max = delivery_date_max | plus: 1
-                         endif
-                        endif
-                        if delivery_date_max_now == 0 and settings.weekend_delivery_exclusions contains 'sunday'
-                         assign delivery_date_max = delivery_date_max | plus: 1
-                        endif
-                      endif
-                    endfor
-                    assign to_min_date_seconds = delivery_date_min | times: 86400
-                    assign to_max_date_seconds = delivery_date_max | times: 86400 
-                  endif
-              
-                  assign min_date_month = 'now' | date: "%s" | plus: to_min_date_seconds | date: "%B"
-                  assign min_date_day = 'now' | date: "%s" | plus: to_min_date_seconds | date: "%d"
-                  assign min_date_string = 'date_time.month.' | append: min_date_month | t | append: ' ' | append: min_date_day
-                  assign min_date_month_format =  'date_time.month.' | append: min_date_month | t
-                  assign min_date_string = min_date_month_format | append: ' ' | append: min_date_day
-                  if settings.date_format_estimate_cart == 'dd-mm' or settings.date_format_estimate_cart == 'dd-mm-dot'
-                    assign day_suffix = ''
-                    if settings.date_format_estimate_cart == 'dd-mm-dot'
-                      assign day_suffix = '.'
-                    endif
-                    assign min_date_string = min_date_day | append: day_suffix | append: ' ' | append: min_date_month_format
-                  endif
-                  assign max_date_month = 'now' | date: "%s" | plus: to_max_date_seconds | date: "%B"
-                  assign max_date_day = 'now' | date: "%s" | plus: to_max_date_seconds | date: "%d"
-              
-                  assign max_date_month_format =  'date_time.month.' | append: max_date_month | t
-              
-                  assign max_date_string = max_date_month_format | append: ' ' | append: max_date_day
-                  if settings.date_format_estimate_cart == 'dd-mm' or settings.date_format_estimate_cart == 'dd-mm-dot'
-                    assign day_suffix = ''
-                    if settings.date_format_estimate_cart == 'dd-mm-dot'
-                      assign day_suffix = '.'
-                    endif
-                    assign max_date_string = max_date_day | append: day_suffix | append: ' ' | append: max_date_month_format
-                  endif
-                  
-                  if delivery_date_min == 0
-                    assign min_date_string = ''
-                  endif
-                  if delivery_date_max == 0
-                    assign max_date_string = ''
-                  endif
-              
-                  assign message_update = message | replace: 'earliest_delivery_date', min_date_string | replace: 'latest_delivery_date', max_date_string | replace: 'delivery_tooltip', '' | replace: 'Delivery_tooltip', '' | strip_html
-                -%}
-                {% comment %}theme-check-enable TranslationKeyExists{% endcomment %}
-              {% endif %}
               <form action="{{ routes.cart_url }}" id="CartDrawer-Form" class="grow flex flex-wrap" method="post">
                 <div id="CartDrawer-CartItems" class="flex grow flex-col">
                   <div class="grow">
@@ -737,20 +328,9 @@
                         </tr>
                       </thead>
                       <tbody role="rowgroup" class="w-full grid grid-cols-1 gap-y-4 lg:gap-y-6">
-                        {% liquid 
-                          assign parent_key_list = ''
-                          for item in cart.items
-                            if item.parent_relationship.parent != blank
-                              assign parent_key_list = parent_key_list | append: item.parent_relationship.parent.key | append: ','
-                            endif
-                          endfor
-                        %}
                         {%- for item in cart.items -%}
                           {%- assign item_index = item.index | plus: 1 -%}
-                          {% if item.parent_relationship.parent != blank %}
-                            {% continue %}
-                          {% endif %}
-                          {% if settings.show_in_cart_items == 'show_item' %}
+                          {% if settings.show_in_cart_items %}
                             {% comment %}theme-check-disable TranslationKeyExists{% endcomment %}
                             {% liquid 
                               assign is_edt_disabled = false
@@ -762,7 +342,6 @@
                                                          
                               if item.product.gift_card? != true and item.requires_shipping != false
                                 assign message = settings.message_estimate_cart
-                                assign market = localization.country.iso_code
                                 assign delivery_date_min = 0
                                 assign delivery_date_max = 0
                                 assign data_min = settings.estimate_delivery_min
@@ -772,26 +351,7 @@
                                   assign data_min = item.product.metafields.custom.delivery_date_min
                                 endif
                               
-                                if data_min contains ';'
-                                  assign estimate_mins = data_min | split: ";"
-                                  for estimate_min in estimate_mins
-                                    assign code_market_min = estimate_min | split: ":" | first | remove: " "
-                                    assign min_value_market = estimate_min | split: ":" | last
-                              
-                                    if code_market_min == market
-                                      assign delivery_date_min = min_value_market | plus: 0
-                                    endif 
-                                  endfor
-                                elsif data_min contains ':'
-                                  assign code_market_min = data_min | split: ":" | first | remove: " "
-                                  assign min_value_market = data_min | split: ":" | last
-                            
-                                  if code_market_min == market
-                                    assign delivery_date_min = min_value_market | plus: 0
-                                  endif 
-                                else
-                                  assign delivery_date_min = data_min | plus: 0
-                                endif
+                                assign delivery_date_min = data_min | plus: 0
                             
                                 assign data_max = settings.estimate_delivery_max
                                 if item.variant.metafields.custom.delivery_date_max != blank
@@ -800,26 +360,7 @@
                                   assign data_max = item.product.metafields.custom.delivery_date_max
                                 endif 
 
-                                if data_max contains ';'
-                                  assign estimate_maxs = data_max | split: ";"
-                                  for estimate_max in estimate_maxs
-                                    assign code_market_max = estimate_max | split: ":" | first | remove: " "
-                                    assign max_value_market = estimate_max | split: ":" | last
-                              
-                                    if code_market_max == market
-                                      assign delivery_date_max = max_value_market | plus: 0
-                                    endif 
-                                  endfor
-                                elsif data_max contains ':'
-                                  assign code_market_max = data_max | split: ":" | first | remove: " "
-                                  assign max_value_market = data_max | split: ":" | last
-                            
-                                  if code_market_max == market
-                                    assign delivery_date_max = max_value_market | plus: 0
-                                  endif 
-                                else
-                                  assign delivery_date_max = data_max | plus: 0
-                                endif
+                                assign delivery_date_max = data_max | plus: 0
                               
                                 assign variant_mtf_msg = item.variant.metafields.custom.delivery_date_message | metafield_text | strip
                                 if variant_mtf_msg != ''
@@ -837,7 +378,8 @@
                           
                               assign current_minute = "now" | date: "%M"
                               assign current_time_of_day = "now" | date: "%H" | append: current_minute | plus: 0
-                              assign cutoff_time = settings.estimate_delivery_cutoff_hour | append: settings.estimate_delivery_cutoff_minute | plus: 0
+                              assign cutoff_minute = settings.estimate_delivery_cutoff_minute | prepend: '0' | slice: -2, 2
+                              assign cutoff_time = settings.estimate_delivery_cutoff_hour | append: cutoff_minute | plus: 0
                                
                               assign now_date = "now" | date: "%w" | plus: 0
                               assign now_second = 'now' | date: "%s" | plus: 0
@@ -1049,7 +591,7 @@
                                 assign max_date_string = ''
                               endif
 
-                              assign message_update = message | replace: 'earliest_delivery_date', min_date_string | replace: 'latest_delivery_date', max_date_string | replace: 'delivery_tooltip', '' | replace: 'Delivery_tooltip', '' | strip_html
+                              assign message_update = message | replace: 'earliest_delivery_date', min_date_string | replace: 'latest_delivery_date', max_date_string | strip_html
 
                               for property in item.properties 
                                 if property.first == name_edt 
@@ -1085,46 +627,17 @@
                           <tr x-data="{show: true}" class="flex flex-col-reverse relative pt-3 pb-3 lg:pt-4 lg:pb-4 cart-item" role="row" 
                             {%- if is_update_date -%}
                               {% if item.product.selected_or_first_available_variant.id != settings.product_shipping_insurance.selected_or_first_available_variant.id or settings.enable_shipping_insurance == false %}
-                                {% if item.product.selected_or_first_available_variant.id != settings.gift_wrapping_product.selected_or_first_available_variant.id %}
-                                  x-init="updateEstimateShipping($el, `{{ item_index }}`, `{{ item.quantity }}`, `{{ item.key }}`, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, 'hours', 'minutes', '{{ settings.cutoff_calculation_type }}', 'Days', 'Day', 'hour', 'min', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ request.locale.iso_code }}', `{{ shipping_insurance.key }}`, {{ cart.items.size }});"
-                                  x-data-update-estimate-key="{{ name_edt }}"
-                                  x-data-update-estimate-property="{{ message_update }}"
-                                  x-data-properties='{{ properties | escape }}'
-                                {% endif %}
+                                x-init="updateEstimateShipping($el, `{{ item_index }}`, `{{ item.quantity }}`, `{{ item.key }}`, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, 'hours', 'minutes', '{{ settings.cutoff_calculation_type }}', 'Days', 'Day', 'hour', 'minute', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ request.locale.iso_code }}', `{{ shipping_insurance.key }}`, {{ cart.items.size }});"
+                                x-data-update-estimate-key="{{ name_edt }}"
+                                x-data-update-estimate-property="{{ message_update }}"
+                                x-data-properties='{{ properties | escape }}'
                               {% endif %}
                             {%- endif -%}
                           >
-                            {% if parent_key_list contains item.key or item.item_components != blank %}
-                              {% assign child_count = 0 %}
-                              <td x-collapse x-show="show" class="flex duration-300 flex-col relative children-container">
-                                {% if parent_key_list contains item.key %}
-                                  {%- for child_item in cart.items -%}
-                                    {% if child_item.parent_relationship.parent != blank and child_item.parent_relationship.parent.key == item.key %}
-                                      {% assign child_count = child_count | plus: 1 %}
-                                      {% render 'drawer-child-item', 
-                                        item: child_item, 
-                                        ratio: ratio,
-                                        is_component: false 
-                                      %}
-                                    {% endif %}
-                                  {%- endfor -%}
-                                {% endif %}
-                                {% if item.item_components != blank %}
-                                  {% for component in item.item_components %}
-                                    {% assign child_count = child_count | plus: 1 %}
-                                    {% render 'drawer-child-item', 
-                                      item: component, 
-                                      ratio: ratio,
-                                      is_component: true 
-                                    %}
-                                  {% endfor %}
-                                {% endif %}
-                              </td>
-                            {% endif %}
-                            <td class="flex relative duration-300{% if parent_key_list contains item.key or item.item_components != blank %} parent-item{% endif %}"{% if parent_key_list contains item.key or item.item_components != blank %} :class="!show && 'hide-before'"{% endif %}>
+                            <td class="flex relative duration-300">
                               <div class="w-14{% if settings.cart_item_image_size == 'medium' %} lg:w-16{% else %} lg:w-24{% endif %} relative" role="cell" headers="CartDrawer-ColumnProductImage">
                                 <a href="{{ item.url }}" class="block disable-effect w-full">
-                                  <div class="relative w-full overflow-hidden float-left before:h-0 before:block{% unless settings.product_image_ratio == "natural" %} before:pb-[{{ ratio | times: 100.0 }}%]{% endunless %}{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}" {% if settings.product_image_ratio == "natural" and item.image %} style="padding-bottom: {{ 1 | divided_by: item.image.aspect_ratio | times: 100 }}%;"{% endif %}>
+                                  <div class="relative w-full overflow-hidden float-left aspect-(--cpd-image-ratio){% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}">
                                     {%- if item.image -%}
                                       {% # theme-check-disable ImgLazyLoading %}
                                       <img
@@ -1137,7 +650,7 @@
                                       >
                                       {% # theme-check-enable ImgLazyLoading %}
                                     {%- else -%}
-                                      <div class="bg-[#c9c9c9]{% unless settings.product_image_ratio == "natural" %} absolute{% endunless %} top-0 left-0 w-full h-full">{%- render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}</div>
+                                      <div class="bg-[#c9c9c9] w-full h-full">{%- render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}</div>
                                     {%- endif -%}
                                   </div>
                                 </a>
@@ -1150,17 +663,14 @@
                                     </p>
                                   {%- endif -%}
                                   <div>
-                                    <a href="{{ item.url }}" class="x-heading x-card-title text-[rgba(var(--colors-heading))] mr-0 duration-200 transition disable-effect hover-text-link p-break-words">
+                                    <a href="{{ item.url }}" class="x-heading x-card-title text-(--color-heading) mr-0 duration-200 transition disable-effect hover-text-link p-break-words">
                                       {{ item.product.title | escape }}
                                     </a>
                                   </div> 
-                                  {%- if settings.disclosures_show_in_cart_drawer -%}
-                                    {%- render 'cart-item-disclosures', item: item -%}
-                                  {%- endif -%}
                                   <div class="price mt-2 mb-2 block lg:hidden">
                                     {%- assign item_original_price = item.variant.compare_at_price | default: item.original_price -%}
                                     {%- if item_original_price > item.final_price -%}
-                                      <span class="selection:bg-text-[rgb(var(--colors-price-sale),0.2)] price-sale mr-1">
+                                      <span class=" price-sale mr-1">
                                         {% if settings.currency_code_enable %}
                                           {{ item.final_price | money_with_currency }}
                                         {% else %}
@@ -1302,28 +812,9 @@
                                           </div> 
                                         </div>
                                       {% endif %}
-                                      {% if parent_key_list contains item.key or item.item_components != blank %}
-                                        <div role="button" tabindex="0" :aria-expanded="show" class="w-fit text-normal pt-1.5 pb-1.5 mt-1 flex gap-1 justify-center items-center cursor-pointer" @click="show = !show" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
-                                          <span x-show="!show">
-                                            {%- if child_count > 1 -%}
-                                              Show {{ child_count }} items
-                                            {%- else -%}
-                                              Show {{ child_count }} item
-                                            {%- endif -%}
-                                          </span>
-                                          <span x-show="show">
-                                            {%- if child_count > 1 -%}
-                                              Hide {{ child_count }} items
-                                            {%- else -%}
-                                              Hide {{ child_count }} item
-                                            {%- endif -%}
-                                          </span>
-                                          <span class="block w-2.5 h-2.5 duration-300" :class="show ? 'rotate-180' : 'rotate-0'">{% render 'icon-alls', icon: 'icon-caret' %}</span>
-                                        </div>
-                                      {% endif %}
                                     </dl> 
                                   {%- endif -%}
-                                  <div id="LineItemError-{{ item.key }}" class="hidden bg-[rgba(var(--color-error),0.2)] cart-item__error mt-2 pt-3 pb-3 pl-3.5 pr-3.5 mb-3{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}" role="alert">
+                                  <div id="LineItemError-{{ item.key }}" class="hidden bg-[color-mix(in_srgb, var(--color-error)_20%, transparent)] cart-item__error mt-2 pt-3 pb-3 pl-3.5 pr-3.5 mb-3{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}" role="alert">
                                     <p class="flex relative w-full">
                                       <span class="absolute left-0 top-1/2 -translate-y-1/2 w-3">{% render 'icon-alls', icon: 'icon-error' %}</span>
                                       <span class="cart-item__error-text text-small pl-5 p-break-words"></span>
@@ -1347,7 +838,7 @@
                                   <div class="price hidden lg:flex lg:flex-col mb-2 items-end">
                                     {%- assign item_original_price = item.variant.compare_at_price | default: item.original_price -%}
                                     {%- if item_original_price > item.final_price -%}
-                                      <span class="selection:bg-text-[rgb(var(--colors-price-sale),0.2)] price-sale">
+                                      <span class=" price-sale">
                                         {% if settings.currency_code_enable %}
                                           {{ item.final_price | money_with_currency }}
                                         {% else %}
@@ -1380,7 +871,7 @@
                                   {%- if item.line_level_discount_allocations.size > 0 -%}
                                     <ul class="w-full md:w-fit discounts flex{% if item.line_level_discount_allocations.size > 1 %} flex-col items-end gap-1{% endif %} justify-end md:mt-2 md:mb-2" role="list">
                                       {%- for discount in item.line_level_discount_allocations -%}
-                                        <li class="inline-flex max-w-full items-center {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %} relative x-discount bg-[rgba(var(--colors-text),0.1)] pr-2 pl-2 pb-1 pt-1">
+                                        <li class="inline-flex max-w-full items-center {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %} relative x-discount bg-[color-mix(in_srgb, var(--color-text)_10%, transparent)] pr-2 pl-2 pb-1 pt-1">
                                           <div class="w-fit mr-1">
                                             <span class="w-3 h-3 block">
                                               {%- render 'icon-alls', icon: 'icon-discount' -%}
@@ -1399,14 +890,11 @@
                       </tbody>
                     </table>
                   </div> 
-                  {%- if has_cart_disclosures -%}
-                    {%- render 'cart-disclosures-popup' -%}
-                  {%- endif -%}
                   <p id="CartDrawer-LineItemStatus" class="hidden" aria-hidden="true" role="status">{{ 'accessibility.loading' | t }}</p>
                 </div>
                 <div id="CartDrawer-CartErrors" role="alert"></div>
               </form>
-            </div> {% endcomment %}
+            </div>
             <div class="footer-cart-drawer-mobile">
               {% comment %} Cart upsell {% endcomment %}
               {% if settings.enable_upsell_minicart %}
@@ -1505,7 +993,7 @@
                             {
                               "event": "ready",
                               "callback": () => {
-                                document.dispatchEvent(new CustomEvent("eurus:{{ section.id }}:splide-ready"));
+                                document.dispatchEvent(new CustomEvent("{{ section.id }}:splide-ready"));
                               }
                             }
                           ]
@@ -1523,7 +1011,7 @@
                               aria-label="{{ 'accessibility.previous_slide' | t }}"
                             >
                               <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
-                              {% render 'icon-alls', icon: 'chevron-left' %}
+                              {% render 'icon-alls', icon: 'chevron-right' %}
                             </button>
                             <button 
                               class="splide__arrow splide__arrow--next button-arrow disable-effect-hover disabled:cursor-not-allowed disabled:opacity-30 rounded-full w-6 h-6 pt-1.5 pb-1.5 pr-1.5 pl-1.5"
@@ -1591,12 +1079,6 @@
                             {% for recommendation in recommendations.products %}
                               {% liquid
                                 assign hide_product = false
-                                if settings.gift_wrapping_product != blank and settings.hide_gift_wrapping and settings.gift_wrapping_product.id == recommendation.id
-                                  assign hide_product = true
-                                endif
-                                if settings.engraving_product != blank and settings.engraving_product.id == recommendation.id
-                                  assign hide_product = true
-                                endif
                                 if settings.product_shipping_insurance != blank and settings.product_shipping_insurance.id == recommendation.id
                                   assign hide_product = true
                                 endif
@@ -1652,40 +1134,6 @@
                 </div>
               {% endif  %}
               <div class="overflow-y-auto hide-scrollbar">
-                {% comment %} Cart custom field {% endcomment %}
-                {%- if settings.show_cart_custom_field and settings.cart_custom_field_label != blank -%}
-                  {%- capture cart_fields_data -%}
-                    {
-                      "custom_field_label": "{{ settings.cart_custom_field_label | escape }}",
-                      "custom_field_required": {{ settings.cart_custom_field_required | default: false }},
-                      "custom_field_pattern": "{{ settings.cart_custom_field_pattern | escape }}"
-                    }
-                  {%- endcapture %}
-                  <div
-                    id="cart-fields"
-                    x-intersect="loadData"
-                    x-cart-fields-data='{{ cart_fields_data | escape }}'
-                    {% if settings.cart_upsell_position == 'aside' %}:class="show && 'lg:w-[calc((100%/12)*7)]'"{% endif %}
-                  >
-                    <button
-                      class="flex items-center relative justify-between border-none lg:border-solid border-t w-full pt-3 pb-3 pr-5 pl-5 lg:pr-9 lg:pl-9 cursor-pointer"
-                      @click.prevent="$store.xCartHelper.openField = ($store.xCartHelper.openField == 'custom_field') ? false : 'custom_field'; localStorage.getItem('cart_custom_field') ? (document.getElementById('x-cart-custom-field').value = localStorage.getItem('cart_custom_field')): (document.getElementById('x-cart-custom-field').value = '')"
-                    >
-                      <div class="summary__title text-left">{{ settings.cart_custom_field_label }}{% if settings.cart_custom_field_required %}<span class="pl-1" aria-hidden="true">*</span>{% endif %}</div>
-                      <div class="flex gap-1 items-center">
-                        {% if settings.cart_custom_field_required %}
-                          <p x-cloak x-show="customFieldError" class="text-[rgba(var(--color-error))]">Not filled {{ settings.cart_custom_field_label }}</p>
-                        {% endif %}
-                        <span
-                          class="w-3 h-3 block duration-500"
-                          :class="$store.xCartHelper.openField == 'custom_field' ? 'rotate-180' : '-rotate-90'"
-                        >
-                          {% render 'icon-alls', icon: 'icon-caret' %}
-                        </span>                      
-                      </div>
-                    </button>                   
-                  </div>
-                {%- endif -%}
                 {% comment %} Cart delivery date{% endcomment %}
                 {%- if settings.cart_enable_delivery_date_picker -%}
                   {% liquid
@@ -1707,18 +1155,18 @@
                         id="checkbox_shipping_insurance" 
                         type="checkbox"
                         {%- if shipping_insurance %} 
-                          checked x-on:change="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, false, true); localStorage.setItem('insuranceRemoved', 'true'); document.cookie = `eurus_insurance=; path=/`;"
+                          checked x-on:change="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, false, true); localStorage.setItem('insuranceRemoved', 'true'); document.cookie = `xtheme_insurance=; path=/`;"
                         {%- else %} 
-                          x-on:change="addShippingInsurance('{{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}'); localStorage.removeItem('insuranceRemoved'); document.cookie = `eurus_insurance={{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}; path=/`;"
+                          x-on:change="addShippingInsurance('{{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}'); localStorage.removeItem('insuranceRemoved'); document.cookie = `xtheme_insurance={{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}; path=/`;"
                         {%- endif -%}
                         {% if remove_shipping_insurance %}
-                          x-init="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}); document.cookie = `eurus_insurance=; path=/`;"
+                          x-init="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}); document.cookie = `xtheme_insurance=; path=/`;"
                         {% endif %}
                         {%- if settings.shipping_insurance_added_by_default and shipping_insurance == false %} 
                           x-init="if (!localStorage.getItem('insuranceRemoved')) { addShippingInsurance('{{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}'); }"
                         {% endif -%}
                       >
-                      <label x-cloak x-show="!$store.xPopupInsurance.loading" class="cursor-pointer {% if settings.edges_type == 'rounded_corners' %}rounded{% endif %} inline-block w-5 h-5 shrink-0 border border-solid bg-[rgba(var(--colors-background))] border-[rgb(var(--colors-line-and-border))] relative after:hidden after:absolute after:w-3 after:h-1.5 after:top-[40%] after:left-1/2 after:border-l-2 after:border-b-2 after:border-[rgba(var(--colors-button-text))] after:border-solid after:-rotate-45 after:-translate-x-1/2 after:-translate-y-1/2" for="checkbox_shipping_insurance"></label>
+                      <label x-cloak x-show="!$store.xPopupInsurance.loading" class="cursor-pointer {% if settings.edges_type == 'rounded_corners' %}rounded{% endif %} inline-block w-5 h-5 shrink-0 border border-solid bg-(--color-background) border-(--color-border) relative after:hidden after:absolute after:w-3 after:h-1.5 after:top-[40%] after:left-1/2 after:border-l-2 after:border-b-2 after:border-(--color-primary-button-text) after:border-solid after:-rotate-45 after:-translate-x-1/2 after:-translate-y-1/2" for="checkbox_shipping_insurance"></label>
                       <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 shrink-0" x-show="$store.xPopupInsurance.loading" x-cloak>
                         {% render 'icon-alls', icon: 'icon-loading' %}
                       </div>
@@ -1741,15 +1189,15 @@
                 {% endif %}
                 {%- if settings.cart_enable_terms_and_conditions -%}
                   <div x-data="xCartTerm" class="relative clear-both w-full border-solid border-t pt-3 pb-3 pr-5 pl-5 lg:pr-9 lg:pl-9" {% if settings.cart_upsell_position == 'aside' %}:class="show && 'lg:w-[calc((100%/12)*7)]'"{% endif %}>
-                    <div class="flex items-center eurus">
+                    <div class="flex items-center x-theme">
                       {% style %}
                         #x-cart-agree:checked:after {
-                          border-color: rgba(var(--colors-button-text))
+                          border-color: var(--color-primary-button-text);
                         }
                       {% endstyle %}
                       <input
                         id="x-cart-agree" 
-                        class="checkbox-checked w-5 h-5 cursor-pointer border checked:border-[rgba(var(--colors-button))] checked:bg-[rgba(var(--colors-button))] relative mr-2 {% if settings.edges_type == 'rounded_corners' %}rounded{% else %}rounded-none{% endif %}" 
+                        class="checkbox-checked w-5 h-5 cursor-pointer border checked:border-(--color-primary-button) checked:bg-(--color-primary-button) relative mr-2 {% if settings.edges_type == 'rounded_corners' %}rounded{% else %}rounded-none{% endif %}" 
                         type="checkbox"
                         x-model="checked"
                       />
@@ -1761,14 +1209,14 @@
                         {% endif %}
                       </label>
                     </div>
-                    <p class="clear-both text-[rgba(var(--color-error))] text-normal" x-show="!checked" x-cloak>Please agree to terms and conditions.</p>
+                    <p class="clear-both text-(--color-error) text-normal" x-show="!checked" x-cloak>Please agree to terms and conditions.</p>
                   </div>
                   <script src="{{ 'cart-term.js' | asset_url }}" defer></script>
                 {%- else -%}
                   <input id="x-cart-agree" aria-label="{{ 'accessibility.cart_agree' | t }}" class="hidden" type="checkbox" checked="checked" />
                 {%- endif -%}
                 
-                {%- if settings.enable_save_share_cart or settings.show_cart_note or settings.enable_estimate_shipping or settings.enable_featured_discount -%}
+                {%- if settings.enable_save_share_cart or settings.show_cart_note or settings.enable_featured_discount -%}
                   <div {% if settings.cart_upsell_position == 'aside' %}:class="show && 'lg:w-[calc((100%/12)*7)]'"{% endif %}>
                     {% style %}
                       .x-cart-interact-group .x-cart-interact-item {
@@ -1781,7 +1229,7 @@
                     <div class="x-cart-interact-group border-solid border-t flex md:flex-wrap justify-between">
                       {% comment %} share cart {% endcomment %}
                       {% if settings.enable_save_share_cart %}
-                        <button @click="$store.xCartShare.openShareCart = true;" class="x-cart-interact-item pl-2 pr-2 flex items-center gap-2 pt-3 border-solid pb-3 cursor-pointer w-1/4 justify-center flex-1" x-intersect.once.margin.200px="$store.xCartShare.generateUrl()">
+                        <button @click="$store.xCartShare.openShareCart = true;" class="x-cart-interact-item pl-2 pr-2 flex items-center gap-2 pt-3 border-solid! pb-3 cursor-pointer w-1/4 justify-center flex-1" x-intersect.once.margin.200px="$store.xCartShare.generateUrl()">
                           <span class="w-4 h-4 hidden md:block">
                             {%- render 'icon-alls', icon: 'icon-share' -%}
                           </span>
@@ -1792,8 +1240,8 @@
                       {%- if settings.show_cart_note -%}
                         <button
                           x-data="{ cart_note_data: '{{ cart.note }}'}"
-                          x-intersect.once="document.addEventListener('eurus:cart-drawer:order-note:update', (event) => {cart_note_data = event.detail.message; document.getElementById('x-cart-note').value = cart_note_data} )"
-                          class="x-cart-interact-item pl-2 pr-2 flex items-center gap-2 pt-3 pb-3 cursor-pointer border-solid justify-center w-1/4 flex-1{% unless settings.enable_estimate_shipping %} text-right{% endunless %} md:text-left"
+                          x-intersect.once="document.addEventListener('cart-drawer:order-note:update', (event) => {cart_note_data = event.detail.message; document.getElementById('x-cart-note').value = cart_note_data} )"
+                          class="x-cart-interact-item pl-2 pr-2 flex items-center gap-2 pt-3 pb-3 cursor-pointer border-solid! justify-center w-1/4 flex-1 text-right md:text-left"
                           @click.prevent="$store.xCartHelper.openField = ($store.xCartHelper.openField == 'note') ? false : 'note'; cart_note_data ? (document.getElementById('x-cart-note').value = cart_note_data) : (document.getElementById('x-cart-note').value = '')">
                           <span class="w-4 h-4 hidden md:block">
                             {%- render 'icon-alls', icon: 'icon-note' -%}
@@ -1801,19 +1249,10 @@
                           <div class="summary__title text-center">Order note</div>
                         </button>
                       {%- endif -%}
-                      {% comment %} estimate shipping {% endcomment %}
-                      {% if settings.enable_estimate_shipping %}
-                        <button @click="$store.xPopupShipping.open = true; localStorage.getItem('cart_shipping_zip') ? (document.getElementById('cart-shipping-zip').value = localStorage.getItem('cart_shipping_zip')) : (document.getElementById('cart-shipping-zip').value = '')" class="x-cart-interact-item pl-2 pr-2 flex items-center gap-2 pt-3 pb-3 cursor-pointer border-solid justify-center w-1/4 flex-1{% if settings.show_cart_note and settings.enable_save_share_cart == false %} justify-end{% endif %}{% unless settings.show_cart_note %} md:text-left{% endunless %}">
-                          <span class="w-4 h-4 hidden md:block">
-                            {%- render 'icon-alls', icon: 'icon-24h' -%}
-                          </span>
-                          <p>Shipping</p>
-                        </button>
-                      {% endif %}
                       {% comment %} Discount code {% endcomment %}
                       {%- if settings.enable_featured_discount -%}
                         <button
-                          class="x-cart-interact-item pl-2 pr-2 border-solid pt-3 pb-3 flex items-center gap-2 cursor-pointer justify-center w-1/4 flex-1"
+                          class="x-cart-interact-item pl-2 pr-2 border-solid! pt-3 pb-3 flex items-center gap-2 cursor-pointer justify-center w-1/4 flex-1"
                           @click.prevent="$store.xCartHelper.openField = ($store.xCartHelper.openField == 'discount_field') ? false : 'discount_field'"
                           x-data="xCouponCode([{% for code in free_shipping_codes %}'{{ code }}'{% unless forloop.last %},{% endunless %}{% endfor %}])"
                         >
@@ -1836,12 +1275,7 @@
                   <div class="flex justify-between items-end p2" role="status">
                     <p class="h6">Total</p>
                     <div role="button" tabindex="0" :aria-expanded="show_saving_amounts" class="flex gap-3 cursor-pointer" @click="show_saving_amounts = !show_saving_amounts" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
-                      <p class="h6 ml-8" id="total-price">{{ cart.total_price | money_with_currency }}</p>
-                      {% if settings.auto_calculate_shipping and settings.enable_estimate_shipping %}
-                        <span class="w-3 inline-block duration-500" :class="show_saving_amounts ? 'rotate-180' : ''">
-                          {% render 'icon-alls', icon: 'icon-caret' %}
-                        </span> 
-                      {% endif %}                 
+                      <p class="h6 ml-8" id="total-price">{{ cart.total_price | money_with_currency }}</p>               
                     </div>                   
                   </div> 
                   {%- if settings.cart_enable_savings_amount -%}
@@ -1860,29 +1294,23 @@
                       assign total_discount_num = total_original_price | minus: cart.total_price
                     %}
                     {% if total_discount_num > 0 %}
-                      <div class="flex justify-between items-end pt-3{% if settings.enable_estimate_shipping and settings.auto_calculate_shipping %} pr-6{% endif %}" role="status">
+                      <div class="flex justify-between items-end pt-3" role="status">
                         <p>You've saved {{total_discount}}!</p>
                         <s class="ml-8" id="total-price">{{ total_original_price | money_with_currency }}</s>
                       </div>   
                     {% endif %}
                   {%- endif -%}
-                  {% if settings.enable_estimate_shipping and settings.auto_calculate_shipping %}
-                    <div x-show="show_saving_amounts" x-collapse>
-                      {% render 'auto-caculate-shipping', mini_cart: true %}
-                    </div>
-                  {% else %}
-                    <p class="mt-3 xl:mt-3 mb-3 xl:mb-4 block text-normal">
-                      {%- if cart.taxes_included and shop.shipping_policy.body != blank -%}
-                        Tax included. <a target='_blank' href='{{ shop.shipping_policy.url }}' class='relative effect-inline'>Shipping</a> calculated at checkout.
-                      {%- elsif cart.taxes_included -%}
-                        Tax included and shipping calculated at checkout
-                      {%- elsif shop.shipping_policy.body != blank -%}
-                        Taxes and <a target='_blank' href='{{ link }}' class='relative effect-inline'>shipping</a> calculated at checkout
-                      {%- else -%}
-                        Taxes and shipping calculated at checkout
-                      {%- endif -%}
-                    </p>
-                  {% endif %}
+                  <p class="mt-3 xl:mt-3 mb-3 xl:mb-4 block text-normal">
+                    {%- if cart.taxes_included and shop.shipping_policy.body != blank -%}
+                      Tax included. <a target='_blank' href='{{ shop.shipping_policy.url }}' class='relative effect-inline'>Shipping</a> calculated at checkout.
+                    {%- elsif cart.taxes_included -%}
+                      Tax included and shipping calculated at checkout
+                    {%- elsif shop.shipping_policy.body != blank -%}
+                      Taxes and <a target='_blank' href='{{ link }}' class='relative effect-inline'>shipping</a> calculated at checkout
+                    {%- else -%}
+                      Taxes and shipping calculated at checkout
+                    {%- endif -%}
+                  </p>
                 </div>               
               </div>
               <div class="flex flex-col lg:gap-1 text-center mt-3 pr-5 pl-5 lg:pr-9 lg:pl-9" {% if settings.cart_upsell_position == 'aside' %}:class="show && ' lg:w-[calc((100%/12)*7)] ' || 'w-full'"{% endif %} {{ block.shopify_attributes }}>
@@ -1907,7 +1335,6 @@
                     </span>
                   </button>
                 </div>
-                {% render 'quote-request-cart-button', button_id: 'OpenQuoteRequestCartDrawer', class: 'mt-2.5', on_click: 'if ($store.xMiniCart) { $store.xMiniCart.open = false }' %}
                 {%- if settings.show_cart_payment_methods -%}
                   {% if settings.custom_payment != blank or shop.enabled_payment_types.size > 0 %}
                     <div class="flex flex-col pt-3 px-4 gap-3 md:gap-2.5">
@@ -1951,7 +1378,7 @@
         </div>
       </div>
 
-      {% comment %} Cart note {% endcomment %}
+      {% comment %} Cart note
       {%- if settings.show_cart_note -%}
         <div 
           x-data="{ cart_note: '{{ cart.note }}' }"
@@ -2088,7 +1515,7 @@
                   assign total_discount = total_discount | plus: allocation.amount
                 endfor
               -%}
-              <div x-show="{%- if applied_codes_count > 0 -%}true{% else %}false{% endif %} || document.cookie.match(/(?:^|;\s*)eurus_freeshipping_code=([^;]*)/)?.[1]?.trim() !== ''" class="mt-5 relative" role="status" x-data="{ open: false }">
+              <div x-show="{%- if applied_codes_count > 0 -%}true{% else %}false{% endif %} || document.cookie.match(/(?:^|;\s*)freeshipping_code=([^;]*)/)?.[1]?.trim() !== ''" class="mt-5 relative" role="status" x-data="{ open: false }">
                 <div role="button" tabindex="0" :aria-expanded="open" class="flex justify-between items-end cursor-pointer relative font-medium" @click="open = !open" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
                   <p>
                     {%- if applied_codes_count > 1 -%}
@@ -2395,7 +1822,7 @@
             </div>
           </div>
         </div>
-      {% endif %}
+      {% endif %} {% endcomment %}
     </div>
   </div>
 </div>

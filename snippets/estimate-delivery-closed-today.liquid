@@ -1,0 +1,21 @@
+{%- liquid
+  assign closed_today = 0
+  if settings.cutoff_calculation_type == 'working'
+    if now_date == 6 and settings.weekend_delivery_exclusions contains 'saturday'
+      assign closed_today = 1
+    elsif now_date == 0 and settings.weekend_delivery_exclusions contains 'sunday'
+      assign closed_today = 1
+    elsif settings.holidays_delivery_exclusions != blank
+      assign today_label = now_second | date: '%B %d'
+      assign holidays = settings.holidays_delivery_exclusions | newline_to_br | strip_newlines | split: '<br />'
+      for holiday in holidays
+        assign holiday_label = holiday | date: '%s' | date: '%B %d'
+        if holiday_label == today_label
+          assign closed_today = 1
+          break
+        endif
+      endfor
+    endif
+  endif
+  echo closed_today
+-%}

@@ -289,6 +289,9 @@ p {
   font-weight: var(--font-body-weight);
   font-size: var(--font-size-product-price);
 }
+.price-sale {
+  color: var(--color-sale-price);
+}
 .x-card-vendor {
   font-size:var(--font-size-product-vendor);
   font-family:var(--font-body-family);
@@ -611,6 +614,22 @@ a.effect-inline{
   transform: scale(var(--zoom, 1));
   transform-origin: var(--x) var(--y);
   opacity: 0;
+}
+.checkbox-checked:checked:after {
+  content: '';
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  height: 40%;
+  width: 60%;
+  --tw-translate-x: -50%;
+  --tw-translate-y: -50%;
+  --tw-rotate: -45deg;
+  transform: translate(-50%, -50%) rotate(-45deg);
+  border-left-width: 2px;
+  border-bottom-width: 2px;
+  border-style: solid;
+  border-color: var(--color-background);
 }
 .input-radio:checked + .color-watches.active-swatch .option-value-tooltip {
   opacity: 1;

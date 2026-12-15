@@ -70,7 +70,7 @@
   assign swatch_backgrounds = swatch_backgrounds | split: '||'
 -%}
 <div
-  class="select relative outline-none eurus"
+  class="select relative outline-none x-theme"
   x-data="xVariantColorDropdown('{{ select_id }}')"
   @keydown.escape="close()"
   @scroll.window="close(false)"
