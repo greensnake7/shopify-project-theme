@@ -1878,7 +1878,7 @@
         "type": "textarea",
         "id": "order_amount_freeshipping",
         "label": "Order amount for free shipping",
-        "placeholder": "100",
+        "placeholder": "Enter the minimum value required to qualify for the offer",
         "visible_if": "{{ settings.enable_free_shipping }}"
       },
       {
@@ -1892,7 +1892,7 @@
         "type": "textarea",
         "id": "order_amount_freegift",
         "label": "Order amount for other offer",
-        "placeholder": "100",
+        "placeholder": "Enter the minimum value required to qualify for the offer",
         "visible_if": "{{ settings.enable_free_shipping }}"
       },
       {
@@ -1957,6 +1957,69 @@
         "label": "Maximum day(s) of delivery",
         "default": "5",
         "info": "The maximum number of days needed to ship all orders from the time the order is placed. To customize for each product, create a metafield with the key 'custom.delivery_date_max' and type 'Text'."
+      },
+      {
+        "type": "select",
+        "id": "weekend_delivery_exclusions",
+        "options": [
+          {
+            "value": "none",
+            "label": "None"
+          },
+          {
+            "value": "saturday",
+            "label": "Saturday"
+          },
+          {
+            "value": "sunday",
+            "label": "Sunday"
+          },
+          {
+            "value": "saturday_sunday",
+            "label": "Two weekend days"
+          }
+        ],
+        "default": "none",
+        "label": "Weekend delivery exclusions"
+      },
+      {
+        "type": "textarea",
+        "id": "holidays_delivery_exclusions",
+        "label": "Holidays delivery exclusions",
+        "info": "Enter excluded dates in the format 'Month Day', one per line.",
+        "placeholder": "October 20 \nNovember 21 \nJanuary 1 \nMarch 8"
+      },
+      {
+        "type": "paragraph",
+        "content": "Configure holidays as follows for accurate results:"
+      },
+      {
+        "type": "paragraph",
+        "content": "1. Enter holidays in chronological order."
+      },
+      {
+        "type": "paragraph",
+        "content": "2. Exclude holidays that fall on a weekend (already covered by the Weekend delivery exclusions)."
+      },
+      {
+        "type": "select",
+        "id": "date_format_estimate_cart",
+        "options": [
+          {
+            "value": "dd-mm",
+            "label": "dd-mmm"
+          },
+          {
+            "value": "dd-mm-dot",
+            "label": "dd. mmm"
+          },
+          {
+            "value": "mm-dd",
+            "label": "mmm-dd"
+          }
+        ],
+        "default": "mm-dd",
+        "label": "Date format"
       },
       {
         "type": "header",
@@ -2063,7 +2126,7 @@
             "label": "11 PM"
           }
         ],
-        "default": "12",
+        "default": "17",
         "label": "Hour"
       },
       {
@@ -2090,74 +2153,6 @@
           }
         ],
         "default": "everyday"
-      },
-      {
-        "type": "select",
-        "id": "weekend_delivery_exclusions",
-        "options": [
-          {
-            "value": "none",
-            "label": "None"
-          },
-          {
-            "value": "saturday",
-            "label": "Saturday"
-          },
-          {
-            "value": "sunday",
-            "label": "Sunday"
-          },
-          {
-            "value": "saturday_sunday",
-            "label": "Two weekend days"
-          }
-        ],
-        "default": "none",
-        "label": "Weekend delivery exclusions",
-        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
-      },
-      {
-        "type": "textarea",
-        "id": "holidays_delivery_exclusions",
-        "label": "Holidays delivery exclusions",
-        "info": "Enter excluded dates in the format 'Month Day', one per line.",
-        "placeholder": "October 20 \nNovember 21 \nJanuary 1 \nMarch 8",
-        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
-      },
-      {
-        "type": "paragraph",
-        "content": "Configure holidays as follows for accurate results:",
-        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
-      },
-      {
-        "type": "paragraph",
-        "content": "1. Enter holidays in chronological order.",
-        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
-      },
-      {
-        "type": "paragraph",
-        "content": "2. Exclude holidays that fall on a weekend (already covered by the Weekend delivery exclusions).",
-        "visible_if": "{{ settings.cutoff_calculation_type == 'working' }}"
-      },
-      {
-        "type": "select",
-        "id": "date_format_estimate_cart",
-        "options": [
-          {
-            "value": "dd-mm",
-            "label": "dd-mmm"
-          },
-          {
-            "value": "dd-mm-dot",
-            "label": "dd. mmm"
-          },
-          {
-            "value": "mm-dd",
-            "label": "mmm-dd"
-          }
-        ],
-        "default": "mm-dd",
-        "label": "Date format"
       }
     ]
   },

@@ -101,9 +101,9 @@
                   </div>
                   {% if amount_to_freegift > 0 %}
                     {% assign amount_to_freegift_money = amount_to_freegift | times: 100 | money %}
-                    <span>Add {{ amount_to_freegift_money }} more to get {{ settings.other_offer_name }}</span>
+                    <span>Add {{ amount_to_freegift_money }} more to get {{ settings.other_offer }}</span>
                   {% else %}
-                    <span>Congratulations! You are eligible for {{ settings.other_offer_name }}</span>
+                    <span>Congratulations! You are eligible for {{ settings.other_offer }}</span>
                   {% endif %}
                 </div>
               {% endif %}
@@ -113,7 +113,7 @@
               {% if amount_to_freeshipping <= 0 and amount_to_freegift <= 0 and settings.order_amount_freeshipping != blank and settings.order_amount_freegift != blank and freeshipping_threshold and freegift_threshold %}
                 <div class="flex items-center gap-2">
                   <div class="w-5 h-5 shrink-0">{% render 'icon-alls', icon: 'icon-gift' %}</div>
-                  <span>Congratulations! You are eligible for free shipping and {{ settings.other_offer_name }}!</span>
+                  <span>Congratulations! You are eligible for free shipping and {{ settings.other_offer }}!</span>
                 </div>
               {% else %}
                 {% if amount_to_freeshipping <= 0 and settings.order_amount_freeshipping != blank and freeshipping_threshold %}
@@ -131,7 +131,7 @@
                         {{ settings.custom_icon_other_offer }}
                       {% endif %}
                     </div>
-                    <span>Congratulations! You are eligible for {{ settings.other_offer_name }}</span>
+                    <span>Congratulations! You are eligible for {{ settings.other_offer }}</span>
                   </div>
                 {% endif %}
               {% endif %}

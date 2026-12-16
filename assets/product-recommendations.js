@@ -84,11 +84,7 @@ if (!window.XTheme.loadedScript.has('product-recommendations.js')) {
             }
             const progressBar = splideEl.querySelector('.splide-progress-bar');
             if (progressBar) {
-              if (document.body.classList.contains('rtl')) {
-                progressBar.style.marginRight = '0';
-              } else {
-                progressBar.style.marginLeft = '0';
-              }
+              progressBar.style.marginLeft = '0';
             }
           }, 200);
         },

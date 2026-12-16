@@ -52,23 +52,8 @@
           if settings.edges_type == 'rounded_corners'
             assign rounded_corner_image = true
           endif 
-
-          if settings.lang_direction contains request.locale.iso_code
-            assign is_rtl = true
-          else
-            assign is_rtl = false
-          endif
-
           assign loading = 'eager'
-
           assign info_product_alignment = settings.info_alignment_card_product
-          if is_rtl
-            if info_product_alignment == 'left'
-              assign info_product_alignment = 'right'
-            elsif info_product_alignment == 'right'
-              assign info_product_alignment = 'left'
-            endif
-          endif
         %}
         <div class="hidden product-card-cbl-clone" id="card-product-clone-{{ section.id }}">
           <script type="application/json" data-id="{{ product.id }}">
@@ -85,7 +70,6 @@
             show_highlighted_features: block.settings.show_highlighted_features,
             animation_loading: true,
             is_cbl: true,
-            is_rtl: is_rtl,
             info_product_alignment: info_product_alignment,
             loading: loading,
             rounded_corner_image: rounded_corner_image
@@ -347,6 +331,112 @@
     }
   ],
   "blocks": [
+    {
+      "type": "price",
+      "name": "Price",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "adapt_custom_price_format",
+          "label": "Use custom price format in theme settings",
+          "default": false
+        },
+        {
+          "type": "checkbox",
+          "id": "show_tax_and_shipping",
+          "label": "Show tax status and shipping policy",
+          "default": false
+        },
+        {
+          "type": "range",
+          "id": "text_size_price",
+          "min": 50,
+          "max": 200,
+          "step": 10,
+          "unit": "%",
+          "label": "Price size",
+          "default": 100,
+        }
+      ]
+    },
+    {
+      "type": "description",
+      "name": "Description",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_in_tab",
+          "label": "Show in tab",
+          "default": false
+        },
+        {
+          "type": "checkbox",
+          "id": "open_by_default",
+          "default": false,
+          "label": "Open this tab by default",
+          "visible_if": "{{ block.settings.show_in_tab }}"
+        },
+        {
+          "type": "html",
+          "id": "custom_icon",
+          "label": "Custom icon (SVG code)",
+          "visible_if": "{{ block.settings.show_in_tab }}"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "default": "Description",
+          "label": "Heading",
+          "visible_if": "{{ block.settings.show_in_tab }}"
+        },
+        {
+          "type": "checkbox",
+          "id": "make_content_center",
+          "default": false,
+          "label": "Make description center"
+        },
+        {
+          "type": "select",
+          "id": "number_of_lines_shown",
+          "label": "Default content height",
+          "default": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": "Show full content"
+            },
+            {
+              "value": "small",
+              "label": "Small"
+            },
+            {
+              "value": "medium",
+              "label": "Medium"
+            },
+            {
+              "value": "large",
+              "label": "Large"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "read_more_label",
+          "default": "Read more",
+          "label": "\"Read more\" label",
+          "visible_if": "{{ block.settings.number_of_lines_shown != 'none' }}"
+        },
+        {
+          "type": "text",
+          "id": "see_less_label",
+          "default": "See less",
+          "label": "\"See less\" label",
+          "visible_if": "{{ block.settings.number_of_lines_shown != 'none' }}"
+        }
+      ]
+    },
     {
       "type": "estimate_delivery",
       "name": "Estimated delivery time",

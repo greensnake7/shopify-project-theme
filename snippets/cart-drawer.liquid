@@ -2,11 +2,7 @@
   assign name_edt = 'Note'
 
   if settings.cart_type == 'drawer'
-    if settings.lang_direction contains request.locale.iso_code
-      assign anima_init = " md:translate-y-0 md:-translate-x-1/3"
-    else 
-      assign anima_init = " md:translate-y-0 md:translate-x-1/3"
-    endif
+    assign anima_init = " md:translate-y-0 md:translate-x-1/3"
     assign anima_end = " md:translate-x-0"
   else
     assign anima_init = " md:-translate-y-1/4"
@@ -80,52 +76,6 @@
     assign has_cart_fields = true
   endif
 -%}
-  {% style %}
-    .children-container .child-item:not(:last-child)::before {
-      content: var(--tw-content);
-      position: absolute;
-      top: 0;
-      left: 7px;
-      border-left-width: 1px;
-      height: 100%;
-    }
-    .parent-item::before {
-      content: var(--tw-content);
-      position: absolute;
-      top: 4px;
-      left: 8px;
-      border-left-width: 1px;
-      height: calc(100% + 1px);
-      transform-origin: 0 100%;
-      transition: transform .3s;
-      transform: scaleY(1);
-    }
-    .parent-item.hide-before::before {
-      transform: scaleY(0);
-    }
-    .children-container .child-item-image::before {
-      content: var(--tw-content);
-      position: absolute;
-      top: -12px;
-      border-bottom-width: 1px;
-      left: -21px;
-      border-left-width: 1px;
-      border-bottom-left-radius: 10px;
-      height: calc(50% + 12px);
-      width: 28px;
-    }
-    @media (min-width: 1024px) {
-      .children-container .child-item-image::before {
-        {% if settings.cart_item_image_size == 'medium' %}
-          width: 32px;
-          left: -25px;
-        {% else %}
-          width: 48px;
-          left: -41px;
-        {% endif %}
-      }
-    }
-  {% endstyle %}
 <div
   id="CartDrawer"
   class="{{ settings.cart_type }} text-(--color-text) pointer-events-auto"
@@ -175,9 +125,9 @@
       </div>
       <div class="x-cart-heading pl-4 md:pl-9 pr-2 pt-1 pb-1 md:pt-2 md:pb-2 flex justify-between items-center">
         <div class="relative flex gap-5 items-center z-0">
-          <p class="h3">Your cart</p>
+          <p class="h4 font-bold pl-4">YOUR CART</p>
           {%- if cart.item_count > 0 -%}
-            <div class="x-cart-item-count pr-2 pl-2 pt-0.5 pb-0.5 bg-(--color-primary-button) text-(--color-primary-button-text) w-fit h-fit rounded-full">
+            <div class="x-cart-item-count pr-2 pl-2 pt-0.5 pb-0.5 bg-(--color-success) text-(--color-background) font-bold w-fit h-fit rounded-full">
               {%- if cart.item_count < 100 -%}
                 {{ cart.item_count }}
               {% else %}
@@ -264,7 +214,7 @@
                 class="px-4 lg:pl-9 py-2.5 bg-(--color-background-secondary) border-b"
                 :class="{ 'pointer-events-none' : loading {% if settings.cart_upsell_position == 'aside' %}, 'lg:w-7/12 lg:pr-9' : show, 'w-full': window.xViewport.innerWidth < 1024, 'lg:w-[calc((100%/12)*7)]': window.xViewport.innerWidth >= 1024 && show{% endif %} }"
                 x-data='xCartCountdownTimer({{ settings.countdown_timer_message | escape | json }}, {{ settings.countdown_minute_number }})'
-                x-init="initCountdown('Minutes')"
+                x-init="initCountdown('minutes')"
               >
                 <div class="ltr countdown-message text-left text-(--color-text)">
                   <span x-html="formattedMessage"></span>
@@ -1024,7 +974,7 @@
                         </div>
                       {% endif %}
                       <div class="splide__track">
-                        <div id="cart-upsell-drawer" class="{% if settings.cart_upsell_position == 'aside' %}lg:grid lg:overflow-x-hidden lg:pb-2{% else %}lg:flex lg:flex-row splide__list lg:overflow-x-visible lg:pb-6{% endif %} w-full visible flex flex-row gap-x-2 lg:gap-x-0 overflow-x-auto scrollbar-body scrollbar-horizontal scrollbar-visible lg:gap-5">
+                        <div id="cart-upsell-drawer" class="{% if settings.cart_upsell_position == 'aside' %}lg:grid lg:overflow-x-hidden lg:pb-2{% else %}lg:flex lg:flex-row splide__list lg:overflow-x-visible lg:pb-6{% endif %} w-full visible flex flex-row gap-x-2 lg:gap-x-0 overflow-x-auto scrollbar-body scrollbar-horizontal scrollbar-visible hide-scrollbar lg:gap-5">
                           {%- liquid 
                             assign product_count = 0
                             assign product_ids = cart.items | map: 'product_id' | uniq | join: ', ' | append: ","
@@ -1070,8 +1020,8 @@
                         </div>
                       </div>
                       {%- liquid
-                          assign cart_item_list = cart.items | map: 'product_id' | join: ', ' 
-                          assign products_from_app_can_show = max_items | minus: product_count
+                        assign cart_item_list = cart.items | map: 'product_id' | join: ', ' 
+                        assign products_from_app_can_show = max_items | minus: product_count
                       -%}
                       {% if product_count < max_items %}
                         <div x-init="show = true;" x-intersect.once.margin.200px="$store.xProductRecommendations.loadUpsell($el, '{{ routes.product_recommendations_url }}?section_id={{ section.id }}', [{{ cart_item_list }}], {{ max_items | plus: cart.items.size }}, {{ products_from_app_can_show }}, '{{ section.id }}')" class="product-recommendations">
@@ -1227,7 +1177,7 @@
                       }
                     {% endstyle %}
                     <div class="x-cart-interact-group border-solid border-t flex md:flex-wrap justify-between">
-                      {% comment %} share cart {% endcomment %}
+                      {% comment %} Share cart {% endcomment %}
                       {% if settings.enable_save_share_cart %}
                         <button @click="$store.xCartShare.openShareCart = true;" class="x-cart-interact-item pl-2 pr-2 flex items-center gap-2 pt-3 border-solid! pb-3 cursor-pointer w-1/4 justify-center flex-1" x-intersect.once.margin.200px="$store.xCartShare.generateUrl()">
                           <span class="w-4 h-4 hidden md:block">
@@ -1378,13 +1328,13 @@
         </div>
       </div>
 
-      {% comment %} Cart note
+      {% comment %} Cart note {% endcomment %}
       {%- if settings.show_cart_note -%}
         <div 
           x-data="{ cart_note: '{{ cart.note }}' }"
         >
-          <div x-show="$store.xCartHelper.openField == 'note'" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-black bg-opacity-20"></div>
-          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-[rgba(var(--colors-background),1)]{% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
+          <div x-show="$store.xCartHelper.openField == 'note'" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-[#c9c9c9]/30"></div>
+          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
             :class="show && '{% if settings.cart_upsell_position == 'aside' %}lg:w-[56.15%]{% else %}lg:w-full{% endif %}'" 
             x-show="$store.xCartHelper.openField == 'note'" x-cloak
             @click.away="$store.xCartHelper.openField = false"
@@ -1394,7 +1344,7 @@
             x-transition:leave="transition-all ease-in-out duration-300"
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
-              <p class="p2 h6">Order note</p>
+              <p class="h5">Order note</p>
               <span
                 role="button"
                 tabindex="0"
@@ -1416,7 +1366,7 @@
               x-model="cart_note"
               rows="4" 
               cols="50" 
-              class="w-full px-4 pt-4 pb-4 border border-solid bg-[rgba(var(--background-color),1)] focus-within:outline-none placeholder:text-current placeholder:opacity-60{% if settings.edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
+              class="w-full px-4 pt-4 pb-4 border border-solid bg-(--color-background) focus-within:outline-none placeholder:text-current placeholder:opacity-60{% if settings.edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
               placeholder="Order special instructions"
             >{{- cart.note -}}</textarea>
             <div class="flex mt-5">
@@ -1433,11 +1383,12 @@
           </div>
         </div>
       {%- endif -%}
+
       {% comment %} Discount code {% endcomment %}
       {%- if settings.enable_featured_discount -%}
         <div x-data="xCouponCode([{% for code in free_shipping_codes %}'{{ code }}'{% unless forloop.last %},{% endunless %}{% endfor %}])">
-          <div x-show="$store.xCartHelper.openField == 'discount_field'" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-black bg-opacity-20"></div>
-          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-[rgba(var(--colors-background),1)]{% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
+          <div x-show="$store.xCartHelper.openField == 'discount_field'" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-[#c9c9c9]/30"></div>
+          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
             :class="show && '{% if settings.cart_upsell_position == 'aside' %}lg:w-[56.15%]{% else %}lg:w-full{% endif %}'" 
             x-data ="{ discount_field: '' }"
             x-show="$store.xCartHelper.openField == 'discount_field'" x-cloak
@@ -1449,7 +1400,7 @@
             x-transition:leave-end="transform translate-y-full"
           >
             <div class="w-full flex items-center justify-between mb-5">
-              <p class="p2 h6">Discount</p>
+              <p class="h5">Discount</p>
               <span
                 role="button"
                 tabindex="0"
@@ -1463,12 +1414,12 @@
               </span>
             </div>
             <div
-              class="bg-[rgba(var(--background-color),1)] w-full z-20 pr-px pl-px"
+              class="bg-(--color-background) w-full z-20 pr-px pl-px"
               x-show="$store.xCartHelper.openField == 'discount_field'"
               @keydown.escape.stop="$store.xCartHelper.openField = false"
             >
               <div 
-                :class="($store.xCouponCodeDetail.discountFaild || $store.xCouponCodeDetail.freeShippingApplied) && 'border-[rgba(var(--color-error))]'"
+                :class="($store.xCouponCodeDetail.discountFaild || $store.xCouponCodeDetail.freeShippingApplied) && 'border-(--color-error)'"
                 class="flex pt-1 pb-1 pl-1 pr-1 border border-solid rounded-(--border-radius)">
                 <div class="grow">
                   <label class="hidden" for="x-cart-discount-field">Discount Code</label>
@@ -1483,7 +1434,7 @@
                   />
                 </div>
                 <button id="CartDrawer-apply-discount" @click="applyDiscountToCart()"
-                  :class="discount_field == '' && 'opacity-70 hover:cursor-not-allowed'"
+                  :class="discount_field == '' && 'hover:cursor-not-allowed'"
                   class="button button-solid p-break-words border inline-block empty:hidden px-4 lg:pl-6 lg:pr-6 pt-2 pb-2 cursor-pointer pointer-events-auto"
                 >
                   <span :class="{ 'lg:block opacity-0 is-focus-button' : loading }">
@@ -1497,10 +1448,10 @@
                   </div>
                 </button>
               </div>
-              <p x-show="$store.xCouponCodeDetail.discountFaild" x-cloak class="text-[rgba(var(--color-error))] mt-2">Discount invalid. Please make sure the discount details are correct.</p>
-              <p x-show="$store.xCouponCodeDetail.freeShippingApplied" x-cloak class="text-[rgba(var(--color-error))] mt-2">Free shipping code should be applied later on Checkout page.</p>
-              <p x-show="$store.xCouponCodeDetail.discountApplied" x-cloak class="text-[rgba(var(--color-success))] mt-2">Discount code is already applied.</p>
-              <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-[rgba(var(--color-success))] mt-2">Discount code is already applied.</p>
+              <p x-show="$store.xCouponCodeDetail.discountFaild" x-cloak class="text-(--color-error) mt-2">Discount invalid. Please make sure the discount details are correct.</p>
+              <p x-show="$store.xCouponCodeDetail.freeShippingApplied" x-cloak class="text-(--color-error) mt-2">Free shipping code should be applied later on Checkout page.</p>
+              <p x-show="$store.xCouponCodeDetail.discountApplied" x-cloak class="text-(--color-success) mt-2">Discount code is already applied.</p>
+              <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-(--color-success) mt-2">Discount code is already applied.</p>
             </div>
             {%- liquid
               assign applied_codes_count = total_discount_code_num | plus: cart.cart_level_discount_applications.size
@@ -1519,9 +1470,9 @@
                 <div role="button" tabindex="0" :aria-expanded="open" class="flex justify-between items-end cursor-pointer relative font-medium" @click="open = !open" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
                   <p>
                     {%- if applied_codes_count > 1 -%}
-                      {{ codes_count }} codes applied
+                      {{ applied_codes_count }} codes applied
                     {% else %}
-                      {{ codes_count }} code applied
+                      {{ applied_codes_count }} code applied
                     {%- endif -%}
                   </p>
                   <p id="total-price">- {{ total_discount | money_with_currency }}</p>
@@ -1530,13 +1481,13 @@
                 <p class="mt-3 opacity-70">Order discounts</p>
                 <ul class="mt-2 x-list-discounts flex flex-col gap-2" role="list" >
                   {%- for discount in cart.cart_level_discount_applications -%}
-                    <li class="x-discount bg-[rgba(var(--colors-line-and-border),0.4)] {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %}">
+                    <li class="x-discount bg-[color-mix(in_srgb, var(--color-border)_40%, transparent)] {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %}">
                       <div class="flex flex-row gap-3 items-center">
                         <p class="flex relative justify-between items-center pl-4 w-full shrink min-w-0 gap-3">
                           <span class="flex gap-1 shrink min-w-0"><span class="block discount-title max-w-full whitespace-nowrap overflow-hidden text-ellipsis">{{ discount.title }}</span><span class="block min-w-fit">{% if discount.value_type == 'percentage' %}(-{{ discount.value | floor }}%){% endif %}</span></span>
                           <span class="block min-w-fit">- {{ discount.total_allocated_amount | money_with_currency }}</span>
                         </p>
-                        <button id="CartDrawer-remove-discount-{{ forloop.index }}" class="{% unless discount.type == "discount_code" %}invisible{% endunless %} pt-3 pb-3 pr-3 pl-3 text-[rgba(var(--colors-text))]" @click="$store.xCouponCodeDetail.removeDiscountCode($el, true)" :disabled="$store.xCouponCodeDetail.loading">
+                        <button id="CartDrawer-remove-discount-{{ forloop.index }}" class="{% unless discount.type == "discount_code" %}invisible{% endunless %} pt-3 pb-3 pr-3 pl-3 text-(--color-text)" @click="$store.xCouponCodeDetail.removeDiscountCode($el, true)" :disabled="$store.xCouponCodeDetail.loading">
                           <div x-cloak x-show="!$store.xCouponCodeDetail.loading" class="w-[12.5px] h-[14.5px]">{% render 'icon-alls', icon: 'icon-trash-can' %}</div>
                           <div x-cloak class="w-2.5 h-2.5" x-show="$store.xCouponCodeDetail.loading">{% render 'icon-alls', icon: 'icon-loading' %}</div>
                         </button>
@@ -1559,13 +1510,13 @@
                         endif
                       endfor
                     -%}
-                    <li class="x-discount bg-[rgba(var(--colors-line-and-border),0.4)] {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %}">
+                    <li class="x-discount bg-[color-mix(in_srgb, var(--color-border)_40%, transparent)] {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %}">
                       <div class="flex flex-row gap-3 items-center">
                         <p class="flex relative justify-between items-center pl-4 w-full shrink min-w-0 gap-3">
                           <span class="flex gap-1 shrink min-w-0"><span class="block discount-title max-w-full whitespace-nowrap overflow-hidden text-ellipsis">{{ line_discount_title }}</span></span>
                           <span class="block min-w-fit">- {{ line_discount_amount | money_with_currency }}</span>
                         </p>
-                        <button id="CartDrawer-remove-line-discount-{{ line_discount_type }}-{{ forloop.index }}" class="{% unless line_discount_type == "discount_code" %}invisible{% endunless %} pt-3 pb-3 pr-3 pl-3 text-[rgba(var(--colors-text))]" @click="$store.xCouponCodeDetail.removeDiscountCode($el, true)" :disabled="$store.xCouponCodeDetail.loading">
+                        <button id="CartDrawer-remove-line-discount-{{ line_discount_type }}-{{ forloop.index }}" class="{% unless line_discount_type == "discount_code" %}invisible{% endunless %} pt-3 pb-3 pr-3 pl-3 text-(--color-text)" @click="$store.xCouponCodeDetail.removeDiscountCode($el, true)" :disabled="$store.xCouponCodeDetail.loading">
                           <div x-cloak x-show="!$store.xCouponCodeDetail.loading" class="w-[12.5px] h-[14.5px]">{% render 'icon-alls', icon: 'icon-trash-can' %}</div>
                           <div x-cloak class="w-2.5 h-2.5" x-show="$store.xCouponCodeDetail.loading">{% render 'icon-alls', icon: 'icon-loading' %}</div>
                         </button>
@@ -1584,7 +1535,6 @@
               countdown = setInterval(() => {
                 timer--;
                 $el.querySelector('.button-text.text-timer').innerText = `Undo (${timer})`;
-
                 if (timer === 0) {
                   $store.xCouponCodeDetail.removedDiscountCode = '';
                   timer = 5;
@@ -1593,7 +1543,7 @@
               }, 1000);
             " 
           >
-            <div class="text-[rgba(var(--background-color))] bg-[rgba(var(--colors-heading))] w-full pt-1 pb-1 pl-3 pr-2 flex justify-between gap-3 rounded-(--border-radius) z-50">
+            <div class="text-(--color-background) bg-(--color-heading) w-full pt-1 pb-1 pl-3 pr-2 flex justify-between gap-3 rounded-(--border-radius) z-50">
               <div class="grow self-center text-removed-discount text-normal">
                 Discount code has been removed.
               </div>
@@ -1607,7 +1557,7 @@
                 >
                   <span :class="{ 'lg:block opacity-0 is-focus-button invisible' : loading }">
                     <span class="flex items-center justify-center">
-                      <span class="button-text text-[rgba(var(--background-color))] underline text-timer"></span>
+                      <span class="button-text text-(--color-background) underline text-timer"></span>
                     </span>
                   </span>
                 </button>
@@ -1622,29 +1572,11 @@
           </div>
         </div>
       {%- endif -%}
-      {% comment %} estimate shipping {% endcomment %}
-      {% if settings.enable_estimate_shipping %}
-        <div class="estimate-shipping-popup">
-          <div x-show="$store.xPopupShipping.open" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-black bg-opacity-20"></div>
-          <div class="scrollbar-body scrollbar-visible overflow-y-auto max-h-full absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-[rgba(var(--colors-background),1)]{% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
-            :class="show && '{% if settings.cart_upsell_position == 'aside' %}lg:w-[56.15%]{% else %}lg:w-full{% endif %}'"
-            x-show="$store.xPopupShipping.open" x-cloak
-            @click.away="$store.xPopupShipping.open = false"
-            x-transition:enter="transition-all ease-in-out duration-500"
-            x-transition:enter-start="transform translate-y-full"
-            x-transition:enter-end="transform translate-y-0"
-            x-transition:leave="transition-all ease-in-out duration-500"
-            x-transition:leave-end="transform translate-y-full">
-            
-            {% render 'estimate-shipping-rate', mini_cart: true, popup: true %}
-          </div>
-        </div>
-      {% endif %}
-      {% comment %} product insurance {% endcomment %}
+      {% comment %} Product insurance {% endcomment %}
       {%- if settings.enable_shipping_insurance -%}
         <div class="x-product-insurance-popup">
-          <div x-show="$store.xPopupInsurance.open" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-black bg-opacity-20"></div>
-          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-[rgba(var(--colors-background),1)]{% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
+          <div x-show="$store.xPopupInsurance.open" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-[#c9c9c9]/30"></div>
+          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
             :class="show && '{% if settings.cart_upsell_position == 'aside' %}lg:w-[56.15%]{% else %}lg:w-full{% endif %}'" 
             x-show="$store.xPopupInsurance.open" 
             x-cloak
@@ -1656,7 +1588,7 @@
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
               {% if settings.title_shipping_insurance != blank %}
-                <p class="p2 h6 pr-9 md:pr-7 p-break-words">{{ settings.title_shipping_insurance }}</p>
+                <p class="h5 pr-9 md:pr-7 p-break-words">{{ settings.title_shipping_insurance }}</p>
               {% endif %}
               <span
                 role="button"
@@ -1675,16 +1607,7 @@
                 {% if settings.custom_image_shipping_insurance or settings.product_shipping_insurance.featured_media %}
                   <div class="w-20 h-20 rounded shrink-0 overflow-hidden x-product-insurance-popup-image">               
                     {% # theme-check-disable ImgLazyLoading %}
-                    {% if settings.custom_image_shipping_insurance != blank %}
-                      <img
-                        src="{{ settings.custom_image_shipping_insurance | image_url: width: 100 }}"
-                        alt="{{ settings.custom_image_shipping_insurance.alt | split: "#" | first | escape }}"
-                        width="{{ settings.custom_image_shipping_insurance.width }}"
-                        {% if settings.enable_lazy_loading_image %}loading="lazy"{% else %}loading="eager"{% endif %}
-                        height="{{ settings.custom_image_shipping_insurance.height }}"
-                        class="aspect-square w-full object-cover"
-                      >
-                    {% elsif settings.product_shipping_insurance.featured_media != blank %}
+                    {% if settings.product_shipping_insurance.featured_media != blank %}
                       <img
                         src="{{ settings.product_shipping_insurance.featured_media | image_url: width: 100 }}"
                         alt="{{ settings.product_shipping_insurance.featured_media.alt | split: "#" | first | escape }}"
@@ -1712,8 +1635,8 @@
       {% comment %} Cart delivery date{% endcomment %}
       {%- if settings.cart_enable_delivery_date_picker -%}
         <div>
-          <div x-show="$store.xCartHelper.openField == 'delivery_date_field' || $store.xCartHelper.openDeliveryDateField == true" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-black bg-opacity-20"></div>
-          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-[rgba(var(--colors-background),1)]{% if settings.edges_type == 'rounded_corners' %} rounded-t-[10px] md:rounded-[10px]{% endif %}" 
+          <div x-show="$store.xCartHelper.openField == 'delivery_date_field' || $store.xCartHelper.openDeliveryDateField == true" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-[#c9c9c9]/30"></div>
+          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-t-[10px] md:rounded-[10px]{% endif %}" 
             :class="show && '{% if settings.cart_upsell_position == 'aside' %}lg:w-[56.15%]{% else %}lg:w-full{% endif %}'" 
             x-show="$store.xCartHelper.openField == 'delivery_date_field' || $store.xCartHelper.openDeliveryDateField == true" x-cloak
             @click.away="$store.xCartHelper.openField = false; $store.xCartHelper.openDeliveryDateField = false"
@@ -1723,7 +1646,7 @@
             x-transition:leave="transition-all ease-in-out duration-300"
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
-              <label class="p2 h6" for="x-cart-delivery_date_field">Delivery date{% if settings.delivery_date_required %}<span class="pl-1 text-[#A90000]" aria-hidden="true">*</span>{% endif %}</label>
+              <label class="h5" for="x-cart-delivery_date_field">Delivery date{% if settings.delivery_date_required %}<span class="pl-1 text-[#A90000]" aria-hidden="true">*</span>{% endif %}</label>
               <span
                 role="button"
                 tabindex="0"
@@ -1735,10 +1658,10 @@
               >
                 {% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}
               </span>
-            </div>           
+            </div>
             {% render 'cart-delivery-date-picker', items: cart.items, is_cart_drawer: true, is_date_picker: true %}
             {% if settings.delivery_date_required %}
-              <p x-cloak x-show="deliveryDateFieldError" class="text-[rgba(var(--color-error))] mt-2">Enter Delivery date</p>
+              <p x-cloak x-show="deliveryDateFieldError" class="text-(--color-error) mt-2">Enter Delivery date</p>
             {% endif %}
             <div class="flex mt-5">
               <button
@@ -1757,8 +1680,8 @@
       {% comment %} Share cart{% endcomment %}
       {% if settings.enable_save_share_cart %}
         <div class="x-share-cart-popup">
-          <div x-show="$store.xCartShare.openShareCart" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-black bg-opacity-20"></div>
-          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-[rgba(var(--colors-background),1)]{% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
+          <div x-show="$store.xCartShare.openShareCart" x-cloak class="absolute z-20 top-0 left-0 w-full h-full bg-[#c9c9c9]/30"></div>
+          <div class="absolute bottom-0 left-0 w-full z-20 pt-5 pr-5 pl-5 lg:pl-7 lg:pr-7 pb-7 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-t-2xl{% endif %}" 
             :class="show && '{% if settings.cart_upsell_position == 'aside' %}lg:w-[56.15%]{% else %}lg:w-full{% endif %}'" 
             x-show="$store.xCartShare.openShareCart" 
             x-cloak
@@ -1769,7 +1692,7 @@
             x-transition:leave="transition-all ease-in-out duration-300"
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
-              <p class="p2 h6">Share cart</p>
+              <p class="h5">Share cart</p>
               <span
                 role="button"
                 tabindex="0"
@@ -1822,7 +1745,7 @@
             </div>
           </div>
         </div>
-      {% endif %} {% endcomment %}
+      {% endif %}
     </div>
   </div>
 </div>

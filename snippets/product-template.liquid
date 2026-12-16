@@ -513,25 +513,15 @@
                       {% render 'review-product', product: product, show_content_center: show_content_center, is_product_page: true, is_rating_shorten: true %}
                     {% endif %}
                   </div> {% endcomment %}
-                {% comment %} {%- when 'price' -%}
-                  {%- liquid
-                    assign compare_at_class = ''
-                    unless settings.legacy_text_sizes
-                      case block.settings.text_style_price
-                        when 'subheading'
-                          assign price_custom = settings.subheading_custom_sizes
-                        when 'p3', 'p2', 'p1', 'caption'
-                          assign price_custom = settings.body_custom_sizes
-                        else
-                          assign price_custom = settings.heading_custom_sizes
-                      endcase
-                      if price_custom
-                        assign compare_at_class = 'text-[80%]'
-                      endif
-                    endunless
-                  -%}
+                {%- when 'price' -%}
                   <div class="x-block-price mb-4 md:mb-6 w-full pricearea{% if show_content_center %} text-center{% endif %}" {{ block.shopify_attributes }}>
-                    <div id="price-{{ section.id }}" class="fs-{{ block.settings.text_style_price }} font-(--font-body-weight) flex flex-wrap items-center {% if show_content_center %} justify-center{% endif %} gap-x-4 gap-y-2" role="status">
+                    {% style %}
+                      #price-{{ section.id }} {
+                        --font-size-product-price: calc(var(--font-size-p3) * {{ block.settings.text_size_price }} / 100);
+                        --font-size-product-price-compare:  calc(var(--font-size-product-price) * 0.8);
+                      }
+                    {% endstyle %}
+                    <div id="price-{{ section.id }}" class="p3 font-(--font-body-weight) flex flex-wrap items-center {% if show_content_center %} justify-center{% endif %} gap-x-4 gap-y-2" role="status">
                       {% if product and product.selected_or_first_available_variant %}
                         {%- render 'price',
                           product: product,
@@ -539,8 +529,7 @@
                           container: 'main-product-price',
                           show_price_range: block.settings.adapt_custom_price_format,
                           quick_view: quick_view,
-                          selling_plan: true,
-                          compare_at_class: compare_at_class
+                          selling_plan: true
                         -%}
                       {% endif %}
                       <div class="x-badges-container p1 z-10 x-badges-product-detail empty:h-0 empty:min-h-0 empty:mb-0 items-center flex flex-wrap {% if show_content_center %} justify-center{% endif %} gap-1"></div>
@@ -549,37 +538,35 @@
                       {%- if cart.taxes_included or shop.shipping_policy.body != blank -%}
                         <div class="flex flex-wrap mt-3{% if show_content_center %} justify-center{% endif %}">
                           {%- if cart.taxes_included -%}
-                            <span class="mr-1">{{ 'products.product.include_taxes' | t }}</span>
+                            <span class="mr-1">Tax included.</span>
                           {%- else -%}
-                            <span class="mr-1">{{ 'products.product.not_include_taxes' | t }}</span>
+                            <span class="mr-1">Tax not included.</span>
                           {%- endif -%}
                           {%- if shop.shipping_policy.body != blank -%}
                             {%- if quick_view -%}
-                              {{ 'products.product.shipping_policy_html' | t: link: shop.shipping_policy.url }}
+                              <a href="{{ shop.shipping_policy.url }}" class='nav-link hover-text-link relative effect-inline mr-1'>Shipping</a> calculated at checkout.
                             {%- else -%}
                               <div x-data="xShippingPolicy( '{{ shop.shipping_policy.url }}' )">
                                 <a 
                                   id="LoadShoppingPolicy"
                                   href="{{ shop.shipping_policy.url }}" 
-                                  class="button-link relative cursor-pointer hover:text-[rgba(var(--colors-text-link))]" 
-                                  @click.prevent="loadShipping()">
-                                  {{ 'products.product.shipping' | t }}
-                                </a>
-                                {{ 'products.product.calculated' | t }}
+                                  class="button-link effect-inline relative cursor-pointer hover-text-link" 
+                                  @click.prevent="loadShipping()"
+                                >Shipping</a> calculated at checkout.
                                 <template x-teleport="body">
                                   <div 
                                     id="ShippingPolicyPopup"
                                     x-show="show" 
                                     x-cloak 
-                                    class="w-full h-full fixed top-0 left-0 z-60 bg-[#acacac] bg-opacity-30">
+                                    class="w-full h-full fixed top-0 left-0 z-60 bg-[#c9c9c9]/30">
                                     <div x-show="show" @click.away="show = false; Alpine.store('xOverlay').close()" class="bg-(--color-background) pl-5 pt-10 pb-10 md:pt-16 md:pb-16 md:pl-16 pr-0 md:pr-0 relative min-h-[calc(75vh-80px)] md:min-h-100 max-w-3xl md:ml-auto md:mr-auto mt-[25vh] md:mt-[9vh]{% if settings.edges_type =='rounded_corners' %} md:rounded-[10px]{% endif %}"
                                       x-transition:enter="transition-all ease-in-out duration-500"
                                       x-transition:enter-start="md:opacity-0 transform translate-y-full md:translate-y-1/3 scale-90"
                                       x-transition:enter-end="md:opacity-100 transform translate-y-0 scale-100"
                                       x-transition:leave="transition-all ease-in-out duration-500"
                                       x-transition:leave-end="md:opacity-0 transform translate-y-full md:translate-y-1/3 scale-90"
-                                      @keyup.escape="show = false; Alpine.store('xOverlay').close(); shippingRemoveFocus();"
-                                      x-intersect.full="shippingFocus()">
+                                      @keyup.escape="show = false; Alpine.store('xOverlay').close()"
+                                    >
                                       <button aria-label="{{ 'accessibility.close' | t }}"
                                         id="CloseShopping" 
                                         class="cursor-pointer top-0.5 md:top-6 absolute right-5 md:right-7 h-10 w-12 z-10 pt-3 pb-3.5 pl-4 pr-4"
@@ -599,16 +586,16 @@
                         </div>
                       {%- endif -%}
                     {%- endif -%}
-                    <div class="shopify-payment-terms">
+                    {% comment %} <div class="shopify-payment-terms">
                       {%- assign product_form_installment_id = 'product-form-installment-' | append: section.id -%}
                       {%- form 'product', product, id: product_form_installment_id, class: 'installment caption-large' -%}
                         <input type="hidden" aria-hidden="true" name="id" value="{{ product.selected_or_first_available_variant.id }}">
                         {{ form | payment_terms }}
                       {%- endform -%}
-                    </div>
-                  </div> {% endcomment %}
-                {% comment %} {%- when 'description' -%}
-                  {% render 'product-description', product: product, block: block, show_content_center: show_content_center %} {% endcomment %}
+                    </div> {% endcomment %}
+                  </div>
+                {%- when 'description' -%}
+                  {% render 'product-description', product: product, block: block, show_content_center: show_content_center %}
                 {%- when 'buy_buttons' -%}
                   {%- liquid
                     assign gift_card_recipient_active = false

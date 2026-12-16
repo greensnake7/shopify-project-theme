@@ -166,10 +166,6 @@
   <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path fill="none" d="M14.94 9v6.98a.45.45 0 0 1-.45.45H3.51a.45.45 0 0 1-.45-.45V9 M15.98 5.29H2.02a.45.45 0 0 0-.45.45v2.82a.45.45 0 0 0 .45.45h13.96a.45.45 0 0 0 .45-.45V5.74a.45.45 0 0 0-.45-.45 M9 16.43V5.29 M9 5.29H5.66a1.86 1.86 0 1 1 0-3.71c2.6 0 3.34 3.71 3.34 3.71 M9 5.29h3.34a1.86 1.86 0 1 0 0-3.71C9.74 1.58 9 5.29 9 5.29z"/>
   </svg>
-{% when 'icon-add-complementary' %}
-  <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 14 14" fill="none">
-    <path d="M6 14V0H8V14H6Z M0 6H14V8H0V6Z"/>
-  </svg>
 {% when 'icon-clock' %}
   <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 17 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path fill="none" d="M11.95 10.65H8.79V7.48 M3.41 2.97l1.54-1.15 M14.16 2.97l-1.54-1.15 M8.74 17.08a6.86 6.86 0 1 0 0-13.72 6.86 6.86 0 0 0 0 13.72z"/>
@@ -339,4 +335,6 @@
   <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 14 14" fill="none">
     <path d="M6 14V0H8V14H6Z M0 6H14V8H0V6Z"/>
   </svg>
+{%- when 'icon-loading-use' -%}
+  <svg aria-hidden="true" class="animate-spin rounded-full" viewBox="0 0 512 512"><use href="#x-icon-loading"/></svg>
 {%- endcase -%}

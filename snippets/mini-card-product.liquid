@@ -17,12 +17,12 @@
   endif
 %}
 <div class="group relative h-auto {{ class_splide }}">
-  <div class="card h-full gap-3 flex bg-[rgba(var(--colors-text),0.05)] pt-2 pb-2 pl-2 pr-2{% if upsell_position == 'under' %} lg:pt-3 lg:pb-3 lg:pr-3 lg:pl-3{% else %} lg:pb-5 lg:border-b lg:p-0 lg:bg-none{% endif %}{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}">
+  <div class="card h-full gap-3 flex bg-(--color-background-secondary) pt-2 pb-2 pl-2 pr-2{% if upsell_position == 'under' %} lg:pt-3 lg:pb-3 lg:pr-3 lg:pl-3{% else %} lg:pb-5 lg:border-b lg:p-0 lg:bg-(--color-background) lg:rounded-none{% endif %}{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}">
     <div class="relative z-20 cursor-pointer w-16 min-w-16">
       <a href="{{ card_product.url }}"
         class="block disable-effect h-full"
       >
-        <div class="w-full relative h-full{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}{% if card_product.featured_media or media_aspect_ratio != "natural" %} overflow-hidden before:h-0 before:block h-0 z-0 {% endif %}{% unless media_aspect_ratio == "natural" %} pb-[{{ ratio | times: 100.0 }}%]{% else %}{% if card_product.featured_media.media_type == "model" or card_product.featured_media == blank %} pb-[100%]{% endif %}{% endunless %}"{% if media_aspect_ratio == "natural" and card_product.featured_media and card_product.featured_media.media_type != "model" %} style="padding-bottom: {{ 100.0 | divided_by: card_product.featured_media.aspect_ratio }}%;"{% endif %}>
+        <div class="w-full relative h-full{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}{% if card_product.featured_media %} overflow-hidden aspect-(--cpd-image-ratio){% endif %}">
           {%- if card_product.featured_media -%}
             <div class="w-full h-full image-hover">
               {% # theme-check-disable ImgLazyLoading %}
@@ -49,12 +49,12 @@
         <div class="mb-2">
           <a href="{{ card_product.url }}"
             id="{{ card_product.id }}"
-            class="disable-effect hover-text-link cursor-pointer duration-200 p-break-words x-heading fs-product-name text-[rgba(var(--colors-heading))]"
+            class="disable-effect hover-text-link cursor-pointer duration-200 p-break-words x-heading x-card-title text-(--color-heading)"
           >
             {{ card_product.title | escape }}
           </a>
         </div>
-        {% render 'price', product: card_product, price_class: 'fs-product-price' %}
+        {% render 'price', product: card_product, price_class: 'x-card-price' %}
       </div>
       <div>
         <template x-if="$store.xQuickView && $store.xQuickView.enabled">

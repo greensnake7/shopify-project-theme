@@ -647,11 +647,7 @@ requestAnimationFrame(() => {
                 if (rateBar > 100 ) {
                   rate = maxRate;
                 }
-                if (document.querySelector('body').classList.contains('rtl')) {
-                  bar.style.marginRight = rate + '%';
-                } else {
-                  bar.style.marginLeft = rate + '%';
-                }  
+                bar.style.marginLeft = rate + '%'; 
               }
             });
             var progressBar = splide.root.querySelector( '.splide-progress' );

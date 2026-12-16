@@ -14,7 +14,7 @@
 -%}
 {%- style -%}
   :root {
-    // Heading font size
+    {% comment %} Heading font size {% endcomment %}
     {%- if heading_custom -%}
       {%- liquid
         assign desktop_size = settings.heading_h1_px
@@ -119,7 +119,7 @@
           --text-size-h6-mobile:18;
       {%- endcase -%}
     {%- endif -%}
-    // Subheading font size
+    {% comment %} Subheading font size {% endcomment %}
     {%- if sub_custom -%}
       {%- liquid
         assign sub_size = settings.subheading_px
@@ -145,7 +145,7 @@
           --text-size-subheading-mobile:16;
       {%- endcase -%}
     {%- endif -%}
-    // Body font size
+    {% comment %} Body font size {% endcomment %}
     {%- if body_custom -%}
       {%- liquid
         assign body_size = settings.body_px
@@ -218,7 +218,7 @@
           --text-size-button-mobile:18;
       {%- endcase -%}
     {%- endif -%}
-    // Menu font size
+    {% comment %} Menu font size {% endcomment %}
     {%- case menu_level -%}
       {%- when 's' -%}
         --text-size-menu-desktop:14;
@@ -233,7 +233,7 @@
         --text-size-menu-tablet:18;
         --text-size-menu-mobile:18;
     {%- endcase -%}
-    // product
+    {% comment %} Product font size {% endcomment %}
     {%- if name_level == 'body' -%}
       --text-size-product-name-desktop:var(--text-size-p1-desktop);
       --text-size-product-name-tablet:var(--text-size-p1-tablet);

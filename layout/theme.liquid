@@ -70,8 +70,34 @@
     {% unless settings.show_minicart %}
       <script src="{{ 'cart-noti.js' | asset_url }}" defer></script>
     {% endunless %}
+    {%- if settings.enable_featured_discount -%}
+      <script src="{{ 'coupon-code.js' | asset_url }}" defer></script>
+    {%- endif -%}
     {%- if settings.countdown_timer_message -%}
       <script src="{{ 'cart-countdown-timer.js' | asset_url }}" defer></script>
+    {%- endif -%}
+    {% liquid
+      assign has_cart_fields = false
+      if settings.cart_enable_delivery_date_picker
+        assign has_cart_fields = true
+      endif
+    %}
+    {%- if has_cart_fields -%}
+      <script src="{{ 'cart-fields.js' | asset_url }}" defer></script>
+    {%- endif -%}
+    {%- if settings.cart_enable_terms_and_conditions -%}
+      {%- unless settings.cart_auto_check_terms_and_conditions -%}
+        <script>
+          localStorage.cart_term_checked = {{ cart.attributes['Terms and conditions'] | default: 'not agreed' | json }};
+        </script>
+      {%- endunless -%}
+      <script src="{{ 'cart-term.js' | asset_url }}" defer></script>
+    {%- endif -%}
+    {% if settings.enable_upsell_minicart %}
+      <script src="{{ 'product-recommendations.js' | asset_url }}" defer></script>
+    {% endif %}
+    {%- if settings.enable_shipping_insurance -%}
+      <script src="{{ 'product-insurance.js' | asset_url }}" defer></script>
     {%- endif -%}
     {% if settings.theme_mode_enabled %}
       <script src="{{ 'dark-mode.js' | asset_url }}" defer></script>

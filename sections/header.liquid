@@ -161,11 +161,12 @@
         <div class="header-icon-cart cursor-pointer relative flex items-center">
           <a
             id="cart-icon"
-            href="{{ routes.cart_url }}"
             class="relative flex items-center"
             {% if settings.cart_type != 'page' %}
               @click.prevent="setTimeout(() => { $store.xMiniCart.openCart(); }, 0)"
               :class="$store.xMiniCart.open && 'pointer-events-none'"
+            {% else %}
+              href="{{ routes.cart_url }}"
             {% endif %}
             aria-controls="CartDrawer"
             :aria-expanded="$store.xMiniCart.open"
@@ -176,7 +177,7 @@
             </span>
             <div id="cart-icon-bubble" >
               <div 
-                class="count_item absolute text-center place-content-center -top-2 -right-1 bg-(--color-success) text-(--color-background) font-medium h-6 w-6 rounded-full text-[9px]{% if cart == empty %} hidden{% endif %}" 
+                class="count_item absolute text-center place-content-center -top-2 -right-1 bg-(--color-success) text-(--color-background) font-medium h-6 w-6 rounded-full text-[10px]{% if cart == empty %} hidden{% endif %}" 
                 data-value="{{ cart.item_count }}"
               >
                 {%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}99+{%- endif -%}
