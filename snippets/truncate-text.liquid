@@ -33,7 +33,7 @@
       <div class="gradient block" :class="expanded ? 'hidden' : 'block'"></div>
     </div>
     <template x-if="truncatable" x-show="truncatable">
-      <button class="button-link relative effect-inline inline mt-4 mb-4" x-init="label = '{{ read_more_label }}'" x-transition @click.prevent="truncated ? open($el, '{{ see_less_label }}') : close($el, '{{ read_more_label }}', '{{ quick_view }}', '{{ image_comparison }}');" x-text="label"></button>
+      <button class="button-link relative effect-inline inline mt-3 mb-1 mx-2" x-init="label = '{{ read_more_label }}'" x-transition @click.prevent="truncated ? open($el, '{{ see_less_label }}') : close($el, '{{ read_more_label }}', '{{ quick_view }}', '{{ image_comparison }}');" x-text="label"></button>
     </template>
   </div>
 {% else %}

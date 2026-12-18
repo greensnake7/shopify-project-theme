@@ -55,51 +55,21 @@
     }
   }
   {% endif %}
-  {% if quick_view %}
-    #x-product-{{ section.id }} {
-      box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-      {% if settings.edges_type == 'rounded_corners' %}
-        border-radius: 10px;
-      {% endif %}
+  #x-product-{{ section.id }} {
+    box-shadow: 0px 0px 12px 0px color-mix(in srgb, var(--color-border) 50%, transparent);
+    {% if settings.edges_type == 'rounded_corners' %}
+      border-radius: 10px;
+    {% endif %}
+  }
+  {% if show_thumbnail_desktop == false %}
+    @media (min-width: 768px) {
+      #product-media-{{ section.id }} .postion-image-{{ section.id }} {
+        box-shadow: 0px 4px 12px 0px color-mix(in srgb, var(--color-border) 50%, transparent);
+        {% if settings.edges_type == 'rounded_corners' %}
+          border-radius: 10px;
+        {% endif %}
+      }
     }
-    {% if show_thumbnail_desktop == false %}
-      @media (min-width: 768px) {
-        #product-media-{{ section.id }} .splide-image::before {
-          content: "";
-          position: absolute;
-          width: 100%;
-          top: 0;
-          left: 0;
-          height: calc(100% - 68px);
-          box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-          {% if settings.edges_type == 'rounded_corners' %}
-            border-radius: 10px;
-          {% endif %}
-        }
-        #x-product-{{ section.id }} {
-          box-shadow: unset;
-        }
-      }
-    {% endif %}
-    {% if show_thumbnail_mobile == false %}
-      @media (max-width: 767px) {
-        #product-media-{{ section.id }} .splide-image::before {
-          content: "";
-          position: absolute;
-          width: 100%;
-          top: 0;
-          left: 0;
-          height: calc(100% - 60px);
-          box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.1);
-          {% if settings.edges_type == 'rounded_corners' %}
-            border-radius: 10px;
-          {% endif %}
-        }
-        #x-product-{{ section.id }} {
-          box-shadow: unset;
-        }
-      }
-    {% endif %}
   {% endif %}
   {% if enable_sticky_image %}
     #product-media-{{ section.id }} {
@@ -120,7 +90,7 @@
 {%- endcapture -%}
 <div
   id="product-media-{{ section.id }}"
-  class="{% if enable_sticky_image %}sticky top-0 quick-view:top-0{% else %}relative{% endif %}"
+  class="{% if enable_sticky_image %}sticky top-[25%] quick-view:top-0{% else %}relative{% endif %}"
   x-data='xProductMedia({{ setting }})'
   {% if show_media_with_variant_selected and product.has_only_default_variant == false and product.media.size > 0 %}
     data-media-with-variant-selected="true"
@@ -272,7 +242,7 @@
     </div>
     <div
       id="x-product-{{ section.id }}"
-      class="x-splide transition-{{ transition_style }} disable-effect-hover flex-1 group splide swiper-product overflow-hidden visible{% if media_layout != 'thumbnail_slider' %} md:hidden{% endif %}{% if section.settings.thumbnail_position =="vertical" and show_thumbnail_desktop and product.media.size > 1 %} md:w-[85%]{% endif %}{% if section.settings.thumbnail_position == "vertical" and show_thumbnail_mobile and product.media.size > 1 %} w-[85%]{% else %} w-full{% endif %}"
+      class="x-splide transition-{{ transition_style }} disable-effect-hover flex-1 group splide swiper-product overflow-hidden visible {% if media_layout != 'thumbnail_slider' %} md:hidden{% endif %}{% if section.settings.thumbnail_position =="vertical" and show_thumbnail_desktop and product.media.size > 1 %} md:w-[85%]{% endif %}{% if section.settings.thumbnail_position == "vertical" and show_thumbnail_mobile and product.media.size > 1 %} w-[85%]{% else %} w-full{% endif %}"
       x-intersect.once='$store.xSplide.load($el, {
         "pagination": false,
         "perPage": 1,

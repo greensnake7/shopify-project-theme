@@ -2179,7 +2179,7 @@ document.addEventListener('alpine:init', () => {
     htmlInner: '',
     loadShipping() {
       this.show = true;
-      Alpine.store('xPopup').open = true;
+      Alpine.store('xOverlay').open = true;
       fetch(url)
         .then(response => response.text())
         .then(data => {

@@ -1,23 +1,23 @@
 {%- liquid 
   assign content = product.description
 -%}
-<div id="product-description-block-{{ section.id }}" class="x-block-description w-full{% if block.settings.show_in_tab %} cursor-pointer border-y border-solid accordion mb-4 md:mb-6{% else %} mb-2{% endif %}">
+<div id="product-description-block-{{ section.id }}" class="x-block-description w-full{% if block.settings.show_in_tab %} cursor-pointer border border-solid mb-4 md:mb-6{% else %} mb-2{% endif %} {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %} hover:bg-[color-mix(in_srgb, var(--color-background-secondary)_30%, transparent)] transition-all duration-300 ease-in-out">
   {%- if content != blank -%}
     <div class="w-full relative" {% if block.settings.show_in_tab %}{% if block.settings.open_by_default %} x-data="{open: true}"{% else %} x-data="{open: false}"{% endif %}{% endif %}{{ block.shopify_attributes }}>
       {%- if block.settings.show_in_tab -%}
-        <button class="flex relative gap-x-2.5 items-center pl-2 pr-2 pt-3 pb-3 w-full{% if block.settings.make_content_center or show_content_center %} justify-center{% endif %}" @click.prevent="open = !open" :aria-expanded="open">
+        <button class="flex relative gap-x-2.5 items-center px-4 pt-3 pb-3 w-full{% if block.settings.make_content_center or show_content_center %} justify-center{% endif %}" @click.prevent="open = !open" :aria-expanded="open">
           {% if block.settings.custom_icon != blank %}
             <span class="inline-block relative w-7.5 h-7.5 min-w-7.5 text-(--color-text)">
               {{ block.settings.custom_icon }}
             </span>
           {% endif %}
           <span class="block font-medium">{{ block.settings.heading | escape }}</span>
-          <span class="w-2.5 inline-block absolute right-2 top-1/2 duration-500 -translate-y-1/2{% if block.settings.open_by_default %} rotate-180{% endif %}" :class="open ? 'rotate-180' : 'rotate-0'">
+          <span class="w-2.5 inline-block absolute right-4 top-1/2 duration-500 -translate-y-1/2{% if block.settings.open_by_default %} rotate-180{% endif %}" :class="open ? 'rotate-180' : 'rotate-0'">
             {% render 'icon-alls', icon: 'icon-caret' %}
           </span>
         </button>
       {%- endif -%}
-      <div class="{% if block.settings.show_in_tab %} pl-2 pr-2 border-t border-solid border-(--colors-text){% endif %}" 
+      <div class="{% if block.settings.show_in_tab %} px-4{% endif %}" 
         {% if block.settings.show_in_tab %}
           x-show="open"{% unless block.settings.open_by_default %} x-cloak{% endunless %} x-collapse
         {%- endif -%}

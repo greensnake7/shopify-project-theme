@@ -1,8 +1,8 @@
-<ul class="flex flex-wrap">
+<ul class="flex flex-wrap gap-2">
   {%- if settings.share_facebook -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('//www.facebook.com/sharer.php?u={{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">
@@ -12,9 +12,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_twitter -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('//twitter.com/intent/tweet?text={{ share_title | url_encode }}&amp;url={{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">
@@ -24,9 +24,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_pinterest -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('//pinterest.com/pin/create/button/?url={{ shop.url | append: share_permalink }}&amp;media={{ share_image | image_url: width: 1024 }}&amp;description={{ share_title | url_encode }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">
@@ -36,9 +36,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_whatsapp -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('//wa.me/?text={{ share_title | url_encode }} {{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">
@@ -48,9 +48,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_telegram -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('//t.me/share/url?text={{ share_title | url_encode }}&url={{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">
@@ -60,9 +60,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_line -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('//social-plugins.line.me/lineit/share?url={{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">{% render 'icon-media', icon: 'icon-line', animation_class: animation_class %}</span>
@@ -70,9 +70,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_email -%}
-    <li class="w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="if(window.screen.width >= 1024) window.open('//mail.google.com/mail/?view=cm&fs=1&su={{ share_title | url_encode }}&body={{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`); else { window.open('mailto:?subject={{ share_title | url_encode }}&amp;body={{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`) }"
       >
         <span aria-hidden="true">{% render 'icon-media', icon: 'icon-email', animation_class: animation_class %}</span>
@@ -80,9 +80,9 @@
     </li>
   {%- endif -%}
   {%- if settings.share_sms -%}
-    <li class="md:hidden w-11 h-11 opacity-70 hover:opacity-100">
+    <li class="md:hidden w-10 h-10 opacity-70 hover:opacity-100">
       <button
-        class="block pl-3 pr-3 pt-3 pb-3 disable-effect lg:hover:text-(--color-link)"
+        class="block border-2 border-solid! border-(--color-text) p-2 disable-effect lg:hover:text-(--color-link) {% if settings.edges_type == 'rounded_corners' %}rounded-md{% endif %}"
         onclick="window.open('sms:?body={{ share_title | url_encode }} {{ shop.url | append: share_permalink }}', '', `width=700, height=500, left=${(window.screen.width - 700)/2}, top=${(window.screen.height - 500)/2}`)"
       >
         <span aria-hidden="true">{% render 'icon-media', icon: 'icon-sms', animation_class: animation_class %}</span>

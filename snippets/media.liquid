@@ -44,7 +44,7 @@
       data-id="image" 
       data-host="image" 
       index="{{ index | minus: 1 }}" 
-      class="{{ media.id }}-{{ section.id }} splide__slide x-splide-slide{% if product_featured_media_id == media.id %} featured-image{% endif %}{% if media_layout == 'thumbnail_slider' %} media-slide{% else %} h-full{% endif %} w-full{% if zoom_effect %} cursor-zoom-in{% else %}{% if stacked %} md:cursor-default{% endif %} cursor-grab{% endif %}">      
+      class="{{ media.id }}-{{ section.id }} splide__slide x-splide-slide {% if product_featured_media_id == media.id %} featured-image{% endif %}{% if media_layout == 'thumbnail_slider' %} media-slide{% else %} h-full{% endif %} w-full{% if zoom_effect %} cursor-zoom-in{% else %}{% if stacked %} md:cursor-default{% endif %} cursor-grab{% endif %}">      
       <button
         {% if zoom_effect %}
           @click.prevent="zoomOpen('{{ media.position }}', true)"
@@ -118,7 +118,7 @@
       {% endif %}
       data-media-id="{{ section.id }}-{{ media.id }}"
       index="{{ index | minus: 1 }}"
-      class="splide__slide x-splide-slide product-media--video w-full{% if product_featured_media_id == media.id %} featured-image{% endif %}{% if media_layout == 'thumbnail_slider' %} media-slide{% endif %}"
+      class="splide__slide x-splide-slide  product-media--video w-full{% if product_featured_media_id == media.id %} featured-image{% endif %}{% if media_layout == 'thumbnail_slider' %} media-slide{% endif %}"
     >
       <div
         {% comment %} x-intersect="videoHandleIntersect()" {% endcomment %}
@@ -198,7 +198,7 @@
       {% endif %}
       data-media-id="{{ section.id }}-{{ media.id }}"
       index="{{ index | minus: 1 }}"
-      class="splide__slide x-splide-slide w-full{% if media_layout == 'thumbnail_slider' %} media-slide{% endif %}{% if product_featured_media_id == media.id %} featured-image{% endif %}"
+      class="splide__slide x-splide-slide  w-full{% if media_layout == 'thumbnail_slider' %} media-slide{% endif %}{% if product_featured_media_id == media.id %} featured-image{% endif %}"
       x-intersect.once.margin.200px="productModelInit"
       x-intersect:leave="productModelPauseViewer"
     >

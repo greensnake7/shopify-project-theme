@@ -332,6 +332,265 @@
   ],
   "blocks": [
     {
+      "type": "coupon_code",
+      "name": "Coupon code",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_border",
+          "label": "Show border",
+          "default": false
+        },
+        {
+          "type": "checkbox",
+          "id": "show_background",
+          "label": "Show background",
+          "default": true
+        },
+        {
+          "type": "select",
+          "id": "coupon_box_edges",
+          "label": "Coupon code edges style",
+          "options": [
+            {
+              "value": "square",
+              "label": "Square"
+            },
+            {
+              "value": "rounded",
+              "label": "Rounded"
+            },
+            {
+              "value": "rounded_corners",
+              "label": "Rounded corners"
+            }
+          ],
+          "default": "rounded_corners"
+        },
+        {
+          "type": "header",
+          "content": "Heading"
+        },
+        {
+          "type": "html",
+          "id": "custom_icon",
+          "label": "Heading icon (SVG code)"
+        },
+        {
+          "type": "range",
+          "id": "icon_size",
+          "min": 20,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Icon size",
+          "default": 30,
+          "visible_if": "{{ block.settings.custom_icon != blank }}"
+        },
+        {
+          "type": "text",
+          "id": "heading_text",
+          "default": "Best offers",
+          "label": "Heading text"
+        },
+        {
+          "type": "header",
+          "content": "Coupon code"
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_dynamic_coupon_code",
+          "label": "Enable a dynamic coupon code list",
+          "default": false
+        },
+        {
+          "type": "richtext",
+          "label": "Dynamic coupon code list",
+          "id": "coupon_code_list",
+          "info": "Connect a product metafield (Rich text). Each line should contain one coupon in the format CODE: Coupon details. E.g.: SAVE10: Flat $10 off on all orders.",
+          "visible_if": "{{ block.settings.enable_dynamic_coupon_code == true }}"
+        },
+        {
+          "type": "text",
+          "id": "coupon_code_1",
+          "default": "SALE1",
+          "label": "Coupon code 1",
+          "visible_if": "{{ block.settings.enable_dynamic_coupon_code == false }}"
+        },
+        {
+          "type": "inline_richtext",
+          "id": "coupon_text_1",
+          "default": "<b>Flat $10 off</b> on all orders",
+          "label": "Content coupon code 1",
+          "visible_if": "{{ block.settings.enable_dynamic_coupon_code == false }}"
+        },
+        {
+          "type": "text",
+          "id": "coupon_code_2",
+          "default": "SALE2",
+          "label": "Coupon code 2",
+          "visible_if": "{{ block.settings.enable_dynamic_coupon_code == false }}"
+        },
+        {
+          "type": "inline_richtext",
+          "id": "coupon_text_2",
+          "default": "<b>Flat 10% off</b> on all order",
+          "label": "Content coupon code 2",
+          "visible_if": "{{ block.settings.enable_dynamic_coupon_code == false }}"
+        },
+        {
+          "type": "header",
+          "content": "Apply button"
+        },
+        {
+          "type": "text",
+          "id": "apply_button_label",
+          "default": "Apply",
+          "label": "Apply button label"
+        },
+        {
+          "type": "select",
+          "id": "show_button_style",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "text-link",
+              "label": "Text link"
+            }
+          ],
+          "default": "primary",
+          "label": "Button style"
+        },
+        {
+          "type": "text",
+          "id": "applied_button_label",
+          "default": "Applied",
+          "label": "Applied button label"
+        },
+        {
+          "type": "header",
+          "content": "Countdown timer"
+        },
+        {
+          "type": "checkbox",
+          "id": "countdown_type",
+          "default": false,
+          "label": "Countdown timer"
+        },
+        {
+          "type": "text",
+          "id": "end_date",
+          "label": "End date and time",
+          "info": "Use this format: MMM DD, YYYY, hh:mm am/pm. Connect a product metafield (Date and time) to set a separate end date and time for each product.",
+          "visible_if": "{{ block.settings.countdown_type == true }}"
+        },
+        {
+          "type": "select",
+          "id": "end_behavior",
+          "options": [
+            {
+              "value": "hide",
+              "label": "Hide the entire block"
+            },
+            {
+              "value": "show_message",
+              "label": "Show expiration message"
+            }
+          ],
+          "default": "show_message",
+          "label": "When the expiration date and time has passed",
+          "visible_if": "{{ block.settings.countdown_type == true }}"
+        },
+        {
+          "type": "richtext",
+          "id": "expiration_message",
+          "label": "Expiration message",
+          "default": "<p>This offer is no longer available.</p>",
+          "visible_if": "{{ block.settings.countdown_type == true and block.settings.end_behavior == 'show_message' }}"
+        },
+        {
+          "type": "header",
+          "content": "Timer style",
+          "visible_if": "{{ block.settings.countdown_type == true }}"
+        },
+        {
+          "type": "select",
+          "id": "border_style",
+          "options": [
+            {
+              "value": "none",
+              "label": "None"
+            },
+            {
+              "value": "border",
+              "label": "Border"
+            },
+            {
+              "value": "line_vertical",
+              "label": "Vertical line"
+            }
+          ],
+          "default": "none",
+          "label": "Line and border",
+          "visible_if": "{{ block.settings.countdown_type == true }}"
+        },
+        {
+          "type": "select",
+          "id": "text_position",
+          "options": [
+            {
+              "value": "below",
+              "label": "Below"
+            },
+            {
+              "value": "aside",
+              "label": "Aside"
+            }
+          ],
+          "default": "below",
+          "label": "Text position",
+          "visible_if": "{{ block.settings.countdown_type == true and block.settings.border_style == 'none' }}"
+        },
+        {
+          "type": "select",
+          "id": "timer_style",
+          "options": [
+            {
+              "value": "square",
+              "label": "Square"
+            },
+            {
+              "value": "rounded",
+              "label": "Round"
+            }
+          ],
+          "default": "square",
+          "label": "Timer style",
+          "visible_if": "{{ block.settings.countdown_type == true and block.settings.border_style != 'line_vertical' }}"
+        }
+      ]
+    },
+    {
+      "type": "product_sku",
+      "name": "SKU",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "default": "Sku:",
+          "label": "Heading"
+        }
+      ]
+    },
+    {
       "type": "price",
       "name": "Price",
       "limit": 1,

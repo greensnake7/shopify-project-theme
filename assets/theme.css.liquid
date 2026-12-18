@@ -371,6 +371,28 @@ button.button-text-link::after {
   height: 2px;
   background-color: var(--color-link);
 }
+button.button-text-link.disable-btn-animation:disabled:hover .btn-text-link-effect-1 {
+  top: 0;
+}
+button.button-text-link.disable-btn-animation:disabled:hover .btn-text-link-effect-2 {
+  top: 100%;
+}
+.button.button-text-link:hover .btn-text-link-effect-1,
+button.button-text-link:hover .btn-text-link-effect-1 {
+  top: -100%;
+  transition: all 0.4s ease-in-out;
+}
+.button.button-text-link:hover .btn-text-link-effect-2,
+button.button-text-link:hover .btn-text-link-effect-2 {
+  top: 0;
+  transition: all 0.4s ease-in-out;
+}
+.button.button-text-link:hover:after, button.button-text-link:hover:after {
+  width: 100%;
+}
+.button.button-text-link:hover::before, button.button-text-link:hover::before {
+  width: 0;
+}
 .svg-underline path {
   stroke-dasharray: 3000;
   stroke-dashoffset: 3000;
@@ -771,4 +793,26 @@ a.effect-inline, button.effect-inline {
 }
 .color-watches.swatch-shape-square.rounded-md::before {
   border-radius: 0.375rem;
+}
+.truncate-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  max-height: var(--truncate-height, auto);
+  margin: 0 auto;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+  text-overflow: ellipsis;
+}
+.truncate-text.truncate-expanded {
+  max-height: var(--truncate-height-expanded, auto);
+  box-shadow: none;
+  transition: all 0.3s ease;
+}
+.truncate-text .gradient {
+  position: absolute;
+  bottom: 0px;
+  left: 0px;
+  width: 100%;
+  height: 65%;
+  background-image: linear-gradient(transparent, var(--color-background));
 }

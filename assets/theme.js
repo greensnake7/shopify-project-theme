@@ -192,126 +192,36 @@ requestAnimationFrame(() => {
         return dollars + cents;
       },
       countdown(configs, callback) {
-        const maxAttempt = 100;
-
-        let endDate = new Date(
-          configs.end_year,
-          configs.end_month - 1,
-          configs.end_day,
-          configs.end_hour,
-          configs.end_minute
-        );
-        let reset = configs.reset;
-        let duration = configs.duration;
-        let endTime = endDate.getTime() + (-1 * configs.timezone * 60 - endDate.getTimezoneOffset()) * 60 * 1000;
-        
-        let startTime;
-        if (configs.start_year) {
-          let startDate = new Date(
-            configs.start_year,
-            configs.start_month - 1,
-            configs.start_day,
-            configs.start_hour,
-            configs.start_minute
-          );
-          startTime = startDate.getTime() + (-1 * configs.timezone * 60 - startDate.getTimezoneOffset()) * 60 * 1000;
-          if (reset) {
-            endDate = new Date(startTime + duration);
-            endTime = endDate.getTime();
-          }
-        } else {
-          if (reset) {
-            startTime = endTime;
-            endDate = new Date(startTime + duration);
-            endTime = endDate.getTime();
-          } else {
-            startTime = new Date().getTime();
-          }
-        }
-
-        if (new Date().getTime() < startTime) {
+        const endTime = configs.end_timestamp;
+        if (!endTime || endTime <= Date.now()) {
           callback(false, 0, 0, 0, 0);
           return;
         }
-
         const startInterval = () => {
-          let x = setInterval(() => {
-            let now = new Date().getTime();
-            let distance = 0;
-
-            distance = endTime - now;
-            if (distance < 0) {
+          const x = setInterval(() => {
+            const distance = endTime - Date.now();
+            if (distance <= 0) {
               clearInterval(x);
-              if (reset) {
-                let attempt = 0;
-                while (distance < 0 && attempt < maxAttempt) {
-                  attempt++;
-                  if (attempt == 1) {
-                    let elapsed = now - startTime;
-                    let loopOffset = Math.floor(elapsed / duration) - 1;
-
-                    startTime = startTime + loopOffset * duration;
-                  } else {
-                    startTime = endTime;
-                  }
-                  endDate = new Date(startTime + duration);
-                  endTime = endDate.getTime();
-                  distance = endTime - now;
-                }
-                if (attempt >= maxAttempt) {
-                  callback(false, 0, 0, 0, 0);
-                  return;
-                }
-                startInterval();
-              } else {
-                callback(false, 0, 0, 0, 0);
-                return;
-              }
+              callback(false, 0, 0, 0, 0);
+              return;
             }
-            if (distance > 0) {
-              var days = Math.floor(distance / (1000 * 60 * 60 * 24));
-              var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-              var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-              var seconds = Math.floor((distance % (1000 * 60)) / 1000);
-
-              minutes = minutes < 10 ? '0' + minutes : '' + minutes;
-              seconds = seconds < 10 ? '0' + seconds : '' + seconds;
-
-              callback(true, seconds, minutes, hours, days);
-            }
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            let minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            let seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            minutes = minutes < 10 ? '0' + minutes : '' + minutes;
+            seconds = seconds < 10 ? '0' + seconds : '' + seconds;
+            callback(true, seconds, minutes, hours, days);
           }, 1000);
         }
-
         startInterval();
       },
       canShow(configs) {
-        let endDate = new Date(
-          configs.end_year,
-          configs.end_month - 1,
-          configs.end_day,
-          configs.end_hour,
-          configs.end_minute
-        );
-        const endTime = endDate.getTime() + (-1 * configs.timezone * 60 - endDate.getTimezoneOffset()) * 60 * 1000;
-        
-        let startTime;
-        if (configs.start_year) {
-          let startDate = new Date(
-            configs.start_year,
-            configs.start_month - 1,
-            configs.start_day,
-            configs.start_hour,
-            configs.start_minute
-          );
-          startTime = startDate.getTime() + (-1 * configs.timezone * 60 - startDate.getTimezoneOffset()) * 60 * 1000;
-        } else {
-          startTime = new Date().getTime();
-        }
-        let now = new Date().getTime();
-        let distance = endTime - now;
-        if (distance < 0 || startTime > now) {
+        const endTime = configs.end_timestamp;
+        const now = Date.now();
+        if (!endTime || endTime <= now) {
           return false;
-        } 
+        }
         return true;
       },
       handleTime(configs) {

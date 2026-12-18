@@ -88,8 +88,7 @@ if (!window.XTheme.loadedScript.has('cart-countdown-timer.js')) {
         clearCart() {
           this.loadingClearCart = true;
           this.errorMessage = false;
-          const clearedLines = Alpine.store('xCartHelper').cartLinesFromDom();
-          return Alpine.store('xCartHelper').withCartLock((standardEvent) => fetch(window.Shopify.routes.root + 'cart/clear.js', {
+          return Alpine.store('xCartHelper').withCartLock(() => fetch(window.Shopify.routes.root + 'cart/clear.js', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'
@@ -102,19 +101,12 @@ if (!window.XTheme.loadedScript.has('cart-countdown-timer.js')) {
               Alpine.store('xCartHelper').reRenderSections(response.sections);
               Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
               document.dispatchEvent(new CustomEvent("cart:items-changed"));
-              standardEvent.settle(response);
             })
             .catch((error) => {
-              standardEvent.fail(error);
               console.error('Error:', error);
             }).finally(() => {
               this.loadingClearCart = false;
-            }), {
-            type: 'shopify:cart:lines-update',
-            action: 'remove',
-            context: 'cart',
-            lines: clearedLines
-          });
+            }));
         }
       }));
     });
