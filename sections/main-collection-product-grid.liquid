@@ -1,5 +1,3 @@
-{%- render 'section-css', name: 'main-collection-product-grid', index: section.index, location: section.location -%}
-{%- assign theme_edges_type = settings.edges_type -%}{%- if theme_edges_type == 'skin' -%}{%- capture theme_edges_type -%}{%- render 'skin-value', id: 'edges_type' -%}{%- endcapture -%}{%- endif -%}
 {%- liquid
   if section.settings.padding_type == 'theme'
     assign section_padding_top = settings.section_padding_top
@@ -17,7 +15,6 @@
     assign section_padding_bottom_mobile = section.settings.padding_bottom_mobile
   endif
 -%}
-{{ 'product-grid.css' | asset_url | stylesheet_tag }}
 {% style %}
   .section-padding-{{ section.id }} {
     padding-top: {{ section_padding_top_mobile }}px;
@@ -48,9 +45,6 @@
     }
   {%- endif -%}
 {% endstyle %} 
-{%- capture b2b_approved -%}
-  {%- render 'b2b-customer-approved' -%}
-{%- endcapture -%}
 {% liquid
   assign show_filter = true
   if collection.filters.size < 1
@@ -68,55 +62,9 @@
     endif
   endfor
   assign filter_used = ""
-  assign enable_b2b = false
-  if section.settings.enable_b2b_order_view and b2b_approved contains 'true'
-    assign enable_b2b = true
-  endif
-  assign default_list_view_b2b = false
-  if enable_b2b and section.settings.b2b_default_view == 'list'
-    assign default_list_view_b2b = true
-  endif
 %}
-{% if product and settings.enable_combined %}
-  {%- paginate pages by 1 -%}
-    {% liquid
-      assign index_param = section.index | plus: 0 
-      assign product_card_id = paginate.current_page | plus: 0
-      assign column_mobile = section.settings.products_per_row_on_mobile | plus: 0
-      
-      assign disable_quickview = true
-      if section.settings.show_quickview
-        assign disable_quickview = false
-      endif 
-    %}
-    <div id="card-product-clone-{{ section.id }}" class="hidden product-card-cbl-clone">
-      {% render 'card-product-list-layout',
-        index_param: index_param,
-        card_product: product,
-        media_aspect_ratio: section.settings.image_ratio,
-        show_highlighted_features: section.settings.show_highlighted_features,
-        show_highlighted_attributes: section.settings.show_highlighted_attributes,
-        show_vendor: section.settings.show_vendor,
-        show_rating: settings.show_rating,
-        loading: 'lazy',
-        section_id: section.id,
-        block_id: product_card_id,
-        collection: collection,
-        columns_desktop: section.settings.products_per_row_on_desktop,
-        column_mobile: column_mobile,
-        disable_quickview: disable_quickview,
-        collection_page: true,
-        show_description: section.settings.show_description,
-        product_card_id: product_card_id,
-        animation_loading: true,
-        show_price_range: true,
-        show_quantity_selector: section.settings.show_quantity_selector
-      %}
-    </div>
-  {% endpaginate %}
-{% else %}
-<div {% if section.settings.enable_filtering or section.settings.enable_sorting or section.settings.enable_advanced_filter %}x-data="xFiltersAndSortby('{{ section.id }}', {{ default_list_view_b2b }})" :class="!showFilterAside && 'filter-aside'"{% else %}x-data="{ listLayout: {{ default_list_view_b2b }} }"{% endif %} class="{% render 'scheme-class', scheme: section.settings.section_scheme %} section-padding-{{ section.id }}">
-  <div class="{% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.sticky_filtering %} sticky top-[var(--height-header)] duration-300 z-20 bg-[rgba(var(--colors-background),1)]{% endif %} min-h-[55px]{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false %} invisible h-0{% endif %}{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false and section.settings.enable_advanced_filter == false %} hidden{% endif %}" id="header-filter"></div>
+<div {% if section.settings.enable_filtering or section.settings.enable_sorting or section.settings.enable_advanced_filter %}x-data="xFiltersAndSortby('{{ section.id }}', {{ default_list_view_b2b }})" :class="!showFilterAside && 'filter-aside'"{% else %}x-data="{ listLayout: {{ default_list_view_b2b }} }"{% endif %} class="section-padding-{{ section.id }}">
+  <div class="{% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.sticky_filtering %} sticky top-(--height-header) duration-300 z-20 bg-[rgba(var(--colors-background),1)]{% endif %} min-h-13.75{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false %} invisible h-0{% endif %}{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false and section.settings.enable_advanced_filter == false %} hidden{% endif %}" id="header-filter"></div>
   {% liquid
     assign has_featured_source = false
     if section.settings.key_value != blank or section.settings.collection_key_value != blank
@@ -177,18 +125,6 @@
       endif
     %}
   {% endif %}
-  {% if enable_b2b %}
-    <div class="md:hidden flex justify-end md:mr-4 rtl:md:mr-0 rtl:md:ml-4 md: gap-2">
-      <button @click="toggleLayout(true)" :class="!listLayout && 'opacity-50'" class="cursor-pointer flex flex-nowrap items-center" aria-label="{{ 'accessibility.list_view' | t }}">
-        <div class="w-8 pr-2 pl-2 h-12 pt-3.5 pb-3.5">{% render 'icon-alls', icon: 'icon-list' %}</div>
-        {% if enable_b2b %}<span class="border-r border-solid pr-4 rtl:border-r-0 rtl:border-l rtl:pr-0 rtl:pl-4">{{ 'products.facets.quick_order' | t }}</span>{% endif %}
-      </button>
-      <button @click="toggleLayout(false)" :class="listLayout && 'opacity-50'" class="flex flex-nowrap items-center cursor-pointer mr-1 rtl:mr-0 rtl:ml-1" aria-label="{{ 'accessibility.grid_view' | t }}">
-        <div class="w-8 pr-2 pl-2 h-12 pt-3.5 pb-3.5">{% render 'icon-alls', icon: 'icon-grid' %}</div>
-        {% if enable_b2b %}<span class="pr-4 rtl:pl-4 rtl:pr-0">{{ 'products.facets.browse_products' | t }}</span>{% endif %}
-      </button>
-    </div> 
-  {% endif %}
   {% if section.settings.filter_type != 'above' %}
     {{ advanced_filter }}
   {% endif %}
@@ -227,7 +163,7 @@
           assign separate_filter_and_sort = true
         endif
       %}
-      <div class="col-span-1{% if section.settings.default_hide_filtering %}{% if section.settings.filter_type != 'drawer' %} md:hidden{% endif %} filter-aside:md:block{% else %} filter-aside:md:hidden{% endif %}{% if section.settings.sticky_filtering and section.settings.filter_type == 'above' %} md:sticky duration-300 top-[calc(var(--height-header)+var(--height-sticky-filter))] z-[19] bg-[rgba(var(--colors-background),1)]{% endif %}{% if section.settings.filter_type == 'above' and show_filter %} md:pt-4{% endif %}">
+      <div class="col-span-1{% if section.settings.default_hide_filtering %}{% if section.settings.filter_type != 'drawer' %} md:hidden{% endif %} filter-aside:md:block{% else %} filter-aside:md:hidden{% endif %}{% if section.settings.sticky_filtering and section.settings.filter_type == 'above' %} md:sticky duration-300 top-[calc(var(--height-header)+var(--height-sticky-filter))] z-19 bg-[rgba(var(--colors-background),1)]{% endif %}{% if section.settings.filter_type == 'above' and show_filter %} md:pt-4{% endif %}">
         {% render 'facets',
           results: collection,
           enable_filtering: section.settings.enable_filtering,
@@ -242,8 +178,7 @@
           expand_filter: section.settings.expand_filter,
           filter_used: filter_used,
           only_show_advanded_filter: only_show_advanded_filter,
-          enable_collection_count: section.settings.enable_collection_count,
-          enable_b2b: enable_b2b
+          enable_collection_count: section.settings.enable_collection_count
         %}
       </div>     
       {% if section.settings.filter_type == 'above' %}
@@ -302,45 +237,7 @@
                 <div class="hidden" id="perpage-collection"></div>
               </div>
             {%- else -%}
-              {%- if enable_b2b -%}
-                {% style %}
-                  {%- comment -%} Order view (B2B list layout) uses the fixed spacing of the design; Row spacing only applies to the grid layout. The numbered pagination keeps its own divider spacing. {%- endcomment -%}
-                  .b2b-order-view-label-bar-{{ section.id }} {
-                    margin-bottom: 28px;
-                  }
-                  .list-layout .gap-{{ section.id }} {
-                    row-gap: 16px;
-                  }
-                  .list-layout .b2b-order-view-pagination-{{ section.id }} {
-                    margin-top: 20px;
-                  }
-                  @media (min-width: 768px) {
-                    .list-layout .gap-{{ section.id }} {
-                      row-gap: 24px;
-                    }
-                    .list-layout .b2b-order-view-pagination-{{ section.id }} {
-                      margin-top: 32px;
-                    }
-                  }
-                {% endstyle %}
-                <div class="b2b-order-view-label-bar-{{ section.id }} hidden md:list-layout:block pt-3 pb-3 pl-4 pr-4 bg-[rgba(var(--colors-text),0.02)] border-solid border-1 border-[rgb(var(--colors-line-and-border))]{% if theme_edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
-                  <div class="flex gap-4">
-                    <span class="w-16 shrink-0" aria-hidden="true"></span>
-                    <div class="grid grow min-w-0{% if settings.hide_cart %} md:grid-cols-[minmax(0,1fr)_16%_18%]{% else %} md:grid-cols-[minmax(0,1fr)_16%_24%_18%_14%]{% endif %} md:gap-x-3 lg:gap-x-6 md:items-center md:pr-12 rtl:md:pr-0 rtl:md:pl-12">
-                      <span><span class="sr-only">{{ 'sections.cart.headings.product' | t }}</span></span>
-                      <span>{{ 'sections.quick-order-list.inventory-status' | t }}</span>
-                      {%- unless settings.hide_cart -%}
-                        <span>{{ 'sections.cart.headings.quantity' | t }}</span>
-                      {%- endunless -%}
-                      <span class="text-right rtl:text-left">{{ 'sections.cart.headings.price' | t }}</span>
-                      {%- unless settings.hide_cart -%}
-                        <span class="text-right rtl:text-left">{{ 'sections.cart.headings.total' | t }}</span>
-                      {%- endunless -%}
-                    </div>
-                  </div>
-                </div>
-              {%- endif -%}
-              <div id="items-grid" class="grid{% if enable_b2b %} grid-cols-1{% else %} grid-cols-{{ section.settings.products_per_row_on_mobile }}{% endif %} md:grid-cols-2 lg:grid-cols-{{ section.settings.products_per_row_on_desktop }} gap-{{ section.id }} md:list-layout:grid-cols-1{% if section.settings.pagination == 'pagination' %} pb-10 border-b border-solid{% endif %}{% if request.design_mode and section.settings.pagination != 'pagination' %} opacity-0{% endif %}" {% if request.design_mode and section.settings.pagination != 'pagination' %} :class="loading ? 'opacity-0' : 'opacity-100'"{% endif %}>
+              <div id="items-grid" class="grid grid-cols-{{ section.settings.products_per_row_on_mobile }} md:grid-cols-2 lg:grid-cols-{{ section.settings.products_per_row_on_desktop }} gap-{{ section.id }} md:list-layout:grid-cols-1{% if section.settings.pagination == 'pagination' %} pb-10 border-b border-solid{% endif %}{% if request.design_mode and section.settings.pagination != 'pagination' %} opacity-0{% endif %}" {% if request.design_mode and section.settings.pagination != 'pagination' %} :class="loading ? 'opacity-0' : 'opacity-100'"{% endif %}>
                 {% liquid 
                   assign curent_page = paginate.current_page | minus: 1
                   assign total_product = products_per_page | times: curent_page
@@ -450,7 +347,6 @@
                       product_card_id: product_card_id,
                       animation_loading: true,
                       show_price_range: true,
-                      enable_b2b: enable_b2b,
                       show_quantity_selector: section.settings.show_quantity_selector
                     %}
                   </div>
@@ -526,7 +422,7 @@
                   {% endfor %}
                 {%- endfor -%}
               </div>
-              <div class="{% if enable_b2b and section.settings.pagination != 'pagination' %}b2b-order-view-pagination-{{ section.id }} {% endif %}flex{% if number_products != blank and number_products.size > 1 and section.settings.pagination == 'pagination' %} justify-between{% else %} justify-center{% endif %} items-center mt-3 md:mt-7 mb-7 flex-col-reverse lg:flex-row">
+              <div class="flex{% if number_products != blank and number_products.size > 1 and section.settings.pagination == 'pagination' %} justify-between{% else %} justify-center{% endif %} items-center mt-3 md:mt-7 mb-7 flex-col-reverse lg:flex-row">
                 {%- if paginate.pages > 1 -%}
                   {% render 'pagination', paginate: paginate, anchor: '', paginate_type: section.settings.paginate_type, pagination: section.settings.pagination, products_per_page: products_per_page, focus_product: true %}
                 {%- else -%}
@@ -542,7 +438,6 @@
       </div>
   </div>
 </div>
-{% endif %}
 {% schema %}
 {
   "name": "Product grid",
