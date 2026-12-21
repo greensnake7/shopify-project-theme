@@ -1,0 +1,54 @@
+{% liquid 
+  assign visual_style_compact = true
+  if settings.visual_value_style != "compact"
+    assign visual_style_compact = false
+  endif
+%}
+{%- case presentation -%}
+  {%- when 'swatch' -%}
+    {%- liquid
+      assign swatch_value = null
+      if swatch.image
+        assign image_url = swatch.image | image_url: width: 50
+        assign swatch_value = 'url(' | append: image_url | append: ')'
+        assign swatch_focal_point = swatch.image.presentation.focal_point
+      elsif swatch.color
+        assign swatch_value = 'rgb(' | append: swatch.color.rgb | append: ')'
+      endif
+    -%}
+    
+    {% if visual_style_compact %}
+      <span
+        class="color-filter block h-7 w-7 min-w-7 rounded-full ml-0.5{% unless settings.filter_display_text %} mr-3{% endunless %}"
+        style="background: {{ swatch_value }};background-size: cover;{% if swatch_focal_point %}background-position: {{ swatch_focal_point }}{% endif %}"
+      ></span>
+    {% else %}
+      <span class="block h-17.5 w-17.5 min-w-17.5 overflow-hidden color-filter ml-0.5">
+        <span class="block w-full h-full"
+          style="background: {{ swatch_value }};background-size: cover;{% if swatch_focal_point %}background-position: {{ swatch_focal_point }}{% endif %}"></span>
+      </span>
+    {% endif %}
+  {%- when 'image' -%}
+    {% if filter_value.image %}
+      {% if visual_style_compact %}
+        <span class="color-filter block h-7 w-7 min-w-7 rounded-full overflow-hidden top-0 left-0 ml-0.5{% unless settings.filter_display_text %} mr-3{% endunless %}">
+          {{
+            filter_value.image
+            | image_url: width: 300
+            | image_tag: alt: '', class: 'object-cover w-full h-full'
+          }}
+        </span>
+      {% else %}
+        <span class="block h-17.5 w-17.5 min-w-17.5 overflow-hidden color-filter ml-0.5">
+          {{
+            filter_value.image
+            | image_url: width: 300
+            | image_tag: alt: '', class: 'w-full h-full object-cover top-0 left-0'
+          }}
+        </span>
+      {% endif %}
+    {% endif %}
+{%- endcase -%}
+{% if settings.filter_display_text %}
+  <span class="p-break-words inline-block w-full ml-3">{{ filter_value.label | escape }} ({{ filter_value.count }})</span>
+{% endif %}

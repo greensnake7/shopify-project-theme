@@ -1,0 +1,428 @@
+{%- liquid
+  assign theme_edges_type = settings.edges_type
+-%}
+{%- liquid
+  assign sort_by = results.sort_by | default: results.default_sort_by
+  assign total_active_values = 0
+  if results.url
+    assign results_url = results.url
+  else
+    assign terms = results.terms | escape
+    assign results_url = '?q=' | append: terms | append: '&options%5Bprefix%5D=last&sort_by=' | append: sort_by
+  endif
+  assign result_size = results.results_count
+-%}
+<div class="relative{% if filter_type == 'above' %} md:mb-3{% else %} mb-6 md:mb-7{% endif %}{% if sticky_filter and filter_type == 'aside' %} sticky top-[calc(var(--height-header)+70px)] duration-400 ease-in-out delay-100{% endif %}">
+  <p id="FacetsResultsStatus" class="sr-only" role="status"></p>
+  <div class="facets">
+    <template x-teleport="#header-filter">
+      <div id="FacetsWrapperDesktop"
+        class="flex justify-between border rounded-(--border-radius)"
+        x-data="{ isSticky: false }"
+        {% if sticky_filter %}
+          x-init="() => { 
+            const sectionAnnouncement = document.getElementById('x-announcement');
+            if (sectionAnnouncement) {
+              const isStickyAnnouncement = sectionAnnouncement.getAttribute('data-is-sticky');
+              const header = document.getElementById('x-header-container');
+              let isStickyHeader = false;
+              const onScroll = () => {
+                isStickyHeader = header.classList.contains('always-animation') || header.classList.contains('on-scroll-up-animation');
+                if (isStickyAnnouncement && isStickyHeader) {
+                  isSticky = $el.getBoundingClientRect().top <= (sectionAnnouncement.offsetHeight + header.offsetHeight + 2);
+                } else if (isStickyAnnouncement) {
+                  isSticky = $el.getBoundingClientRect().top <= sectionAnnouncement.offsetHeight + 2;
+                } else if (isStickyHeader) {
+                  isSticky = $el.getBoundingClientRect().top <= header.offsetHeight + 2;
+                } else {
+                  isSticky = $el.getBoundingClientRect().top <= 2;
+                }
+              };
+              window.addEventListener('scroll', onScroll);
+            }
+          }"
+          x-effect="setFilterHeaderHeight()"
+        {% endif %}
+      >
+        <div class="flex w-auto justify-between items-center">
+          {% if enable_filtering and results.filters != empty %}
+            <div class="{% unless show_filter %}md:hidden{% endunless %}">
+              <button 
+                id="btn-filter"
+                class="flex items-center cursor-pointer hover-text-link{% if filter_type != 'drawer' %} md:hidden{% endif %} m-2 bg-(--color-background-secondary)! rounded-(--border-radius)"
+                @click.prevent="show = true; $store.xOverlay.open()">
+                <span class="w-4 h-3 mr-2 ml-5">
+                  {% render 'icon-alls', icon: 'icon-filter' %}
+                </span>
+                <span class="pr-5 pt-2 pb-2{% if enable_sorting %} hidden md:block{% endif %}" tabindex="-1">Show filter</span>
+                {% if enable_sorting %}
+                  <span class="pr-5 pt-2 pb-2 md:hidden" tabindex="-1">Filter and sort</span>
+                {% endif %}
+              </button>
+              {% if filter_type != 'drawer' %}
+                <button 
+                  id="btn-filter-aside"
+                  class="items-center cursor-pointer hover-text-link hidden md:flex m-2 bg-(--color-background-secondary)! rounded-(--border-radius)"
+                  @click.prevent="showFilterAside = !showFilterAside">
+                  <span class="w-4 h-3 mr-2 ml-5">
+                    {% render 'icon-alls', icon: 'icon-filter' %}
+                  </span>
+                  <span class="pr-5 pt-2 pb-2" tabindex="-1">
+                    <span x-show="showFilterAside">Hide filter</span>
+                    <span x-show="!showFilterAside">Show filter</span>
+                  </span>
+                </button>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if enable_collection_count %}
+            <p id="ProductCount_header" class="hidden md:block pl-4 border-solid border-l w-max">
+              {% if search_page %}
+                {%- if result_size -%}
+                  {% if product_count <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
+                {%- elsif results.products_count == results.all_products_count -%}
+                  {% if product_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
+                {%- else -%}
+                  {% if product_count <= 1 %}{{ results.products_count }} of {{ results.all_products_count }} product{% else %}{{ results.products_count }} of {{ results.all_products_count }} products{% endif %}
+                {%- endif -%}
+              {% else %}
+                {% liquid               
+                  assign product_count = collection.products_count
+                  assign all_products_count = collection.all_products_count
+                %}
+                {%- if product_count == all_products_count -%}
+                  {% if product_count <= 1 %}{{ product_count }} product{% else %}{{ product_count }} products{% endif %}
+                {%- else -%}
+                  {% if product_count <= 1 %}{{ product_count }} of {{ all_products_count }} product{% else %}{{ product_count }} of {{ all_products_count }} products{% endif %}
+                {%- endif -%}
+              {% endif %}
+            </p>
+          {% endif %}          
+        </div>
+        <div class="flex items-center md:mr-0 mr-7"> 
+          <div class="{% if enable_filtering and results.filters != empty %}hidden{% else %}flex{% endif %} md:flex items-center m-2">
+            {%- if enable_sorting -%}
+              <div class="{% if enable_filtering and show_filter %}hidden{% else %}flex{% endif %} md:flex items-center bg-(--color-background-secondary) rounded-(--border-radius)">
+                <p class="whitespace-nowrap ml-2">
+                  Sort by:
+                </p>
+                <div class="flex relative ml-1 x-theme">
+                  {%- assign sort_by = results.sort_by | default: results.default_sort_by -%}
+                  <select
+                    id="FormSelectFilter"
+                    class="pt-2 pb-2 pr-7 pl-2 cursor-pointer border bg-transparent border-(--color-background)"
+                    name="sort_by"
+                    form="FacetFiltersForm"
+                    {% if enable_filtering and show_filter %}:disabled="!isDesktop"{% endif %}
+                    aria-label="{{ 'accessibility.sort_by' | t }}"
+                    aria-describedby="a11y-refresh-page-message"
+                    @change="onSubmit(0)"
+                  >
+                    {%- for option in results.sort_options -%}
+                      <option class="bg-(--color-background)" value="{{ option.value | escape }}"{% if option.value == sort_by %} selected="selected"{% endif %}>{{ option.name | escape }}</option>
+                    {%- endfor -%}
+                  </select> 
+                  <span class="absolute top-1/2 right-2 -translate-y-1/2 w-2.5">{% render 'icon-alls', icon: 'icon-caret' %}</span>
+                </div>
+              </div>
+            {%- endif -%}
+          </div>
+          {% if enable_collection_count %}
+            <p id="ProductCount_header" class="md:hidden hidden w-max">
+              {% if search_page %}
+                {%- if result_size -%}
+                  {% if product_count <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
+                {%- elsif results.products_count == results.all_products_count -%}
+                  {% if product_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
+                {%- else -%}
+                  {% if product_count <= 1 %}{{ results.products_count }} of {{ results.all_products_count }} product{% else %}{{ results.products_count }} of {{ results.all_products_count }} products{% endif %}
+                {%- endif -%}
+              {% else %}
+                {% liquid               
+                  assign product_count = collection.products_count
+                  assign all_products_count = collection.all_products_count
+                %}
+                {%- if product_count == all_products_count -%}
+                  {% if product_count <= 1 %}{{ product_count }} product{% else %}{{ product_count }} products{% endif %}
+                {%- else -%}
+                  {% if product_count <= 1 %}{{ product_count }} of {{ all_products_count }} product{% else %}{{ product_count }} of {{ all_products_count }} products{% endif %}
+                {%- endif -%}
+              {% endif %}
+            </p>
+          {% endif %} 
+        </div>
+      </div>
+    </template>
+    {% if show_filter %}
+      {% capture active_filters_html %}
+        <ul class="active-filter flex flex-wrap gap-2 mt-4 mb-4{% if filter_type != 'above' %} md:mb-5{% endif %}">
+          {%- for filter in results.filters -%}
+            {%- for value in filter.active_values -%}
+              <li>
+                <button 
+                  @click.prevent="removeFilter(`{{ value.url_to_remove }}`)" 
+                  class="pt-1.5 pb-1.5 pl-3 pr-3 cursor-pointer hover-text-link flex items-center bg-[color-mix(in_srgb,var(--color-text)_5%,transparent] rounded-(--border-radius)"
+                >
+                  <span class="active-filter-control">
+                    {{ value.label | escape }}
+                  </span>
+                  <span class="md:w-2.5 md:h-2.5 md:min-w-2.5 min-w-2 ml-2 w-2 h-2 cursor-pointer inline-block">{% render 'icon-alls', icon: 'icon-close' %}</span>
+                </button>
+              </li>
+            {%- endfor -%}
+            {% if filter.type == "price_range" %}
+              {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+                <li>
+                  <button 
+                    @click.prevent="removeFilter(`{{ filter.url_to_remove }}`)"
+                    class="pt-1.5 pb-1.5 pl-3 pr-3 cursor-pointer hover-text-link flex items-center bg-[color-mix(in_srgb,var(--color-text)_5%,transparent] rounded-(--border-radius)"
+                  >
+                    <span class="active-filter-control">
+                      {% if filter.min_value.value %}
+                        {% if settings.currency_code_enable %}
+                          {{ filter.min_value.value | money_with_currency }}
+                        {% else %}
+                          {{ filter.min_value.value | money }}
+                        {% endif %}
+                      {% else %}
+                        {% if settings.currency_code_enable %}
+                          {{ 0 | money_with_currency }}
+                        {% else %}
+                          {{ 0 | money }}
+                        {% endif %}
+                      {% endif %} - 
+                      {% if filter.max_value.value %}
+                        {% if settings.currency_code_enable %}
+                          {{ filter.max_value.value | money_with_currency }}
+                        {% else %}
+                          {{ filter.max_value.value | money }}
+                        {% endif %}
+                      {% else %}
+                        {% if settings.currency_code_enable %}
+                          {{ filter.range_max | money_with_currency }}
+                        {% else %}
+                          {{ filter.range_max | money }}
+                        {% endif %}
+                      {% endif %}
+                    </span>
+                    <span class="ml-2 md:w-2.5 md:h-2.5 md:min-w-2.5 min-w-2 w-2 h-2 inline-block">{% render 'icon-alls', icon: 'icon-close' %}</span>
+                  </button>
+                </li>
+              {%- endif -%}
+            {% endif %}
+          {%- endfor -%}
+          <li class="flex items-center type-aside:hidden ml-2 md:ml-4">
+            <button @click.prevent="removeFilter(`{{ results_url }}`)" class="cursor-pointer hover-text-link underline underline-offset-2">
+              <span>Clear all</span>
+            </button>
+          </li>
+        </ul>
+      {% endcapture %}
+
+      {% if enable_filtering and results.filters != empty %}
+        <form class="grid{% if filter_type != 'drawer' %} form-aside{% endif %}">
+          {% if filter_type != 'drawer' %}
+              {%- if results.terms -%}
+                <input type="hidden" name="q" value="{{ results.terms | escape }}">
+                <input name="options[prefix]" type="hidden" value="none">
+              {%- endif -%}
+              {% comment %} filter aside {% endcomment %}
+              {% if filter_type == 'aside' %}
+                <div class="pl-2.5 pr-2.5 overflow-auto scrollbar-body hidden md:block md:max-h-[80vh] type-aside">
+                  <div data-active-filter-tag>
+                    {% if active_filters_html contains 'active-filter-control' %}
+                      <div class="flex justify-between pb-3 border-b">
+                        <p class="p3 text-(--color-heading) font-semibold">Filter</p>
+                        <button @click.prevent="removeFilter(`{{ results_url }}`)" class="cursor-pointer hover-text-link underline underline-offset-2">
+                          <span>Clear all</span>
+                        </button>
+                      </div>
+                      {{ active_filters_html }}
+                    {% else %}
+                      <div class="flex justify-between pb-3 border-b">
+                        <p class="p3 text-(--color-heading) font-semibold">Filter</p>
+                      </div>
+                    {% endif %}
+                  </div>
+                  {%- for filter in results.filters -%}
+                    {% render 'input-filter', 
+                      filter: filter,
+                      filter_type: 'aside',
+                      index: forloop.index,
+                      expand_filter: expand_filter
+                    %}
+                  {%- endfor -%}
+                </div>
+              {% endif %}
+              {% comment %} end filter aside {% endcomment %}
+              {% if filter_type == 'above' %}
+                <div class="md:flex flex-wrap gap-2 hidden">
+                  {%- for filter in results.filters -%}
+                    {%- assign total_active_values = total_active_values | plus: filter.active_values.size -%}
+                    {% render 'input-filter', 
+                      filter: filter,
+                      filter_type: 'above',
+                      index: forloop.index,
+                      filter_above: true,
+                      expand_filter: false
+                    %}
+                  {%- endfor -%}
+                </div>
+                <div data-active-filter-tag class="hidden md:block">
+                  {% if active_filters_html contains 'active-filter-control' %}
+                    {{ active_filters_html }}
+                  {% endif %}
+                </div>
+              {% endif %}
+              {% if results.current_vendor or results.current_type %}
+                <input type="hidden" name="q" value="{{ results.current_vendor }}{{ results.current_type }}">
+              {% endif %}           
+          {% endif %}
+          <div data-active-filter-tag class="block md:hidden">
+            {% if active_filters_html contains 'active-filter-control' %}
+              {{ active_filters_html }}
+            {% endif %}
+          </div>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+<form id="FacetFiltersForm" class="grid form-drawer">
+  {%- if results.terms -%}
+    <input type="hidden" name="q" value="{{ results.terms | escape }}">
+    <input name="options[prefix]" type="hidden" value="none">
+  {%- endif -%}
+  {% if enable_filtering and results.filters != empty %}
+    <div x-show="show" 
+      id="ProductFilter"
+      class="fixed top-0 right-0 left-0 bottom-0 flex flex-col justify-end md:flex-row md:justify-start bg-[#acacac]/30 z-60"
+      @keyup.escape="show=false; $store.xOverlay.close()" x-cloak>
+      <div 
+        class="{% if theme_edges_type == 'rounded_corners' %}md:h-auto md:mt-2.5 md:mb-2.5 md:mr-2.5 md:ml-2.5 md:rounded-[10px]{% else %}md:h-full{% endif %} w-full md:w-96 relative bg-(--color-background)" 
+        x-show="show" 
+        x-cloak 
+        @click.away="show = false; $store.xOverlay.open()"
+        x-transition:enter="transition-all ease-in-out duration-500"
+        x-transition:enter-start="opacity-0 transform translate-y-1/3 md:-translate-x-1/3 md:translate-y-0"
+        x-transition:enter-end="opacity-100 transform translate-y-0 md:translate-x-0 md:translate-y-0"
+        x-transition:leave="transition-all ease-in-out duration-500"
+        x-transition:leave-end="opacity-0 transform translate-y-1/3 md:-translate-x-1/3 md:translate-y-0"
+      >  
+        <button 
+          id="CloseFilter" 
+          aria-label="{{ 'accessibility.close' | t }}"
+          class="icon-close-container group-close-btn rounded-full absolute right-2 top-2 md:top-2 cursor-pointer" 
+          @click.prevent="show = false; $store.xOverlay.close()">
+          {% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}
+        </button>
+        <div class="md:hidden pb-5 ml-5 mr-5 pt-5">
+          {%- unless results.filters == empty -%}
+            <p class="font-semibold p1 mb-2" tabindex="-1">Filter and sort</p>
+          {%- endunless -%}
+          <div>
+            {%- if section.settings.enable_collection_count -%}
+              <p id="ProductCountDrawer" class="md:border-l md:border-solid">
+                {%- if results.results_count -%}
+                  {% if results.results_count <= 1 %}{{ results.results_count }} result{% else %}{{ results.results_count }} results{% endif %}
+                {%- elsif results.products_count == results.all_products_count -%}
+                  {% if results.products_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
+                {%- else -%}
+                  {% if results.all_products_count <= 1 %}{{ results.products_count }} of {{ results.all_products_count }} product{% else %}{{ results.products_count }} of {{ results.all_products_count }} product{% endif %}
+                {%- endif -%}
+              </p>
+            {%- endif -%}
+            {% if search_page %}
+              <p id="ProductCountDrawer" class="md:border-l md:border-solid">
+                {%- if search.results_count -%}
+                  {% if search.results_count <= 1 %}{{ search.results_count }} result{% else %}{{ search.results_count }} results{% endif %}
+                {%- elsif search.products_count == search.all_products_count -%}
+                  {% if search.products_count <= 1 %}{{ search.products_count }} product{% else %}{{ search.products_count }} products{% endif %}
+                {%- else -%}
+                  {% if search.all_products_count <= 1 %}{{ search.products_count }} of {{ search.all_products_count }} product{% else %}{{ search.products_count }} of {{ search.all_products_count }} product{% endif %}
+                {%- endif -%}
+              </p>
+            {% endif %}
+          </div>
+        </div>
+        <div class="pl-5 pr-5 md:pl-9 md:pr-9 overflow-auto pt-0 mb-12 md:pt-10 md:mb-10 max-h-[50vh] md:max-h-[calc(100vh-80px)] scrollbar-body"> 
+          {%- if enable_sorting -%}
+            <div class="md:hidden">
+              <div class="flex border-b border-solid pt-3 pb-7 relative justify-between items-center">
+                <p>
+                  <label for="SortBy">Sort by:</label>
+                </p>
+                <div class="flex justify-between relative x-theme">
+                  {%- assign sort_by = results.sort_by | default: results.default_sort_by -%}
+                  <select
+                    class="cursor-pointer pt-1 pb-1 pl-2 pr-7 bg-transparent"
+                    name="sort_by"
+                    aria-describedby="a11y-refresh-page-message"
+                    @change="onSubmit(0)"
+                    :disabled="isDesktop"
+                    aria-label="{{ 'accessibility.sort_by' | t }}"
+                  >
+                    {%- for option in results.sort_options -%}
+                      <option class="bg-(--color-background)" value="{{ option.value | escape }}"{% if option.value == sort_by %} selected="selected"{% endif %}>{{ option.name | escape }}</option>
+                    {%- endfor -%}
+                  </select>
+                  <span class="w-3 absolute right-2 top-1/2 -translate-y-1/2">{% render 'icon-alls', icon: 'icon-caret' %}</span>
+                </div>
+              </div>
+            </div>
+          {%- endif -%}           
+          {% if show_filter %}
+            <div class="{% if filter_type != 'drawer' %}md:hidden{% endif %}" id="active-filter-tag-mobile">
+              {% if active_filters_html contains 'active-filter-control' %}
+                {{ active_filters_html }}
+              {% endif %}
+            </div>
+            {%- for filter in results.filters -%}
+              {%- assign total_active_values = total_active_values | plus: filter.active_values.size -%}
+              {% render 'input-filter', 
+                filter: filter,
+                filter_type: 'drawer',
+                index: forloop.index,
+                expand_filter: expand_filter
+              %}
+            {%- endfor -%}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  {% comment %} end filter drawer {% endcomment %}
+  {% if results.current_vendor or results.current_type %}
+    <input type="hidden" name="q" value="{{ results.current_vendor }}{{ results.current_type }}">
+  {% endif %}
+  {% if collection_page and number_products != blank %}
+    <div id="ProductPerPage">
+      <template x-teleport="#perpage-collection">
+        <div class="flex items-center justify-center md:justify-start mb-5 lg:mb-0{% if number_products.size < 2 %} hidden{% endif %}">
+          <p class="w-max font-normal">Show</p>
+          <div class="w-fit relative flex items-center mr-3 ml-3 x-theme">
+            <select 
+              class="cursor-pointer font-medium pt-1 pb-1 bg-transparent border border-solid pl-3 pr-8{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}" 
+              @change="renderPagination()" 
+            >
+              {%- for number in number_products -%}
+                <option 
+                  class="bg-(--color-background) cursor-pointer"
+                  value="{{ number }}"
+                  {% if products_per_page == number %} selected="selected"{% endif %}
+                >
+                  {{ number | escape }}
+                </option>
+              {%- endfor -%}
+            </select>
+            <span class="w-3 pointer-events-none absolute select-none right-2 top-1/2 -translate-y-1/2">
+              {% render 'icon-alls', icon: 'icon-caret' %}
+            </span>
+          </div>
+          <p class="w-max font-normal">per page</p>
+        </div>
+      </template>
+    </div>
+  {% endif %}
+</form>
+<script src="{{ 'facets.js' | asset_url }}" defer="defer"></script>

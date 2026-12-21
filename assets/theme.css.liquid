@@ -37,16 +37,6 @@ select {
   border-radius: var(--border-radius);
 }
 
-select {
-  background-color: var(--color-background);
-  color: currentcolor;
-}
-
-dialog {
-  background-color: var(--color-background);
-  color: var(--color-foreground);
-}
-
 p {
   text-wrap: pretty;
 }
@@ -816,3 +806,15 @@ a.effect-inline, button.effect-inline {
   height: 65%;
   background-image: linear-gradient(transparent, var(--color-background));
 }
+.input:not(:-moz-placeholder-shown)~.input_not_empty\:top-3{top:0.75rem}
+.input:not(:placeholder-shown)~.input_not_empty\:top-3{top:0.75rem}
+.input:not(:-moz-placeholder-shown)~.input_not_empty\:top-1{top:0.25rem}
+.input:not(:placeholder-shown)~.input_not_empty\:top-1{top:0.25rem}
+.input:not(:-moz-placeholder-shown)~.input_not_empty\:top-2\.5{top:0.625rem}
+.input:not(:placeholder-shown)~.input_not_empty\:top-2\.5{top:0.625rem}
+.input:not(:-moz-placeholder-shown)~.input_not_empty\:text-normal{font-size:var(--font-size-caption)}
+.input:not(:placeholder-shown)~.input_not_empty\:text-normal{font-size:var(--font-size-caption)}
+.input:focus~.input_focus\:top-3{top:0.75rem}
+.input:focus~.input_focus\:top-1{top:0.25rem}
+.input:focus~.input_focus\:top-2\.5{top:0.625rem}
+.input:focus~.input_focus\:text-normal{font-size:var(--font-size-caption)}

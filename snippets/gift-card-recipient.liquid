@@ -47,7 +47,7 @@
         </template>
       </ul>
     </div>
-    <div id="form-gift-card-{{ section.id }}" class="recipient-fields bg-[color-mix(in_srgb,var(--color-text)_5%.transparent)] pt-5 pb-5 pl-5 pr-5 lg:pt-8 lg:pb-8 lg:pr-8 lg:pl-8" x-cloak :class="showForm ? 'block': 'hidden'">
+    <div id="form-gift-card-{{ section.id }}" class="recipient-fields bg-[color-mix(in_srgb,var(--color-text)_5%,transparent)] pt-5 pb-5 pl-5 pr-5 lg:pt-8 lg:pb-8 lg:pr-8 lg:pl-8 {% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}" x-cloak :class="showForm ? 'block': 'hidden'">
       <div class="recipient-field">
         <div class="mb-3 lg:mb-4 relative">
           <input
@@ -57,14 +57,14 @@
             form="{{ product_form_id }}"
             value="{{ form.email }}"
             id="Recipient-email-{{ section.id }}"
-            class="recipient_input bg-(--color-background) border w-full pl-5 pr-5 lg:pl-6 lg:pr-6 pt-5 pb-1.5 focus:outline-none focus:border-current input placeholder:opacity-0{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}"
+            class="recipient_input bg-(--color-background) border w-full pl-5 pr-5 lg:pl-6 lg:pr-6 pt-5 pb-1.5 focus:outline-none focus:border-current input placeholder:opacity-0{% if settings.edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
             placeholder="Email"
             x-on:change="onChangeInput($el)"
             :disabled="!showForm"
             :required="showForm"
           >
             <label 
-              class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:fs-caption input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:fs-caption" 
+              class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:text-normal input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:text-normal" 
               for="Recipient-email-{{ section.id }}"
             >
               <span class="recipient-email-label required">Recipient email</span>
@@ -97,7 +97,7 @@
             :disabled="!showForm"
           >
           <label 
-            class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:fs-caption input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:fs-caption" 
+            class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:text-normal input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:text-normal" 
             for="Recipient-name-{{ section.id }}">
             Recipient name (optional)
           </label>
@@ -105,9 +105,11 @@
       </div>
 
       <div class="recipient-field">
-        {%- assign max_chars_message = 200 -%}
-        {%- assign max_chars_message_rendered = '{{ max_chars }} characters max' -%}
-        {%- assign message_label_rendered = 'Message (optional)' -%}
+        {% liquid
+          assign max_chars_message = 200
+          assign max_chars_message_rendered = max_chars_message | append: ' characters max'
+          assign message_label_rendered = 'Message (optional)'
+        %}
         <div class="mb-3 relative">
           <textarea
             rows="5"
@@ -123,7 +125,7 @@
             {{ form.message }}
           </textarea>
           <label 
-            class="absolute top-3 md:top-4 left-5 lg:left-6 input_focus:fs-caption input_focus:top-1 input_not_empty:top-1 input_not_empty:fs-caption" 
+            class="absolute top-3 md:top-4 left-5 lg:left-6 input_focus:text-normal input_focus:top-1 input_not_empty:top-1 input_not_empty:text-normal" 
             for="Recipient-message-{{ section.id }}">
             {{ message_label_rendered }}
           </label>
@@ -135,7 +137,7 @@
         <div class="relative">
           <input
             x-ref="recipient_send_on"
-            class="recipient_input border min-h-11.25 h-11 lg:h-auto w-full pl-5 pr-5 lg:pl-6 lg:pr-6 pt-5 pb-1 md:pt-5 md:pb-2 bg-(--color-background) focus:outline-none focus:border-current input placeholder:opacity-0{% if settings.edges_type == 'rounded_corners' %} rounded-md{% endif %}"
+            class="recipient_input border min-h-11.25 h-11 lg:h-auto w-full pl-5 pr-5 lg:pl-6 lg:pr-6 pt-5 pb-1 md:pt-5 md:pb-2 bg-(--color-background) focus:outline-none focus:border-current input placeholder:opacity-0{% if settings.edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
             type="date"
             id="Recipient-send-on-{{ section.id }}"
             name="properties[Send on]"
@@ -148,7 +150,7 @@
             :max="new Date(Date.now() + 90*24*60*60*1000).toLocaleDateString('en-CA')"
           >
           <label
-            class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:fs-caption input_focus:top-3 input_not_empty:top-3 input_not_empty:fs-caption"
+            class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:text-normal input_focus:top-3 input_not_empty:top-3 input_not_empty:text-normal"
             for="Recipient-send-on-{{ section.id }}">
             Send on (optional)
           </label>

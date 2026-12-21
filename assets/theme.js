@@ -1,3 +1,9 @@
+const installMediaQueryWatcher = (mediaQuery, changedCallback) => {
+  const mq = window.matchMedia(mediaQuery);
+  mq.addEventListener('change', e => changedCallback(e.matches));
+  changedCallback(mq.matches);
+};
+
 window.xViewport = {
   innerWidth: 0,
   innerHeight: 0
@@ -112,18 +118,6 @@ requestAnimationFrame(() => {
 
 requestAnimationFrame(() => {
   document.addEventListener('alpine:init', () => {
-    Alpine.store('xVariantPickerSizeChart', {
-      openSizeChart: false ,
-      sizeChartFocus() {
-        Alpine.store('xFocusElement').trapFocus('VariantPickerSizeChart','CloseVariantPickerSizeChart');
-      },
-      sizeChartRemoveFocus() {
-        const activeElement = document.getElementById('OpenVariantPickerSizeChart');
-        Alpine.store('xFocusElement').removeTrapFocus(activeElement);
-        this.openSizeChart = false; 
-        Alpine.store('xOverlay').close();
-      }
-    })
     Alpine.store('xHelper', {
       toUpdate: [],
       requestControllers: new Map(),
@@ -303,70 +297,22 @@ requestAnimationFrame(() => {
         clearTimeout(this.hideTimer);
         this.show= true;
         Alpine.store('xOverlay').open();
-        this.opener = opener;
-        if (opener) this.focusWhenVisible('#mobile-navigation .x-block-mobile-nav-close [role="button"]');
       },
       close() {
         this.show = false;
         clearTimeout(this.hideTimer);
         Alpine.store('xOverlay').close();
-        if (this.opener && this.hasFocus()) this.opener.focus({ preventScroll: true });
-        this.opener = null;
       },
       setActiveLink(linkId, opener = null) {
         this.currentMenuLinks.push(linkId);
-        if (opener) {
-          this.linkOpeners[linkId] = opener;
-          this.focusWhenVisible(`#mobile-navigation [data-menu-back="${linkId}"]`);
-        }
       },
       removeActiveLink(linkId) {
         const index = this.currentMenuLinks.indexOf(linkId);
         if (index === -1) return;
-        const opener = this.linkOpeners[linkId];
-        const removedLinks = this.currentMenuLinks.splice(index);
-        removedLinks.forEach((id) => {
-          delete this.linkOpeners[id];
-        });
-        if (opener && this.hasFocus()) {
-          opener.focus({ preventScroll: true });
-        }
+        this.currentMenuLinks.splice(index);
       },
       resetMenu() {
         this.currentMenuLinks = [];
-        this.linkOpeners = {};
-      },
-      hasFocus() {
-        const drawer = document.getElementById('mobile-navigation');
-        return !!drawer && drawer.contains(document.activeElement);
-      },
-      focusWhenVisible(selector, tries = 30) {
-        requestAnimationFrame(() => {
-          const el = document.querySelector(selector);
-          if (!el) return;
-          if (el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible') {
-            el.focus({ preventScroll: true });
-          } else if (tries > 0) {
-            this.focusWhenVisible(selector, tries - 1);
-          }
-        });
-      },
-      trapTab(event, root) {
-        const panels = [...root.querySelectorAll('.menu-drawer')].filter(panel => panel.getClientRects().length > 0 && getComputedStyle(panel).visibility === 'visible');
-        const container = panels.length ? panels[panels.length - 1] : root;
-        const items = Alpine.store('xFocusElement').getFocusable(container);
-        if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        const active = document.activeElement;
-        const outside = !container.contains(active);
-        if (event.shiftKey && (active === first || outside)) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && (active === last || outside)) {
-          event.preventDefault();
-          first.focus();
-        }
       },
       scrollTop(el = null) { 
         document.getElementById('menu-navigation').scrollTop = 0; 
@@ -1098,7 +1044,6 @@ requestAnimationFrame(() => {
 
     Alpine.store('xCartHelper', {
       currentItemCount: 0,
-      cartFocus: null,
       validated: true,
       openField: '',
       openDeliveryDateField: '',
@@ -1250,7 +1195,6 @@ requestAnimationFrame(() => {
             resSection = await res.json();
           }
         }
-        const focusState = this.captureCartFocus();
         this.getSectionsToRender().forEach((section => {
           section.selector.split(',').forEach((selector) => {
             const sectionElement = document.querySelector(selector);
@@ -1260,56 +1204,6 @@ requestAnimationFrame(() => {
             }
           })
         }));
-        this.restoreCartFocus(focusState);
-      },
-      trackCartFocus(el) {
-        const row = el.closest('tr.cart-item');
-        const rows = row ? Array.from(row.parentElement.children).filter((r) => r.matches('tr.cart-item')) : [];
-        this.cartFocus = { id: el.id || '', row: row ? rows.indexOf(row) : -1 };
-      },
-      captureCartFocus() {
-        const drawer = document.getElementById('CartDrawer');
-        if (!drawer || !Alpine.store('xMiniCart').open) return null;
-
-        const active = document.activeElement;
-        if (drawer.contains(active)) {
-          this.trackCartFocus(active);
-        } else if (active && active !== document.body) {
-          return null;
-        }
-        return this.cartFocus ? { ...this.cartFocus } : null;
-      },
-      restoreCartFocus(state) {
-        if (!state) return;
-
-        requestAnimationFrame(() => {
-          const drawer = document.getElementById('CartDrawer');
-          if (!drawer || !Alpine.store('xMiniCart').open) return;
-
-          const isUsable = (el) => el && drawer.contains(el) && !el.disabled && el.getClientRects().length > 0;
-          let target = state.id ? document.getElementById(state.id) : null;
-          const kept = isUsable(target);
-          if (!kept) {
-            const rows = drawer.querySelectorAll('tr.cart-item');
-            const row = state.row > -1 ? (rows[state.row] || rows[rows.length - 1]) : null;
-            target = row ? row.querySelector('td:not(.children-container) .product-info-column-1 a[href]') : null;
-            if (!isUsable(target)) target = Alpine.store('xFocusElement').getFocusable(drawer)[0];
-          }
-          if (target && document.activeElement !== target) target.focus();
-          this.announceCart(kept ? target : null);
-        });
-      },
-      announceCart(control) {
-        const region = document.getElementById('CartDrawer-LiveRegionText');
-        if (!region) return;
-
-        const quantityInput = control ? control.closest('.cart-item__quantity, .cart-child-item__quantity')?.querySelector('input[type="number"]') : null;
-        const message = quantityInput
-          ? `${quantityInput.getAttribute('aria-label')}: ${quantityInput.value}`
-          : document.getElementById('update-cart')?.dataset.liveCount;
-
-        region.textContent = '';
-        setTimeout(() => { region.textContent = message || ''; }, 100);
       }
     });
 
@@ -1358,7 +1252,6 @@ requestAnimationFrame(() => {
         .then(response => {
           requestAnimationFrame(() => {
             setTimeout(() => {
-              const focusState = Alpine.store('xCartHelper').captureCartFocus();
               Alpine.store('xCartHelper').getSectionsToRender().forEach((section => {
                 section.selector.split(',').forEach((selector) => {
                   const sectionElement = document.querySelector(selector);
@@ -1367,7 +1260,6 @@ requestAnimationFrame(() => {
                   }
                 })
               }));
-              Alpine.store('xCartHelper').restoreCartFocus(focusState);
               this.loading = false;
             }, 0)
           });

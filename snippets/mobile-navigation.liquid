@@ -34,7 +34,6 @@
     role="dialog"
     aria-modal="true"
     aria-label="Menu"
-    @keydown.tab="$store.xMobileNav.trapTab($event, $el)"
     @keydown.escape="$store.xMobileNav.close()"
     @click.away="setTimeout(() => { $store.xMobileNav.close(); }, 0)"
   >

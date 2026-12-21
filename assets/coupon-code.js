@@ -322,11 +322,11 @@ if (!window.XTheme.loadedScript.has('coupon-code.js')) {
         },
         showPromoCodeDetail() {
           this.show = true;
-          Alpine.store('xPopup').open = true;
+          Alpine.store('xOverlay').open();
         },
         close() {
           this.show = false;
-          Alpine.store('xPopup').close();
+          Alpine.store('xOverlay').close();
         },
         removeDiscountCode(el, isCart=false) {
           Alpine.store('xCouponCodeDetail').discountFaild = false;

@@ -81,7 +81,6 @@
   class="{{ settings.cart_type }} text-(--color-text) pointer-events-auto"
   x-data="xCart"
   x-init="$store.xMiniCart.type = '{{ settings.cart_type }}'{% if settings.enable_save_share_cart %}; $store.xCartShare.handleShareCart(){% endif %}; updateEstimateShippingAll($el); $watch('$store.xMiniCart.open', (open) => { if (open) { document.getElementById('CartDrawerViewEvent')?.dispatchViewEvent?.(); } else {} });"
-  @focusin="$store.xCartHelper.trackCartFocus($event.target)"
   x-show="$store.xMiniCart.open"
   @keydown.escape="setTimeout(() => { $store.xMiniCart.hideCart(); }, 0)"
   x-cloak
@@ -228,7 +227,7 @@
             {% endif %}
             {% comment %} Cart items {% endcomment %}
             <div {% if is_update_date %}x-intersect.once="updateDate(`{{ update_date_string }}`)"{% endif %} 
-              class="relative px-5 lg:px-9 bg-[color-mix(in_srgb, var(--colors-text)_5%, transparent)] lg:bg-none overflow-auto scrollbar-body scrollbar-visible flex-1 z-20 pt-2 pb-8 md:max-h-screen xl:pt-3" 
+              class="relative px-5 lg:px-9 bg-[color-mix(in_srgb,var(--color-text)_5%,transparent)] lg:bg-none overflow-auto scrollbar-body scrollbar-visible flex-1 z-20 pt-2 pb-8 md:max-h-screen xl:pt-3" 
               :class="{ 'pointer-events-none' : loading {% if settings.cart_upsell_position == 'aside' %}, 'lg:w-7/12 min-h-50' : show, 'lg:pr-5 {% if settings.enable_upsell_minicart %}max-h-96{% else %}max-h-full{% endif %} h-full': !show{% endif %} }"
             >
               {%- if settings.enable_featured_discount -%}<div class="x-undo-remove-discount-container-{{ section.id }}"></div>{%- endif -%}
