@@ -1,0 +1,218 @@
+{% liquid
+  assign theme_edges_type = settings.edges_type
+  assign rounded_corners = false
+  if theme_edges_type == 'rounded_corners'
+    assign rounded_corners = true
+  endif
+  assign image_loading = 'lazy'
+  assign video_poster_alt = video_alt | default: video.alt | default: video.preview_image.alt | escape
+  assign replace_tag_img_poster = '<img loading="lazy" alt="' | append: video_poster_alt | append: '" '
+%}
+{%- capture button_play -%}
+  <div class="button-play absolute top-1/2 left-1/2{% if enable_video_autoplay %} hidden{% endif %}" aria-hidden="true">
+    <div class="cursor-pointer absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-15 h-15 md:w-15 md:h-15 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transaprent)] bg-opacity-30 disabled:cursor-not-allowed">
+      <span class="pointer-events-none duration-200 bg-button-play absolute w-4 h-5 md:w-4 md:h-5 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-primary-button-text)">
+        {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
+      </span>
+    </div>
+  </div>
+{%- endcapture -%}
+{%- capture button_toggle -%}
+  {%- unless is_social_feeds or is_social_feeds_popup_video or hide_toggle -%}
+    {%- render 'video-toggle-button', video_type: video_type -%}
+  {%- endunless -%}
+{%- endcapture -%}
+{% capture onload %}requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });{% endcapture %}
+{%- if enable_video_autoplay -%}
+  {% if video_type == 'video_select' %}
+    {% liquid
+      if is_social_feeds_popup_video and media_ratio == 'natural'
+        assign class_video = "w-full h-full absolute top-0 left-0 video object-contain z-0 animate-Xpulse skeleton-image"
+      else
+        assign class_video = "w-full h-full absolute top-0 left-0 video object-cover z-0 animate-Xpulse skeleton-image"
+      endif
+      if theme_edges_type == 'rounded_corners'
+        if is_social_feeds_popup_video
+          if media_ratio != 'aspect-[9/16]'
+            assign class_video = class_video | append: " rounded-[10px] lg:rounded-tr-none lg:rounded-br-none lg:rounded-tl-[10px] lg:rounded-bl-[10px]"
+          else
+            assign class_video = class_video | append: " rounded-[10px] lg:rounded-none"
+          endif
+        elsif is_product_highlight or is_collapsible_tab
+        else
+          assign class_video = class_video | append: " rounded-[10px]"
+        endif
+      endif
+    %}
+    {% capture video_attributes %}onloadeddata="{{ onload }}"{% endcapture %}
+    <div class="min-h-px">
+      {% if video_looping %}
+        {% render 'video-element', video: video, muted: true, preload: 'none', class: class_video, attributes: video_attributes %}
+      {% elsif is_social_feeds_popup_video or is_social_feeds %}
+        <template x-if="intersect">
+          {% if is_social_feeds %}
+            {% render 'video-element', video: video, autoplay: enable_video_autoplay, loop: true, class: class_video, attributes: video_attributes %}
+          {% else %}
+            {% render 'video-element', video: video, autoplay: enable_video_autoplay, loop: true, controls: true, class: class_video, attributes: video_attributes %}
+          {% endif %}
+        </template>
+      {% else %}
+        {% render 'video-element', video: video, autoplay: enable_video_autoplay, loop: true, class: class_video, attributes: video_attributes %}
+      {% endif %}
+      {% if show_sound_control %}
+        {% if is_social_feeds %}
+          <button x-data="{ muted: true }" class="button-sound-control max-w-12 max-h-12 {% if columns_mobile == 1 %}w-12 h-12 pt-4 pb-4 pl-4 pr-4{% else %}w-7.5 h-7.5 pt-2 pb-2 pl-2 pr-2{% endif %} lg:p-0 lg:w-1/5 lg:h-auto lg:aspect-square bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transaprent)] bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-3 cursor-pointer bottom-3" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" aria-label="{{ 'accessibility.sound_control' | t }}">
+            <span class="{% if columns_mobile == 1 %}w-4 h-5{% else %}w-auto h-auto{% endif %} lg:w-1/3 lg:h-1/3 text-(--color-primary-button-text)" x-show="muted">
+              {% render 'icon-media', icon: 'icon-unmute' %}
+            </span>
+            <span class="{% if columns_mobile == 1 %}w-4 h-5{% else %}w-auto h-auto{% endif %} lg:w-1/3 lg:h-1/3 text-(--color-primary-button-text)" x-show="!muted" x-cloak>
+              {% render 'icon-media', icon: 'icon-mute' %}
+            </span>
+          </button>
+        {% else %}
+          <div tabindex="0" role="button" x-data="{ muted: true }" class="button-sound-control {% if video_looping %} lg:opacity-0 group-hover:lg:opacity-100 transition-opacity duration-300{% endif %} bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transaprent)] bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-2 cursor-pointer w-8.75 h-8.75 md:w-8.5 md:h-8.5{% if section.settings.product_card_position == 'on' and section.settings.video_layout == 'aspect-9/16' %} top-2 {% else %} {% if video_looping %}top-2{% else %}bottom-2{% endif %}{% endif %}" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()" aria-label="{{ 'accessibility.sound_control' | t }}">
+            <span class="w-4.5 h-4.5 lg:w-4.5 lg:h-4.5 text-(--color-primary-button-text)" x-show="muted">
+              {% render 'icon-media', icon: 'icon-unmute' %}
+            </span>
+            <span class="w-4.5 h-4.5 lg:w-4.5 lg:h-4.5 text-(--color-primary-button-text)" x-show="!muted" x-cloak>
+              {% render 'icon-media', icon: 'icon-mute' %}
+            </span>
+          </div>
+        {% endif %}
+      {% endif %}
+      {{ button_play }}{{ button_toggle }}
+    </div>
+  {% endif %}
+{%- else -%}
+  {% if is_social_feeds %}
+    {% assign button_play = blank %}
+  {% endif %}
+  {%- liquid
+    if video_type == 'video_select'
+      if cover_image == blank
+        assign cover_image = video.preview_image
+      endif
+    endif
+  -%}
+  {% if cover_image != blank %}
+    {% if cover_image != blank %}
+      <picture>
+        <source
+          srcset="{{ cover_image | image_url: width: 375 }} 375w,
+          {{ cover_image | image_url: width: 450 }} 450w,
+          {{ cover_image | image_url: width: 750 }} 750w,
+          {{ cover_image | image_url: width: 900 }} 900w,
+          {{ cover_image | image_url: width: 1100 }} 1100w,
+          {{ cover_image | image_url: width: 1500 }} 1500w"
+          media="(max-width: 767px)"
+          width="{{ cover_image.width }}"
+          height="{{ cover_image.height }}"
+        />
+        <img
+          srcset="{{ cover_image | image_url: width: 375 }} 375w,
+          {{ cover_image | image_url: width: 450 }} 450w,
+          {{ cover_image | image_url: width: 750 }} 750w,
+          {{ cover_image | image_url: width: 900 }} 900w,
+          {{ cover_image | image_url: width: 1100 }} 1100w,
+          {{ cover_image | image_url: width: 1500 }} 1500w,
+          {{ cover_image | image_url: width: 1780 }} 1780w,
+          {{ cover_image | image_url: width: 2000 }} 2000w,
+          {{ cover_image | image_url: width: 3000 }} 3000w,
+          {{ cover_image | image_url: width: 3840 }} 3840w"
+          sizes="100vw"
+          src="{{ cover_image | image_url: width: 3840 }}"
+          alt="{{ cover_image.alt | escape }}"
+          class="object-cover z-10 absolute top-0 left-0 h-full w-full img-thumbnail flex animate-Xpulse skeleton-image{% if rounded_corners %} rounded-[10px]{% endif %}"
+          loading="{{ image_loading }}"
+          onload="{{ onload }}"
+          width="{{ cover_image.width }}"
+          height="{{ cover_image.height }}"
+          style="object-position:{{ cover_image.presentation.focal_point }};"
+        >
+      </picture>
+    {% elsif video_type == 'youtube' %}
+      <div
+        class="absolute h-full w-full video">
+        {% # theme-check-disable RemoteAsset %}
+        <picture>
+          <source type="image/webp" srcset="{{ video_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+          <source type="image/jpeg" srcset="{{ video_id | prepend: 'https://i.ytimg.com/vi/' | append: '/maxresdefault.jpg' }}">
+          <img 
+            src="{{ video_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}"
+            loading="{{ image_loading }}"
+            class="w-full h-full object-cover animate-Xpulse skeleton-image{% if rounded_corners %} rounded-[10px]{% endif %}"
+            onload="{{ onload }}"
+            alt="{{ video_alt | escape }}" 
+            width="1280" 
+            height="890"
+          />
+        </picture>
+        {% # theme-check-enable RemoteAsset %}
+      </div>
+    {% endif %}
+    {{ button_play }}{{ button_toggle }}
+    {%- assign video_class = 'w-full h-full absolute top-0 left-0 video object-cover' -%}
+    {%- if rounded_corners -%}
+      {%- assign video_class = video_class | append: ' rounded-[10px]' -%}
+    {%- endif -%}
+    {% if video_type == 'video_select' %}
+      <div x-data="{isHovered: false}" class="min-h-px">
+        {{ video
+          | video_tag:
+            image_size: "1100x",
+            loop: false,
+            controls: true,
+            muted: false,
+            class: video_class,
+            alt: video_alt,
+            poster: '',
+            preload: false
+            | replace: '<video ', '<video x-on:mouseover="isHovered = true" x-on:mouseleave="isHovered = false" :controls="isHovered" '
+            | replace: '<img ', replace_tag_img_poster
+        }}
+      </div>
+    {% endif %}
+  {% else %}
+    {% if video_type == 'youtube' %}
+      {% # theme-check-disable RemoteAsset %}
+      <div
+        class="absolute h-full w-full video">
+        <picture>
+          <source type="image/webp" srcset="{{ video_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+          <source type="image/jpeg" srcset="{{ video_id | prepend: 'https://i.ytimg.com/vi/' | append: '/maxresdefault.jpg' }}">
+          <img 
+            src="{{ video_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}" 
+            loading="{{ image_loading }}"
+            class="w-full h-full object-cover animate-Xpulse skeleton-image{% if rounded_corners %} rounded-[10px]{% endif %}"
+            onload="{{ onload }}"
+            alt="{{ video_alt | escape }}"
+            width="1280"
+            height="890"
+          />
+        </picture>
+      </div>
+      {% # theme-check-enable RemoteAsset %}
+      {{ button_play }}{{ button_toggle }}
+    {% elsif video_type == 'video_select' %}
+      {%- assign video_class = 'w-full h-full absolute video object-cover' -%}
+      {%- if rounded_corners -%}
+        {%- assign video_class = video_class | append: ' rounded-[10px]' -%}
+      {%- endif -%}
+      <div x-data="{isHovered: false}">
+        {{ video
+          | video_tag:
+            image_size: "1100x",
+            loop: false,
+            controls: true,
+            muted: false,
+            class: video_class,
+            alt: video_alt,
+            preload: false
+            | replace: '<video ', '<video x-on:mouseover="isHovered = true" x-on:mouseleave="isHovered = false" :controls="isHovered" '
+            | replace: '<img ', replace_tag_img_poster
+        }}
+        {{ button_play }}{{ button_toggle }}
+      </div>
+    {% endif %}
+  {% endif %}
+{%- endif -%}

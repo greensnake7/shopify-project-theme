@@ -1,0 +1,18 @@
+{%- liquid
+  assign mp4_sources = video.sources | where: 'format', 'mp4'
+-%}
+<video
+  playsinline
+  loading="{{ loading | default: 'lazy' }}"
+  {% if autoplay %}autoplay preload="metadata"{% else %}preload="{{ preload | default: 'none' }}"{% endif %}
+  {% if loop %}loop{% endif %}
+  {% if muted or autoplay %}muted{% endif %}
+  {% if controls %}controls{% endif %}
+  {% if class != blank %}class="{{ class }}"{% endif %}
+  {% if poster and video.preview_image != blank %}poster="{{ video.preview_image | image_url: width: 1100 }}"{% endif %}
+  {{ attributes }}
+>
+  {%- for source in mp4_sources -%}
+    <source src="{{ source.url }}" type="{{ source.mime_type }}">
+  {%- endfor -%}
+</video>

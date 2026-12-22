@@ -1321,6 +1321,82 @@
         "label": "Image ratio"
       },
       {
+        "type": "select",
+        "id": "product_image_type",
+        "default": "hover_to_reveal_second_image",
+        "label": "Image effect",
+        "options": [
+          {
+            "value": "hover_to_reveal_second_image",
+            "label": "Reveal second image"
+          },
+          {
+            "value": "slide_img",
+            "label": "Image carousel"
+          },
+          {
+            "value": "none",
+            "label": "None"
+          }
+        ]
+      },
+      {
+        "type": "select",
+        "id": "product_card_effect_reveal_image",
+        "default": "fade",
+        "options": [
+          {
+            "value": "fade",
+            "label": "Fade"
+          },
+          {
+            "value": "slide",
+            "label": "Slide"
+          }
+        ],
+        "label": "Product card image reveal effect"
+      },
+      {
+        "type": "range",
+        "id": "number_of_additional_images",
+        "min": 2,
+        "max": 4,
+        "step": 1,
+        "label": "Number of additional images",
+        "default": 3
+      },
+      {
+        "type": "range",
+        "id": "change_slides_speed",
+        "min": 0,
+        "max": 4,
+        "step": 1,
+        "unit": "s",
+        "label": "Change slides every",
+        "default": 2,
+        "visible_if": "{{ settings.product_image_type == 'slide_img' }}"
+      },
+      {
+        "type": "select",
+        "id": "info_alignment_card_product",
+        "default": "left",
+        "label": "Content alignment",
+        "options": [
+          {
+            "value": "left",
+            "label": "Left"
+          },
+          {
+            "value": "center",
+            "label": "Center"
+          },
+          {
+            "value": "right",
+            "label": "Right"
+          }
+        ]
+      },
+      {
         "type": "header",
         "content": "Variant picker"
       },

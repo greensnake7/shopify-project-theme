@@ -121,7 +121,7 @@
       class="splide__slide x-splide-slide  product-media--video w-full{% if product_featured_media_id == media.id %} featured-image{% endif %}{% if media_layout == 'thumbnail_slider' %} media-slide{% endif %}"
     >
       <div
-        {% comment %} x-intersect="videoHandleIntersect()" {% endcomment %}
+        x-intersect="videoHandleIntersect()"
         x-intersect:leave="$store.xVideo.pause($el)"
         class="relative external-video {% if ratio == "natural" %} aspect-4/3{% else %} aspect-(--pd-image-ratio){% endif %}{% if rounded_corner_image %} rounded-[10px] overflow-hidden{% endif %}"{% unless media_layout != 'thumbnail_slider' %} tabindex="-1"{% endunless %}>
         {%- if media.media_type == 'video' -%}
@@ -163,7 +163,7 @@
             {%- if video_autoplay -%}
               <div
                 class="w-full h-full absolute"
-                x-intersect="$store.xVideo.externalLoad($el, '{{ media.host }}', '{{ media.external_id }}', {{ section.settings.enable_video_loop | default: false }}, 'video-product')"
+                x-intersect="$store.xVideo.externalLoad($el, '{{ media.host }}', '{{ media.external_id }}', {{ section.settings.enable_video_loop | default: false }})"
               ></div>
             {%- else -%}
               {% # theme-check-disable %}
@@ -175,7 +175,7 @@
               {% # theme-check-enable %}
               <button 
                 class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-white/30 disabled:cursor-not-allowed"
-                @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ media.external_id }}', {{ section.settings.enable_video_loop | default: false }}, 'video-product')"
+                @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ media.external_id }}', {{ section.settings.enable_video_loop | default: false }})"
               >
                 <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-white">
                   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" role="presentation" class="w-full h-full" fill="none" viewBox="0 0 10 14">

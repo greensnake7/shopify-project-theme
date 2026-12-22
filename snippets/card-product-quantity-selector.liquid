@@ -1,0 +1,71 @@
+{%- liquid
+  assign is_quantity_rule = false
+  if variant.quantity_rule.min > 1 and variant.quantity_rule.max != null and variant.quantity_rule.increment > 1
+    assign is_quantity_rule = true
+  endif
+  assign quantity_rule_increment = variant.quantity_rule.increment | default: 1
+  assign quantity_rule_min = variant.quantity_rule.min | default: 1
+  assign above_max = 'false'
+  if variant.quantity_rule.max != null
+    assign above_max = 'Number(qty) > ' | append: variant.quantity_rule.max
+  endif
+  assign below_min = 'false'
+  if quantity_rule_min > 1
+    assign below_min = 'Number(qty) > 0 && Number(qty) < ' | append: quantity_rule_min
+  endif
+-%}
+<div
+  class="flex grow min-w-0 items-center"
+  {% if variant.quantity_rule.max != null %}
+    data-max-message="{{ 'sections.quick-order-list.error-max' | t: quantity: variant.quantity_rule.max | escape }}"
+  {% endif %}
+  {% if quantity_rule_min > 1 %}
+    data-min-message="{{ 'sections.quick-order-list.error-min' | t: quantity: quantity_rule_min | escape }}"
+  {% endif %}
+  x-data="xQuantitySelector('{{ product_id }}', '', {{ quantity_rule_min }}, {{ variant.quantity_rule.max | json }}, {{ is_quantity_rule | json }}, {{ settings.currency_code_enable }}, window.Eurus.money_with_currency_format, window.Eurus.money_format)"
+  x-effect="$el.closest('.x-card-quantity').querySelector('fieldset').disabled = Number(qty) === 0 || {{ above_max }} || {{ below_min }}; $el.closest('.x-card-quantity').querySelectorAll('.x-card-qty-limit').forEach((error) => error.style.display = {{ above_max }} || {{ below_min }} ? '' : 'none'); $el.closest('.x-card-quantity').querySelectorAll('.x-card-qty-limit-text').forEach((error) => error.textContent = ({{ above_max }} ? $el.dataset.maxMessage : $el.dataset.minMessage) || ''); $el.closest('.x-card-quantity').querySelectorAll('.x-card-atc-price').forEach((price) => price.textContent = $store.xHelper.formatMoney({{ variant.price | default: 0 }} * Number(qty), {{ settings.currency_code_enable }} ? window.Eurus.money_with_currency_format : window.Eurus.money_format))"
+>
+  <button
+    class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70 transition-opacity duration-300 lg:enabled:hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+    name="minus"
+    aria-label="{{ 'accessibility.decrease_quantity' | t }}"
+    @click.stop.prevent="Number(qty) <= min ? qty = 0 : minus({{ quantity_rule_increment }})"
+    {% if variant.available %}
+      :disabled="Number(qty) === 0"
+    {% else %}
+      disabled
+    {% endif %}
+  >
+    {% render 'icon-alls', icon: 'icon-minus' %}
+  </button>
+  <input
+    class="outer-spin-button w-10 grow min-w-0 hide-spin-input pt-2 pb-2 md:pt-2.5 md:pb-2.5 text-center bg-transparent"
+    type="number"
+    name="quantity"
+    aria-label="{{ 'products.product.quantity.label' | t }}"
+    min="{{ quantity_rule_min }}"
+    {% if variant.quantity_rule.max != null %}
+      max="{{ variant.quantity_rule.max }}"
+    {% endif %}
+    step="{{ quantity_rule_increment }}"
+    value="{{ quantity_rule_min }}"
+    x-model="qty"
+    x-on:click.stop.prevent
+    x-on:keydown.enter.prevent
+    x-on:blur="invalid($el, {{ quantity_rule_increment }})"
+    {% unless variant.available %}
+      disabled
+    {% endunless %}
+  >
+  <button
+    class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70 transition-opacity duration-300 lg:enabled:hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+    name="plus"
+    aria-label="{{ 'accessibility.increase_quantity' | t }}"
+    @click.stop.prevent="Number(qty) === 0 ? qty = min : plus({{ quantity_rule_increment }})"
+    {% unless variant.available %}
+      disabled
+    {% endunless %}
+  >
+    {% render 'icon-alls', icon: 'icon-plus' %}
+  </button>
+</div>

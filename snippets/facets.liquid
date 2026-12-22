@@ -12,7 +12,7 @@
   endif
   assign result_size = results.results_count
 -%}
-<div class="relative{% if filter_type == 'above' %} md:mb-3{% else %} mb-6 md:mb-7{% endif %}{% if sticky_filter and filter_type == 'aside' %} sticky top-[calc(var(--height-header)+70px)] duration-400 ease-in-out delay-100{% endif %}">
+<div class="relative{% if filter_type == 'above' %} md:mb-3{% endif %}{% if sticky_filter and filter_type == 'aside' %} sticky top-[calc(var(--height-header)+70px)] duration-400 ease-in-out delay-100{% endif %} {% if section.settings.filter_type == 'aside' %}border border-solid {% if settings.edges_type == 'rounded_corners' %}rounded-[10px]{% endif %}{% endif %}">
   <p id="FacetsResultsStatus" class="sr-only" role="status"></p>
   <div class="facets">
     <template x-teleport="#header-filter">
@@ -228,7 +228,7 @@
               {%- endif -%}
               {% comment %} filter aside {% endcomment %}
               {% if filter_type == 'aside' %}
-                <div class="pl-2.5 pr-2.5 overflow-auto scrollbar-body hidden md:block md:max-h-[80vh] type-aside">
+                <div class="p-5 overflow-auto scrollbar-body hidden md:block md:max-h-[80vh] type-aside">
                   <div data-active-filter-tag>
                     {% if active_filters_html contains 'active-filter-control' %}
                       <div class="flex justify-between pb-3 border-b">

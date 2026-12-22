@@ -100,7 +100,7 @@
                       @click="localStorage.setItem('autofocus', 'true');"
                     {% endif %}
                     href="{% if part.title == 1 %}{{ first_part }}{% else %}{{ part.url }}{{ anchor }}{% endif %}"
-                    class="md:w-14 md:h-14 disable-effect bg-auto bg-none w-11 h-11 bg-[rgba(var(--colors-text),0.2)] lg:hover:bg-[rgba(var(--colors-button-hover))] lg:hover:text-[rgb(var(--colors-button-text-hover))] rounded-full flex items-center justify-center"
+                    class="md:w-14 md:h-14 disable-effect bg-auto bg-none w-11 h-11 bg-[color-mix(in_srgb,var(--color-text)_20%,transparent)] lg:hover:bg-(--color-primary-button-hover) lg:hover:text-(--color-primary-button-hover-text) rounded-full flex items-center justify-center"
                     data-instant-allow-query-string
                   >
                     {{- part.title -}}

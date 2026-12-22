@@ -1,0 +1,84 @@
+{% capture icon_highlight %}
+  {% if highlight_type == "underline" %}
+    <svg aria-hidden="true" class="svg-highlight svg-underline absolute left-0 right-0 mx-auto top-auto w-[90%] h-[30%] bottom-[-20%]" viewBox="0 0 274 15" preserveAspectRatio="none" style="fill: none;">
+      <path d="M1.5 13.5C62.8 8.3 177.1-8.6 272.5 10" vector-effect="non-scaling-stroke" stroke-width="2.4" stroke-linecap="round" style="stroke: rgba(var(--color-highlight));"/>
+    </svg>
+  {% elsif highlight_type == "heavy_squiggle" %}
+    <svg aria-hidden="true" class="svg-highlight svg-underline absolute left-0 top-auto w-full h-[30%] bottom-[-20%]" xmlns="http://www.w3.org/2000/svg" width="308" height="16" viewBox="0 0 308 16" fill="none" style="fill: none;" preserveAspectRatio="none">
+      <path d="M1.5 1.5C30.91 4.05 60.55 4.35 90.22 4.43C126.46 4.52 162.71 4.46 198.94 3.92C226.43 3.52 253.91 2.74 281.4 2.29C289.75 2.16 298.13 1.99 306.49 1.99C306.74 1.99 300.3 2.66 299.98 2.69C258.06 6.5 215.75 8.74 173.53 10.86C135.48 12.78 97.32 13.09 59.17 13.63C56.14 13.67 53.06 13.69 50.03 13.82C46.44 13.96 57.18 14.25 60.77 14.3C127.3 15.14 193.71 13.08 260.22 13.08" vector-effect="non-scaling-stroke" stroke="rgba(var(--color-highlight))" stroke-width="2.4" stroke-linecap="round" style="stroke: rgba(var(--color-highlight));"/>
+    </svg>
+  {% elsif highlight_type == "circle" %}
+    <svg aria-hidden="true" class="svg-highlight svg-underline overflow-visible absolute left-[-9%] top-[-11%] w-[116%] h-[113%]" xmlns="http://www.w3.org/2000/svg" width="354" height="94" viewBox="0 0 354 94" fill="none" style="fill: none;" preserveAspectRatio="none">
+      <path d="M310.73 6.93C305.16 6.87 299.87 6.26 294.35 5.94C278.77 5.03 262.76 4.96 247.12 4.62C231.54 4.29 216 4.17 200.46 4.36C189.61 4.49 178.76 4.78 167.9 5.25C141.43 6.4 114.36 7.77 88.34 10.81C62.13 13.87 39.54 20.27 20.72 30.82C12.77 35.28 5.54 39.49 2.56 45.75C-0.06 51.25 2.48 56.81 7.06 61.78C17.89 73.51 43.03 79.29 64.19 83.24C110.58 91.9 160.87 93.67 209.43 91.86C236.4 90.85 263.35 89.11 289.73 85.78C303.9 83.99 318.78 81.67 331.54 77.64C345.63 73.18 353.95 65.72 352.3 56.63C350.6 47.28 340.38 39.47 328.86 32.98C306.11 20.16 273.46 13.86 242.73 9.34C228.75 7.29 214.66 5.62 200.46 4.36C179.2 2.47 157.72 1.5 136.07 1.5" vector-effect="non-scaling-stroke" stroke="rgba(var(--color-highlight))" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="stroke: rgba(var(--color-highlight));"/>
+    </svg>
+  {% endif %}
+{% endcapture %}
+
+{% liquid 
+  assign intersect_leave = ''
+  case highlight_type
+    when 'underline', 'heavy_squiggle', 'circle'
+      assign hl_class = 'hl-underline mb-2.5'
+      if highlight_type == 'circle'
+        assign hl_class = 'hl-underline hl-margin'
+      endif
+      if open_condition
+        assign heading_highlight = '<span class="highlight relative inline-block ' | append: hl_class | append: '" x-data="xHighlight" x-effect="if (' | append: open_condition | append: ') { isIntersecting = false; requestAnimationFrame(() => requestAnimationFrame(() => isIntersecting = true)) }" :class="isIntersecting && `highlight-anm-start`" ' | append: intersect_leave | append: '>'
+      elsif intersectLeaveSlide
+        assign heading_highlight = '<span class="highlight relative inline-block ' | append: hl_class | append: '" x-data="xHighlight" x-intersect.once.margin.0px.0px.-25%.0px="isIntersecting = true" :class="isIntersecting && effect && `highlight-anm-start`" ' | append: intersect_leave | append: '>'
+      elsif is_scrolling_banner
+        assign heading_highlight = '<span class="highlight relative inline-block ' | append: hl_class | append: '" x-data="xHighlight" x-intersect.once="isIntersecting = true" :class="isIntersecting && `highlight-anm-start`" ' | append: intersect_leave | append: '>'
+      else
+        assign heading_highlight = '<span class="highlight relative inline-block ' | append: hl_class | append: '" x-data="xHighlight" x-intersect.once.margin.0px.0px.-25%.0px="isIntersecting = true" :class="isIntersecting && `highlight-anm-start`" ' | append: intersect_leave | append: '>'
+      endif
+    when 'font_highlight'
+      assign heading_highlight = '<span class="highlight relative inline-block hl-font">'
+  endcase
+  assign icon_highlight = icon_highlight | append: "</span>"
+  assign enable_heading_animation = false
+  if animation_heading and settings.disable_heading_animation == false
+    if heading contains '[' and heading contains ']'
+      if highlight_type == 'font_highlight'
+        assign enable_heading_animation = true
+      endif
+    else
+      assign enable_heading_animation = true
+    endif
+  endif
+%}
+{% capture heading_highlight_content %}
+  {% if heading_tag %} 
+    <{{ heading_tag }}
+      class='heading-{{ headingId }} {{ class -}}
+        {%- if is_intersect %} anm-fade-element{% endif -%}
+        {%- if enable_heading_animation %} anm-move-up{% endif -%}
+        {%- if highlight_type == 'font_highlight' and heading contains '[' and heading contains ']' %} hl-fit{% endif -%}
+        {%- if heading_size %} heading-size--{{ headingId }}{% endif -%}
+        {%- if heading_alignment and is_flexible_area != true %} text-{{ heading_alignment }}{% endif -%}
+      '
+      {%- if is_intersect %} x-intersect.once="$el.classList.add('is-visible');  setTimeout(() => { $el.classList.remove('anm-fade-element', 'is-visible') }, 600)"{% endif -%}
+      {%- if tab_intersect %} x-intersect.once="if (!$el.classList.contains('is-visible')) { $el.classList.add('is-visible'); setTimeout(() => { $el.classList.remove('anm-fade-element') }, 600) }" {% endif -%}
+    > 
+  {% endif %}
+    {% if heading contains '[' and heading contains ']' %}
+      {% if disable_liquid_escape %}
+        {{ heading | replace: '[', heading_highlight | replace: ']', icon_highlight }}
+      {% else %}
+        {{ heading | replace: '<', '&lt;' | replace: '[', heading_highlight | replace: ']', icon_highlight }}
+      {% endif %}
+    {% else %}
+      {% if disable_liquid_escape %}
+        {{ heading }}
+      {% else %}
+        {{ heading | replace: '<', '&lt;' }}
+      {% endif %}
+    {% endif %}
+  {% if heading_tag %}</{{ heading_tag }}>{% endif %}
+{% endcapture %}
+{% if enable_heading_animation %}
+  <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading');{% unless run_on_intersect %} setTimeout(() => { $el.querySelector('.anm-move-up')?.classList.remove('anm-move-up') }, 600){% endunless %}">
+    {{ heading_highlight_content }}
+  </div>
+{% else %}
+  {{ heading_highlight_content }}
+{% endif %}

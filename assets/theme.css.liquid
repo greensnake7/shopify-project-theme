@@ -22,17 +22,11 @@ html:has(dialog[scroll-lock][open], details[scroll-lock][open]) {
   overflow: hidden;
 }
 
-img,
-picture,
-video,
-canvas,
-svg {
+img, picture, video, canvas, svg {
   display: block;
 }
 
-input,
-textarea,
-select {
+input, textarea, select {
   font: inherit;
   border-radius: var(--border-radius);
 }
@@ -40,13 +34,7 @@ select {
 p {
   text-wrap: pretty;
 }
-p,
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+p, h1, h2, h3, h4, h5, h6 {
   overflow-wrap: break-word;
 }
 
@@ -818,3 +806,4 @@ a.effect-inline, button.effect-inline {
 .input:focus~.input_focus\:top-1{top:0.25rem}
 .input:focus~.input_focus\:top-2\.5{top:0.625rem}
 .input:focus~.input_focus\:text-normal{font-size:var(--font-size-caption)}
+.filter-aside .filter-aside\:md\:hidden{display:none}

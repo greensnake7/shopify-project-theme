@@ -656,53 +656,32 @@
                                   </div>
                                 </div>
                               {% when 'external_video' %}
-                                {%- if first_media.host == 'youtube' -%}
-                                  <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 max-w-3xl">
-                                    {% # theme-check-disable %}
-                                    <picture
-                                      class="cursor-pointer w-full h-full absolute top-0 left-0 video">
-                                      <source type="image/webp" srcset="{{ first_media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
-                                      <source type="image/jpeg" srcset="{{ first_media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
-                                      <img
-                                        src="{{ first_media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}"
-                                        loading="{{ loading }}"
-                                        class="w-full h-full object-cover"
-                                        alt="{{ product.title | escape }}"
-                                        width="512"
-                                        height="288"
-                                      />
-                                    </picture>
-                                    {% # theme-check-enable %}
-                                    <button
-                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
-                                      @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ first_media.external_id }}', false, 'video-zoom-product')"
-                                      aria-label="{{ 'accessibility.play_video' | t }}"
-                                    >
-                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
-                                        {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
-                                      </span>
-                                    </button>
-                                  </div>
-                                {%- else -%}
-                                  {%- capture options -%}
-                                    {
-                                      'alt': '{{ first_media.preview_image | default: product.title | escape }}',
-                                      'width': 1280
-                                    }
-                                  {%- endcapture -%}
-                                  <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 overflow-hidden">
-                                    <div x-intersect="$store.xVideo.renderVimeoFacade($el, '{{ first_media.external_id }}', {{ options }})"></div>
-                                    <button 
-                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
-                                      @click.prevent="$store.xVideo.externalLoad($el, 'vimeo', '{{ first_media.external_id }}', false, 'video-zoom-product')"
-                                      aria-label="{{ 'accessibility.play_video' | t }}"
-                                    >
-                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
-                                        {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
-                                      </span>
-                                    </button>
-                                  </div>    
-                                {%- endif -%}
+                                <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 max-w-3xl">
+                                  {% # theme-check-disable %}
+                                  <picture
+                                    class="cursor-pointer w-full h-full absolute top-0 left-0 video">
+                                    <source type="image/webp" srcset="{{ first_media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+                                    <source type="image/jpeg" srcset="{{ first_media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+                                    <img
+                                      src="{{ first_media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}"
+                                      loading="{{ loading }}"
+                                      class="w-full h-full object-cover"
+                                      alt="{{ product.title | escape }}"
+                                      width="512"
+                                      height="288"
+                                    />
+                                  </picture>
+                                  {% # theme-check-enable %}
+                                  <button
+                                    class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
+                                    @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ first_media.external_id }}', false)"
+                                    aria-label="{{ 'accessibility.play_video' | t }}"
+                                  >
+                                    <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
+                                      {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
+                                    </span>
+                                  </button>
+                                </div>
                               {% when 'model' %}
                                 <div class="w-full max-w-3xl">
                                   <div class="relative h-0 w-full pb-[100%] lg:pb-[55%]">
@@ -853,53 +832,32 @@
                                     </div>
                                   </div>
                                 {% when 'external_video' %}
-                                  {%- if media.host == 'youtube' -%}
-                                    <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 max-w-3xl">
-                                      {% # theme-check-disable %}
-                                      <picture
-                                        class="cursor-pointer w-full h-full absolute top-0 left-0 video">
-                                        <source type="image/webp" srcset="{{ media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
-                                        <source type="image/jpeg" srcset="{{ media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
-                                        <img
-                                          src="{{ media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}"
-                                          loading="{{ loading }}"
-                                          class="w-full h-full object-cover"
-                                          alt="{{ product.title | escape }}"
-                                          width="512"
-                                          height="288"
-                                        />
-                                      </picture>
-                                      {% # theme-check-enable %}
-                                      <button 
-                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
-                                        @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ media.external_id }}', false, 'video-zoom-product')"
-                                        aria-label="{{ 'accessibility.play_video' | t }}"
-                                      >
-                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
-                                          {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
-                                        </span>
-                                      </button>
-                                    </div>
-                                  {%- else -%}
-                                    {%- capture options -%}
-                                      {
-                                        'alt': '{{ media.preview_image | default: product.title | escape }}',
-                                        'width': 1280
-                                      }
-                                    {%- endcapture -%}
-                                    <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 overflow-hidden">
-                                      <div x-intersect="$store.xVideo.renderVimeoFacade($el, '{{ media.external_id }}', {{ options }})"></div>
-                                      <button 
-                                        class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
-                                        @click.prevent="$store.xVideo.externalLoad($el, 'vimeo', '{{ media.external_id }}', false, 'video-zoom-product')"
-                                        aria-label="{{ 'accessibility.play_video' | t }}"
-                                      >
-                                        <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
-                                          {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
-                                        </span>
-                                      </button>
-                                    </div>    
-                                  {%- endif -%}
+                                  <div x-intersect:leave="$store.xVideo.pause($el)" class="external-video w-full relative pb-[50%] h-0 max-w-3xl">
+                                    {% # theme-check-disable %}
+                                    <picture
+                                      class="cursor-pointer w-full h-full absolute top-0 left-0 video">
+                                      <source type="image/webp" srcset="{{ media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+                                      <source type="image/jpeg" srcset="{{ media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+                                      <img
+                                        src="{{ media.external_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}"
+                                        loading="{{ loading }}"
+                                        class="w-full h-full object-cover"
+                                        alt="{{ product.title | escape }}"
+                                        width="512"
+                                        height="288"
+                                      />
+                                    </picture>
+                                    {% # theme-check-enable %}
+                                    <button 
+                                      class="button-play absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 md:w-24 md:h-24 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-text)_30%,transparent)] disabled:cursor-not-allowed"
+                                      @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ media.external_id }}', false)"
+                                      aria-label="{{ 'accessibility.play_video' | t }}"
+                                    >
+                                      <span class="pointer-events-none duration-200 icon-button-play bg-button-play absolute w-6 h-6 md:w-10 md:h-10 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-text)">
+                                        {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
+                                      </span>
+                                    </button>
+                                  </div>
                                 {% when 'model' %}
                                   <div class="w-full max-w-3xl">
                                     <div class="relative h-0 w-full pb-[100%] lg:pb-[55%]">

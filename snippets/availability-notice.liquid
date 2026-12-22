@@ -1,0 +1,8 @@
+{%- unless locations == '[]' -%}
+  <div
+    class="text-availability-notice text-normal mb-2.5"
+    x-data='{ locations: {{ locations }}, pickupLocations: {{ pickup_locations }}, pickupAvailabilites: {{ pickup_availabilites }} }'
+    x-show="$store.xStoreSelector?.selectedStore && locations.includes($store.xStoreSelector?.getStore())"
+    x-html="$store.xStoreSelector?.noticeHtml || ''"
+  ></div>
+{%- endunless -%}

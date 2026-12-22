@@ -68,11 +68,7 @@
                 x-show="item.featured_image.url"
                 class="absolute top-0 right-0 left-0 bottom-0 object-cover h-full w-full image-hover"
                 x-bind:src="`${ item.featured_image.url }`"
-                {% if settings.enable_lazy_loading_image %}
-                  loading="lazy"
-                {% else %}
-                  loading="eager"
-                {% endif %}
+                loading="lazy"
                 width="150"
                 alt=""
                 height="150"

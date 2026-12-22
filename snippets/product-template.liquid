@@ -33,8 +33,6 @@
 
   assign btn_addtocart = false
   assign btn_addtocartDetail = false
-  assign customize_picker_required = false 
-  assign engraving_required = false
   assign type_file_upload = false
 
   for block in section.blocks
@@ -46,28 +44,6 @@
     endif
     if block.type == 'sticky_add_to_cart'
       assign sticky_atc = true
-    endif
-    if block.type == 'customize_picker' 
-      if block.settings.required
-        case block.settings.picker_type
-          when 'single_text'
-            assign customize_picker_required = true 
-          when 'multi_text'
-            assign customize_picker_required = true 
-          when 'date'
-            assign customize_picker_required = true 
-          when 'time'
-            assign customize_picker_required = true 
-          when 'file_upload'
-            assign customize_picker_required = true 
-            assign type_file_upload = true
-          when 'dropdown'
-            assign customize_picker_required = true
-        endcase
-      endif
-      if block.settings.picker_type == 'checkbox' and block.settings.minimum_select_value > 0 and block.settings.required
-        assign customize_picker_required = true 
-      endif
     endif
     if block.type == 'complementary'
       assign add_as_bundle = block.settings.add_as_bundle
@@ -114,25 +90,13 @@
   endif
 
   unless settings.hide_cart
-    assign check_against_inventory = true
-    if product.selected_or_first_available_variant.inventory_management != 'shopify' or product.selected_or_first_available_variant.inventory_policy == 'continue'
-      assign check_against_inventory = false
-    endif
-    if product.selected_or_first_available_variant.quantity_rule.min > product.selected_or_first_available_variant.inventory_quantity and check_against_inventory
-      assign quantity_rule_soldout = true
-    endif
-
-    if product.selected_or_first_available_variant.available == false or quantity_rule_soldout or product.selected_or_first_available_variant == nil
+    if product.selected_or_first_available_variant.available == false or product.selected_or_first_available_variant == nil
       assign disable_atc = true
     else
       assign disable_atc = false
     endif
   endunless
 
-  assign is_quantity_rule = false
-  if product.selected_or_first_available_variant.quantity_rule.min > 1 and product.selected_or_first_available_variant.quantity_rule.max != null and product.selected_or_first_available_variant.quantity_rule.increment > 1
-    assign is_quantity_rule = true
-  endif
   assign cart_qty = 0
   assign cart_qty_variant = 0
   for item in cart.items
@@ -147,8 +111,6 @@
   if product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.inventory_management == 'shopify' and product.selected_or_first_available_variant.inventory_policy != 'continue'
     assign is_tracked_inventory = true
   endif
-  assign quantity_rule_increment = product.selected_or_first_available_variant.quantity_rule.increment | default: 1
-  assign quantity_rule_min = product.selected_or_first_available_variant.quantity_rule.min | default: 1
 
   assign atc_price_id = 'atc-price-' | append: section.id | append: '-' | append: product.id
   assign sticky_price_id = 'sticky-price-' | append: section.id | append: '-' | append: product.id
@@ -156,19 +118,6 @@
 
   assign variant_images = product.images | where: 'attached_to_variant?', true | map: 'src'
 -%}
-{%- if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 -%}
-  {%- capture quantity_price_breaks -%}
-    [
-      {%- for price_break in product.selected_or_first_available_variant.quantity_price_breaks -%}
-        {
-          "minimum_quantity": {{ price_break.minimum_quantity | json }},
-          "price": {{ price_break.price | json }}
-        }{% unless forloop.last %},{% endunless %}
-      {%- endfor -%}
-    ]
-  {%- endcapture -%}
-{%- endif -%}
-
 <div 
   id="x-product-template-{{ product.id }}-{{ section.id }}"
   class="x-product-{{ section.id }} preload-image w-full relative{% unless product != blank %} content-{{ section.id }}{% endunless %}"
@@ -454,56 +403,7 @@
                       </div>
                     {%- endif -%}
                   {% endif %} {% endcomment %}
-                {% comment %} {%- when 'customize_picker' -%}
-                  {% liquid
-                    assign select_linked = false
-                    assign swatch_linked = false
-                    assign picker_type = block.settings.picker_type
-                    if picker_type == 'checkbox' or picker_type == 'dropdown' or picker_type == 'radio_button'
-                      if block.settings.select_linked_products != blank or block.settings.select_linked_collections != blank
-                        assign select_linked = true
-                      endif
-                    elsif picker_type == 'color_swatches' or picker_type == 'button'
-                      if block.settings.swatch_linked_products != blank or block.settings.swatch_linked_collections != blank
-                        assign swatch_linked = true
-                      endif
-                    endif
-                    assign link_product_unavailable = false
-                    unless select_linked or swatch_linked
-                      if block.settings.linked_product != blank and block.settings.linked_product.available == false
-                        assign link_product_unavailable = true
-                      endif
-                    endunless
-                  %}
-                  {% unless link_product_unavailable %}
-                    <div class="x-block-custom-options mb-4 md:mb-6 {{ block.settings.width_block }}{% if show_content_center %} text-center{% endif %}" {{ block.shopify_attributes }}>
-                      {% render 'customize-picker',
-                        block: block,
-                        select_linked: select_linked,
-                        swatch_linked: swatch_linked,
-                        product_form_id: product_form_id,
-                        product_form_id_sticky: product_form_id_sticky,
-                        show_content_center: show_content_center
-                      %}
-                    </div>
-                  {% endunless %} {% endcomment %}
-                {% comment %} {%- when 'engraving' -%}
-                  {%- if settings.engraving_product -%}
-                    {% if settings.engraving_product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.available %}
-                      <div class="x-block-engraving mb-4 md:mb-6 w-full {% if show_content_center %} text-center{% endif %}" {{ block.shopify_attributes }}>
-                        {% assign engraving_option = block.settings.engraving_option_label | default: settings.engraving_label %}
-                        {% assign max_text_length = block.settings.max_text_length | plus: 0 %}
-                        {% render 'engraving',
-                          block_id: block.id,
-                          engraving_option_label: engraving_option,
-                          required: block.settings.engraving_required,
-                          product_form_id: product_form_id,
-                          max_text_length: max_text_length,
-                          engrave_option_note: block.settings.engrave_option_note,
-                        %}
-                      </div>
-                    {% endif %}
-                  {%- endif -%} {% endcomment %}
+
                 {% comment %} {%- when 'product_name' -%}
                   <div class="x-block-product-title {% if block.settings.enable_product_rating %}flex items-center gap-3{% endif %} mb-4 md:mb-6 w-full{% if show_content_center %} text-center{% endif %}{% unless settings.disable_heading_animation %} overflow-hidden{% endunless %}" {{ block.shopify_attributes }}{% unless settings.disable_heading_animation %} x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')"{% endunless %}>
                     <{{ block.settings.heading_tag }} class="product-title h2 title-size--{{ block.id }}{% unless settings.disable_heading_animation %} anm-move-up{% endunless %} type-{{ block.settings.heading_style }}{% if block.settings.different_heading_style_mobile %} type-mobile-{{ block.settings.heading_style_mobile }}{% endif %}">
@@ -621,14 +521,13 @@
                         {%- endif -%}
                         <input type="hidden" aria-hidden="true" id="update-variant-{{ section.id }}" name="id" value="{{ product.selected_or_first_available_variant.id }}">
                         {% if block.settings.show_atc_quantity %}
-                          <div x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ quantity_rule_min }}, {{ product.selected_or_first_available_variant.quantity_rule.max | json }}, {{ is_quantity_rule | json }}, {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ quantity_price_breaks | strip | escape | default: '[]' }}, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})">
+                          <div x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})">
                           <div class="flex gap-2">
-                            <div id="atc-quantity-{{ section.id }}" class="inline-flex {% if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 %} mb-6{% else %} mb-3{% endif %} w-fit">
+                            <div id="atc-quantity-{{ section.id }}" class="inline-flex mb-3 w-fit">
                               <div class="inline-flex relative w-fit border border-solid items-center bg-(--color-background){% if settings.buttons_type =='rounded_corners' or settings.buttons_type == 'mixed' %} rounded-md{% elsif settings.buttons_type == 'rounded' %} rounded-full{% endif %}"
                                 x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-atc-{{ section.id }}'); updatePrice();"
-                                :class="(errIncrement || errMax || errInventory) &&'border-(--color-error)'"
                               >
-                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus({{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }})" {% if disable_atc %}disabled{% endif %}>
+                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
                                   {% render 'icon-alls', icon: 'icon-minus' %}
                                 </button>
                                 <input class="outer-spin-button hide-spin-input w-8 md:w-10 pt-2 pb-2 md:pt-2.5 md:pb-2.5 text-center bg-transparent"
@@ -639,34 +538,17 @@
                                   data-tracked-inventory="{{ is_tracked_inventory }}"
                                   data-cart-qty="{{ cart_qty_variant }}"
                                   aria-label="Quantity"
-                                  min="{{ product.selected_or_first_available_variant.quantity_rule.min | default: 0 }}"
-                                  {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                                    max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
-                                  {% endif %}
-                                  step="{{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }}"
-                                  value="{{ product.selected_or_first_available_variant.quantity_rule.min | default: 0 }}"
+                                  min="1"
+                                  step="1"
+                                  value="1"
                                   form="{{ product_form_id }}"
                                   x-model="qty"
-                                  :aria-invalid="errIncrement || errMax || errInventory"
-                                  x-on:blur="invalid($el, {{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }})"
+                                  x-on:blur="invalid($el)"
                                   {% if disable_atc %}disabled{% endif %}
                                 >
-                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus({{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }})" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
+                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
                                   {% render 'icon-alls', icon: 'icon-plus' %}
                                 </button>
-                                {% if quick_view and product.selected_or_first_available_variant.quantity_price_breaks.size > 0 %}
-                                  <div class="quantity-rules text-normal w-full text-center absolute top-[calc(100%+8px)] left-0 whitespace-nowrap" x-show="!errIncrement && !errMax && !errInventory">
-                                    {% if product.selected_or_first_available_variant.quantity_rule.min != null %}
-                                      Min: {{ product.selected_or_first_available_variant.quantity_rule.min }}
-                                    {% endif %}
-                                    {% if product.selected_or_first_available_variant.quantity_rule.increment != null and product.selected_or_first_available_variant.quantity_rule.increment > 1 %}
-                                      · Increase: {{ product.selected_or_first_available_variant.quantity_rule.increment }}
-                                    {% endif %}
-                                    {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                                      · Max: {{ product.selected_or_first_available_variant.quantity_rule.max }}
-                                    {% endif %}
-                                  </div>
-                                {% endif %}
                               </div>
                             </div>
                         {% endif %}
@@ -892,9 +774,6 @@
                                   {{ form | payment_button }}
                                 </div>
                               </template>
-                              {% if customize_picker_required or engraving_required %}
-                                <div x-data="xCustomizePicker" @click="validateError($el)" class="payment-button--clone cursor-pointer absolute z-20 top-0 left-0 right-0 bottom-0"></div>
-                              {% endif %}
                             </div>
                             <script src="{{ 'payment-button.js' | asset_url }}" defer></script>
                           {% endunless %}
@@ -1115,10 +994,6 @@
                       </div>
                     </div>
                   {%- endunless -%} {% endcomment %}
-                {% comment %} {%- when 'volume_pricing_table' -%}
-                  {%- if product.quantity_price_breaks_configured? -%}
-                    {% render 'volume-pricing-progress-bar', product: product, block: block, is_product_page: is_product_page %}
-                  {%- endif -%} {% endcomment %}
                 {% comment %} {%- when 'inventory_status' -%}
                   {% liquid
                     assign low_stock_threshold = settings.low_stock_threshold | round
@@ -1933,22 +1808,6 @@
                   {% assign block_sticky_add_to_cart = block %}
                   {% assign link_to_atc_btn = block.settings.link_to_atc_btn %}
                   {% assign original_atc_btn_id = 'x-atc-button-' | append: section.id %}
-                {% comment %} {%- when 'gift_wrapping' -%}
-                  {% if settings.gift_wrapping_product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.available %}
-                    {% render 'gift-wrapping', 
-                      shopify_attributes: block.shopify_attributes,
-                      block_scheme: block.settings.block_scheme,
-                      block_id: block.id,
-                      product_form_id: product_form_id, 
-                      show_border: block.settings.show_border,
-                      color_icon_light: block.settings.color_icon_light,
-                      border_color_light: block.settings.border_color_light,
-                      color_icon_dark: block.settings.color_icon_dark,
-                      border_color_dark: block.settings.border_color_dark,
-                      gift_label: block.settings.text_gift,
-                      show_content_center: show_content_center
-                    %}
-                  {% endif %} {% endcomment %}
                 {% comment %} {%- when 'back_in_stock_alert'-%}
                   {%- liquid  
                     assign formId = 'StockAlert' | append: section.id
@@ -2765,10 +2624,10 @@
                       {%- if block_sticky_add_to_cart.settings.show_quantity_selector -%}
                         <div {{ block_sticky_add_to_cart.shopify_attributes }}>
                           <div class="flex border w-fit h-full items-center bg-(--color-background){% if settings.buttons_type =='rounded_corners' %} rounded-md{% elsif settings.buttons_type == 'rounded' %} rounded-full{% else %} rounded-none{% endif %}"
-                            x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ quantity_rule_min }}, {{ product.selected_or_first_available_variant.quantity_rule.max | json }}, {{ is_quantity_rule | json }}, {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ quantity_price_breaks | strip | escape | default: '[]' }}, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})"
+                            x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})"
                             x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-sticky-{{ section.id }}')"
                           >
-                            <button class="w-8 lg:w-10 h-full cursor-pointer pt-3 pb-3 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click="minus({{ quantity_rule_increment }})">
+                            <button class="w-8 lg:w-10 h-full cursor-pointer pt-3 pb-3 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click="minus()">
                               {% render 'icon-alls', icon: 'icon-minus' %}
                             </button>
                             <input class="outer-spin-button hide-spin-input h-full w-8 lg:w-10 pt-1.5 pb-1.5 text-center bg-transparent"
@@ -2778,17 +2637,14 @@
                               data-inventory-quantity="{{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }}"
                               data-tracked-inventory="{{ is_tracked_inventory }}"
                               data-cart-qty="{{ cart_qty_variant }}"
-                              min="{{ quantity_rule_min }}"
-                              {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                                max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
-                              {% endif %}
-                              step="{{ quantity_rule_increment }}"
-                              value="{{ quantity_rule_min }}"
+                              min="1"
+                              step="1"
+                              value="1"
                               form="{{ product_form_id_sticky }}"
                               x-model="qty"
-                              x-on:blur="invalid($el, {{ quantity_rule_increment }})"
+                              x-on:blur="invalid($el)"
                             >
-                            <button class="w-8 lg:w-10 cursor-pointer pt-2.5 pb-2.5 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="plus" @click="plus({{ quantity_rule_increment }})" aria-label="Increase quantity">
+                            <button class="w-8 lg:w-10 cursor-pointer pt-2.5 pb-2.5 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="plus" @click="plus()" aria-label="Increase quantity">
                               {% render 'icon-alls', icon: 'icon-plus' %}
                             </button>
                           </div>

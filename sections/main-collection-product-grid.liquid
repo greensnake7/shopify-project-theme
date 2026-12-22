@@ -115,7 +115,7 @@
                 <div class="hidden" id="perpage-collection"></div>
               </div>
             {%- else -%}
-              <div id="items-grid" class="grid grid-cols-{{ section.settings.products_per_row_on_mobile }} md:grid-cols-2 lg:grid-cols-{{ section.settings.products_per_row_on_desktop }} gap-{{ section.id }}{% if section.settings.pagination == 'pagination' %} pb-10 border-b border-solid{% endif %}{% if request.design_mode and section.settings.pagination != 'pagination' %} opacity-0{% endif %}" {% if request.design_mode and section.settings.pagination != 'pagination' %} :class="loading ? 'opacity-0' : 'opacity-100'"{% endif %}>
+              <div id="items-grid" class="grid grid-cols-{{ section.settings.products_per_row_on_mobile }} md:grid-cols-2 lg:grid-cols-{{ section.settings.products_per_row_on_desktop }} gap-{{ section.id }}{% if section.settings.pagination == 'pagination' %} pb-10 border-b border-solid{% endif %}{% if request.design_mode and section.settings.pagination != 'pagination' %} opacity-0{% endif %}" {% if request.design_mode and section.settings.pagination != 'pagination' %}:class="loading ? 'opacity-0' : 'opacity-100'"{% endif %}>
                 {% liquid 
                   assign curent_page = paginate.current_page | minus: 1
                   assign total_product = products_per_page | times: curent_page
@@ -124,13 +124,8 @@
                   {% liquid 
                     assign index = forloop.index | plus: total_product
                     assign loading = 'lazy'
-                    if settings.enable_lazy_loading_image == false
-                      assign loading = 'eager'
-                    elsif paginate.current_page == 1 and forloop.index < 3 and section.index <= 3
-                      assign loading = 'eager'
-                    endif
                   %}
-                  {% comment %} {% for block in section.blocks %}
+                  {% for block in section.blocks %}
                     {% if block.settings.position == index %}
                       {% liquid
                         assign col_span = block.settings.number_of_columns
@@ -154,10 +149,7 @@
                         columns_desktop: columns_desktop,
                         columns_mobile: columns_mobile,
                         block: block,
-                        enable_desktop_slider: false,
                         image: block.settings.image,
-                        image_link: block.settings.image_link,
-                        open_new_window_image: block.settings.open_new_window_image,
                         button_label: block.settings.button_label,
                         button_link: block.settings.button_link,
                         open_new_window: block.settings.open_new_window,
@@ -166,39 +158,19 @@
                         heading: block.settings.heading,
                         content: block.settings.content,
                         image_overlay_opacity: block.settings.image_overlay_opacity,
-                        title_size: block.settings.title_size,
-                        text_size: block.settings.text_size,
                         title_style: block.settings.title_style,
                         text_style: block.settings.text_style,
-                        list_layout: true,
                         show_button_style: block.settings.show_button_style,
-                        color_button: block.settings.color_button,
-                        color_text_button: block.settings.color_text_button,
-                        color_button_hover: block.settings.color_button_hover,
-                        color_text_button_hover: block.settings.color_text_button_hover,
-                        color_button_secondary: block.settings.color_button_secondary,
-                        secondary_button_text: block.settings.secondary_button_text,
-                        colors_text_link: block.settings.colors_text_link,
-                        color_button_dark: block.settings.color_button_dark,
-                        color_text_button_dark: block.settings.color_text_button_dark,
-                        color_button_hover_dark: block.settings.color_button_hover_dark,
-                        color_text_button_hover_dark: block.settings.color_text_button_hover_dark,
-                        color_button_secondary_dark: block.settings.color_button_secondary_dark,
-                        secondary_button_text_dark: block.settings.secondary_button_text_dark,
-                        colors_text_link_dark: block.settings.colors_text_link_dark,
                         class_tall_mobile: class_tall_mobile,
                         class_tall_desktop: class_tall_desktop,
                         collection_page: true,
                         loading: loading,
-                        icon: 'none',
                         subheading: block.settings.subheading,
                         heading_highlight: true,
-                        color_heading_highlight_dark: block.settings.color_heading_highlight_dark,
-                        color_heading_highlight_light: block.settings.color_heading_highlight_light,
                         highlight_type: block.settings.highlight_type
                       %}
                     {% endif %}
-                  {% endfor %} {% endcomment %}
+                  {% endfor %}
                   {% liquid
                     assign index_param = section.index | append: forloop.index 
                     assign product_card_id = paginate.current_page | append: forloop.index
@@ -208,11 +180,8 @@
                     {% render 'card-product-list-layout',
                       index_param: index_param,
                       card_product: product,
-                      media_aspect_ratio: section.settings.image_ratio,
-                      show_highlighted_features: section.settings.show_highlighted_features,
-                      show_highlighted_attributes: section.settings.show_highlighted_attributes,
+                      media_aspect_ratio: settings.product_image_ratio,
                       show_vendor: section.settings.show_vendor,
-                      show_rating: settings.show_rating,
                       loading: loading,
                       section_id: section.id,
                       block_id: product_card_id,
@@ -228,7 +197,7 @@
                       show_quantity_selector: section.settings.show_quantity_selector
                     %}
                   </div>
-                  {% comment %} {% for block in section.blocks %}
+                  {% for block in section.blocks %}
                     {% if block.settings.position > index and index == collection.products_count and collection.products_count == collection.all_products_count %}
                       {% liquid
                         assign col_span = block.settings.number_of_columns
@@ -253,10 +222,7 @@
                         columns_desktop: columns_desktop,
                         columns_mobile: columns_mobile,
                         block: block,
-                        enable_desktop_slider: false,
                         image: block.settings.image,
-                        image_link: block.settings.image_link,
-                        open_new_window_image: block.settings.open_new_window_image,
                         button_label: block.settings.button_label,
                         button_link: block.settings.button_link,
                         open_new_window: block.settings.open_new_window,
@@ -265,39 +231,19 @@
                         heading: block.settings.heading,
                         content: block.settings.content,
                         image_overlay_opacity: block.settings.image_overlay_opacity,
-                        title_size: block.settings.title_size,
-                        text_size: block.settings.text_size,
                         title_style: block.settings.title_style,
                         text_style: block.settings.text_style,
-                        list_layout: true,
                         show_button_style: block.settings.show_button_style,
-                        color_button: block.settings.color_button,
-                        color_text_button: block.settings.color_text_button,
-                        color_button_hover: block.settings.color_button_hover,
-                        color_text_button_hover: block.settings.color_text_button_hover,
-                        color_button_secondary: block.settings.color_button_secondary,
-                        secondary_button_text: block.settings.secondary_button_text,
-                        colors_text_link: block.settings.colors_text_link,
-                        color_button_dark: block.settings.color_button_dark,
-                        color_text_button_dark: block.settings.color_text_button_dark,
-                        color_button_hover_dark: block.settings.color_button_hover_dark,
-                        color_text_button_hover_dark: block.settings.color_text_button_hover_dark,
-                        color_button_secondary_dark: block.settings.color_button_secondary_dark,
-                        secondary_button_text_dark: block.settings.secondary_button_text_dark,
-                        colors_text_link_dark: block.settings.colors_text_link_dark,
                         class_tall_mobile: class_tall_mobile,
                         class_tall_desktop: class_tall_desktop,
                         collection_page: true,
                         loading: loading,
-                        icon: 'none',
                         subheading: block.settings.subheading,
                         heading_highlight: true,
-                        color_heading_highlight_dark: block.settings.color_heading_highlight_dark,
-                        color_heading_highlight_light: block.settings.color_heading_highlight_light,
                         highlight_type: block.settings.highlight_type
                       %}
                     {% endif %}
-                  {% endfor %} {% endcomment %}
+                  {% endfor %}
                 {%- endfor -%}
               </div>
               <div class="flex{% if number_products != blank and number_products.size > 1 and section.settings.pagination == 'pagination' %} justify-between{% else %} justify-center{% endif %} items-center mt-3 md:mt-7 mb-7 flex-col-reverse lg:flex-row">
@@ -407,23 +353,6 @@
     },
     {
       "type": "select",
-      "id": "type_filter_and_sort",
-      "label": "Filter and sort display on mobile",
-      "options":[
-        {
-          "value": "combined",
-          "label": "Combined"
-        },
-        {
-          "value": "separate",
-          "label": "Separate"
-        }
-      ],
-      "default": "combined",
-      "visible_if": "{{ section.settings.enable_filtering }}"
-    },
-    {
-      "type": "select",
       "id": "filter_type",
       "options": [
         {
@@ -491,18 +420,6 @@
     },
     {
       "type": "checkbox",
-      "id": "show_highlighted_features",
-      "default": true,
-      "label": "Show highlighted features"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_highlighted_attributes",
-      "default": true,
-      "label": "Show highlighted attributes"
-    },
-    {
-      "type": "checkbox",
       "id": "show_quickview",
       "default": true,
       "label": "Show Quick View button"
@@ -561,6 +478,299 @@
       "unit": "px",
       "label": "Row spacing",
       "default": 32
+    }
+  ],
+  "blocks": [
+    {
+      "type": "promotion_block",
+      "name": "Promotion block",
+      "settings": [
+        {
+          "type": "text",
+          "id": "subheading",
+          "label": "Subheading"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "default": "Promotion block",
+          "label": "Heading",
+          "info": "Wrap your text between [] to add heading highlights. E.g: Adding [marker] will underline [highlight] text."
+        },
+        {
+          "type": "select",
+          "id": "highlight_type",
+          "default": "underline",
+          "label": "Marker",
+          "options": [
+            {
+              "value": "underline",
+              "label": "Underline"
+            },
+            {
+              "value": "font_highlight",
+              "label": "Font highlight"
+            },
+            {
+              "value": "heavy_squiggle",
+              "label": "Heavy squiggle"
+            },
+            {
+              "value": "circle",
+              "label": "Circle"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "title_style",
+          "label": "Title style",
+          "options": [
+            {
+              "value": "h1",
+              "label": "Heading 1",
+              "group": "Headings"
+            },
+            {
+              "value": "h2",
+              "label": "Heading 2",
+              "group": "Headings"
+            },
+            {
+              "value": "h3",
+              "label": "Heading 3",
+              "group": "Headings"
+            },
+            {
+              "value": "h4",
+              "label": "Heading 4",
+              "group": "Headings"
+            },
+            {
+              "value": "h5",
+              "label": "Heading 5",
+              "group": "Headings"
+            },
+            {
+              "value": "h6",
+              "label": "Heading 6",
+              "group": "Headings"
+            }
+          ],
+          "default": "h3"
+        },
+        {
+          "type": "richtext",
+          "id": "content",
+          "default": "<p>Describe a promotion, make announcements, or welcome customers to your store.</p>",
+          "label": "Content"
+        },
+        {
+          "type": "select",
+          "id": "text_style",
+          "label": "Text style",
+          "options": [
+            {
+              "value": "p3",
+              "label": "Paragraph 3",
+              "group": "Paragraph"
+            },
+            {
+              "value": "p2",
+              "label": "Paragraph 2",
+              "group": "Paragraph"
+            },
+            {
+              "value": "p1",
+              "label": "Paragraph 1",
+              "group": "Paragraph"
+            }
+          ],
+          "default": "p1"
+        },
+        {
+          "type": "select",
+          "id": "alignment",
+          "options": [
+            {
+              "value": "left",
+              "label": "Left"
+            },
+            {
+              "value": "center",
+              "label": "Center"
+            },
+            {
+              "value": "right",
+              "label": "Right"
+            }
+          ],
+          "default": "center",
+          "label": "Alignment"
+        },
+        {
+          "type": "select",
+          "id": "content_position",
+          "options": [
+            {
+              "value": "start",
+              "label": "Top"
+            },
+            {
+              "value": "center",
+              "label": "Center"
+            },
+            {
+              "value": "end",
+              "label": "Bottom"
+            }
+          ],
+          "label": "Content position",
+          "default": "center"
+        },
+        {
+          "type": "range",
+          "id": "position",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "label": "Position",
+          "default": 1
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "label": "Shop Bundle"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "Button link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "select",
+          "id": "show_button_style",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "text-link",
+              "label": "Text link"
+            }
+          ],
+          "label": "Button style",
+          "default": "primary"
+        },
+        {
+          "type": "header",
+          "content": "Media"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Background image"
+        },
+        {
+          "type": "video",
+          "id": "video",
+          "label": "Video"
+        },
+        {
+          "type": "video_url",
+          "id": "video_url",
+          "accept": [
+            "youtube"
+          ],
+          "label": "URL",
+          "info": "Supports YouTube"
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_video_autoplay",
+          "default": false,
+          "label": "Enable video autoplay"
+        },
+        {
+          "type": "range",
+          "id": "image_overlay_opacity",
+          "min": 0,
+          "max": 100,
+          "step": 10,
+          "unit": "%",
+          "label": "Overlay opacity",
+          "default": 10
+        },
+        {
+          "type": "header",
+          "content": "Desktop layout"
+        },
+        {
+          "type": "range",
+          "id": "number_of_columns",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 1,
+          "label": "Number of columns wide"
+        },
+        {
+          "type": "range",
+          "id": "number_of_row",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "default": 1,
+          "label": "Number of rows tall"
+        },
+        {
+          "type": "header",
+          "content": "Mobile layout"
+        },
+        {
+          "type": "select",
+          "id": "number_of_columns_mobile",
+          "options": [
+            {
+              "value": "1",
+              "label": "1"
+            },
+            {
+              "value": "2",
+              "label": "2"
+            }
+          ],
+          "default": "1",
+          "label": "Number of columns wide"
+        },
+        {
+          "type": "select",
+          "id": "number_of_row_mobile",
+          "options": [
+            {
+              "value": "1",
+              "label": "1"
+            },
+            {
+              "value": "2",
+              "label": "2"
+            }
+          ],
+          "default": "1",
+          "label": "Number of rows tall"
+        }
+      ]
     }
   ]
 }

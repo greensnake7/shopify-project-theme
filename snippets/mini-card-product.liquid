@@ -30,7 +30,7 @@
                 src="{{ card_product.featured_media | image_url: width: 168 }}"
                 alt="{{ card_product.featured_media.alt | split: "#" | first | escape }}"
                 class="w-full h-full object-cover transition duration-300 z-10 ease-out"
-                {% if settings.enable_lazy_loading_image %}loading="lazy"{% else %}loading="eager"{% endif %}
+                loading="eager"
                 width="{{ card_product.featured_media.width }}"
                 height="{{ card_product.featured_media.height }}"
               >
