@@ -30,7 +30,7 @@
     x-transition:leave="transition ease-in-out duration-500"
     x-transition:leave-start="translate-x-0"
     x-transition:leave-end="{{ menu_direction }}"
-    class="fixed z-9999 top-0 bottom-0 w-[90%] max-w-md motion-reduce overflow-x-hidden {% if section.settings.menu_direction == 'left' %}left-0{% else %}right-0{% endif %}"
+    class="fixed z-9999 top-0 bottom-0 w-[90%] max-w-md overflow-x-hidden {% if section.settings.menu_direction == 'left' %}left-0{% else %}right-0{% endif %}"
     role="dialog"
     aria-modal="true"
     aria-label="Menu"

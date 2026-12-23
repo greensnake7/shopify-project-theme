@@ -731,7 +731,7 @@
                                         <div class="cart-item__quantity mt-2" role="cell" headers="CartDrawer-ColumnQuantity">
                                           <div class="flex flex-col-reverse">
                                             
-                                            <div class="relative flex w-22.5 h-9 lg:w-28 lg:h-10 border border-solid justify-between{% if settings.buttons_type == 'rounded_corners' or settings.buttons_type == 'mixed' %} rounded-md!{% elsif settings.buttons_type == 'rounded' %} rounded-full! {% else %} rounded-none!{% endif %}">
+                                            <div class="relative flex w-22.5 h-9 lg:w-28 lg:h-10 border border-solid justify-between{% if settings.buttons_type == 'rounded_corners' %} rounded-md!{% elsif settings.buttons_type == 'rounded' %} rounded-full! {% else %} rounded-none!{% endif %}">
                                               <button
                                                 id="CartDrawer-minus-{{ item.key }}"
                                                 class="items-center w-1/3 justify-center flex no-js-hidden opacity-70 cursor-pointer"
@@ -1285,26 +1285,15 @@
                   </button>
                 </div>
                 {%- if settings.show_cart_payment_methods -%}
-                  {% if settings.custom_payment != blank or shop.enabled_payment_types.size > 0 %}
+                  {% if shop.enabled_payment_types.size > 0 %}
                     <div class="flex flex-col pt-3 px-4 gap-3 md:gap-2.5">
-                      {% if settings.custom_payment != blank %}
-                        {% assign enabled_payment_types = settings.custom_payment | remove: ' ' | split: ',' %}
-                        <ul class="icon-payment flex justify-center gap-2 flex-wrap" role="list">
-                        {%- for type in enabled_payment_types -%}
+                      <ul class="icon-payment flex justify-center gap-2 flex-wrap" role="list">
+                        {%- for type in shop.enabled_payment_types -%}
                           <li>
                             {{ type | payment_type_svg_tag }}
                           </li>
                         {%- endfor -%}
-                        </ul>
-                      {% else %}
-                        <ul class="icon-payment flex justify-center gap-2 flex-wrap" role="list">
-                          {%- for type in shop.enabled_payment_types -%}
-                            <li>
-                              {{ type | payment_type_svg_tag }}
-                            </li>
-                          {%- endfor -%}
                       </ul>
-                      {% endif %}
                     </div>
                   {% endif %}
                 {%- endif -%}

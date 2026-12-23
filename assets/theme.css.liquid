@@ -807,3 +807,31 @@ a.effect-inline, button.effect-inline {
 .input:focus~.input_focus\:top-2\.5{top:0.625rem}
 .input:focus~.input_focus\:text-normal{font-size:var(--font-size-caption)}
 .filter-aside .filter-aside\:md\:hidden{display:none}
+.skeleton-image{
+  background-color: #c9c9c9;
+  z-index: -1;
+}
+.animate_transition_card__image {
+  transform: scale(1.1);
+  transition-property: transform;
+  transition-timing-function: ease-in;
+  transition-duration: var(--transition-card-loading);
+}
+.active.lazy_active.animate_transition_card__image {
+  transform: scale(1);
+  opacity: 1;
+  will-change: transform, opacity;
+}
+.is-focus-button .is-focus-button\:opacity-0{opacity:0}
+.image-first-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
+.image-hover{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1);will-change:transform}
+.group:hover .image-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+.image-second-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
+.image-first-slide-anm{position:absolute;top:0px;right:0px}
+.card-product .card-info{padding-left: 8px; padding-right: 8px;}
+@media (min-width: 1024px) {
+  .card-product .card-info{padding-left: 20px; padding-right: 20px;}
+}
+.shadow-popup {
+  box-shadow: 0px 4px 30px 0px #00000029;
+}

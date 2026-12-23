@@ -2,7 +2,7 @@
   {% if section.settings.sticky_header == "always" %}
     .section-header {
       position: sticky;
-      z-index: 10;
+      z-index: 60;
       top: 0;
     }
     #x-header-container.is-scrolled {
@@ -12,7 +12,7 @@
   {% if section.settings.sticky_header == "scroll-up" %}
     .section-header:has(#x-header-container.is-sticky) {
       position: sticky;
-      z-index: 10;
+      z-index: 60;
       top: 0;
     }
     #x-header-container.is-sticky:not(.scroll-up-animation) {

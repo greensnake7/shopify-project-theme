@@ -13,4 +13,6 @@
 #   /(templates|sections)/.*\.json/
 config/settings_data.json
 templates/*
-sections/*.json
+sections/aside-group.json
+sections/header-group.json
+sections/footer-group.json

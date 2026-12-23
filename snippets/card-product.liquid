@@ -105,23 +105,18 @@
       }
     }"
     x-init="() => {
-      document.addEventListener(`eurus:product-card-variant-select:updated:{{ section_id }}-{{ product_card_id }}:{{ card_product_url }}`, (e) => {
+      document.addEventListener(`product-card-variant-select:updated:{{ section_id }}-{{ product_card_id }}:{{ card_product_url }}`, (e) => {
         loadingProductEls = '';
       });
     }"
   {% endif %}
-  class="card-product {{ anm_class }} overflow-hidden card flex flex-col relative pb-4 md:pb-5
-    {%- if image_ratio_setting == 'fit_grid_layout' %} flex flex-col md:flex md:flex-col{% else %}{% if mediaGallery %} flex flex-col md:block{% endif %}{% endif -%}
+  class="card-product {{ anm_class }} overflow-hidden card flex flex-col relative pb-4 md:pb-5 shadow-[0px_0px_12px_0px_color-mix(in_srgb,var(--color-border)_50%,transparent)]
     {%- if class_slide %} {{ class_slide }}{% endif -%}
     {%- unless swiper_on_mobile %} h-full{% endunless -%}
-    {%- if extend_height %} flex flex-col{% endif -%}
     {%- if show_rounded_image %} rounded-[10px]{% endif -%}" 
   x-slide-index="{{ index | minus: 1 }}"
 >
-  <div class="relative disable-effect
-    {%- if extend_height %} flex flex-col{% endif -%}
-    {%- if image_ratio_setting == 'fit_grid_layout' %} flex flex-col grow md:flex md:flex-col md:grow {% else %}{% if mediaGallery %} flex flex-col grow md:block{% endif %}{% endif %}"
-  >
+  <div class="relative disable-effect">
     <div
       {% unless loading == 'eager' %}
         x-intersect.once.margin.-20px.0px.-20px.0px="$el.querySelector('.animate_transition_card__image')?.classList.add('active', 'lazy_active')"
@@ -131,9 +126,9 @@
         x-intersect.once.margin.200px='$nextTick(() => { $store.xBadges && $store.xBadges.load($el, () => {}, null, true); })'
       {% endunless %}
       id="{{ card_product_id }}-{{ section.id }}"
-      class="x-labels-data ltr group link-product-variant overflow-hidden block relative z-15 cursor-pointer aspect(--cpd-image-ratio)
+      class="x-labels-data ltr group link-product-variant overflow-hidden block relative z-15 cursor-pointer aspect-(--cpd-image-ratio)
       {%- if show_rounded_image %} rounded-[10px]{% endif -%}
-      {%- if settings.product_image_type == "slide_img" and count_media > 1 and settings.show_arrow == false %} disable-label-hover{% endif -%}"
+      {%- if settings.product_image_type == "slide_img" and count_media > 1 %} disable-label-hover{% endif -%}"
     >
       <span id="card-title-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}" class="sr-only">{{ card_product.title | escape }}</span>
       <div 
@@ -150,7 +145,7 @@
       <div
         id="x-slideshow-card-product-{{ section_id }}-{{ product_card_id }}-{{ index | minus: 1 }}{% if product_id and is_cart_upsell %}-{{ product_id }}{% endif %}"
         class="block w-full h-full absolute top-0 left-0 z-0 overflow-hidden x-splide splide visible{% if settings.product_image_type == "slide_img" and count_media > 1 %} visible card-product-img disable-effect-hover cursor-grab group{% endif %}{% if animation_loading and loading != 'eager' %} animate_transition_card__image{% endif %}" 
-        @click='if ($event.target.closest(".paginate-dots-card-product")) { $event.preventDefault(); return; } $store.xCustomerEvent.fire("product_selected", $el)'
+        @click='if ($event.target.closest(".paginate-dots-card-product")) { $event.preventDefault(); return; }'
         {% if count_media > 1 %}
           x-intersect.once.margin.200px='$store.xSplide.load($el, {
             "drag": true,
@@ -168,10 +163,9 @@
             {% endif %}
             "breakpoints": {
               1024: {
-                {% if settings.product_image_type != "hover_to_reveal_second_image" and count_media > 1 and class_slide != 'recommendations' %}
+                {% if settings.product_image_type != "hover_to_reveal_second_image" and count_media > 1 %}
                   "destroy": false,
                   "drag": false,
-                  "arrows": false,
                   "classes": {
                     "pagination": "splide__pagination pagination-card hidden grid-cols-{{ count_media }} pointer-events-none absolute gap-1 top-5 pl-5 pr-5 w-full z-0",
                     "page": "button none_border btn-pagination flex items-center w-full h-1"
@@ -190,18 +184,16 @@
                 {% endif %}
               }
             },
-            {% if count_media > 1 and class_slide != 'recommendations' and settings.change_slides_speed > 0 %}
+            {% if count_media > 1 and settings.change_slides_speed > 0 %}
               "playOnHover": true,
             {% endif %}
-            {% unless settings.show_arrow -%}
-              "cardHover": "image-product-{{ section_id }}-{{ product_card_id }}-{{ index | minus: 1 }}{% if product_id and is_cart_upsell %}-{{ product_id }}{% endif %}",
-              "maxSlide": "{{ count_media }}",
-            {% endunless %}
+            "cardHover": "image-product-{{ section_id }}-{{ product_card_id }}-{{ index | minus: 1 }}{% if product_id and is_cart_upsell %}-{{ product_id }}{% endif %}",
+            "maxSlide": "{{ count_media }}",
             "classes": {
               "pagination": "gap-0 flex-nowrap absolute bottom-0 left-2.5 flex",
               "page": "paginate-dots-card-product block w-6 h-6"
             },
-            "type": "{% if settings.product_card_effect_reveal_image == 'slide' and settings.show_arrow %}slide{% else %}fade{% endif %}",
+            "type": "{% if settings.product_card_effect_reveal_image == 'slide' %}slide{% else %}fade{% endif %}",
           })'
         {%- endif -%}
       >
@@ -212,15 +204,9 @@
         <div class="w-full h-full splide__list">
           {%- if card_product.featured_media -%}
             {%- capture sizes -%}
-              {%- if collage or mediaGallery -%}
-                {%- if full_width -%}
-                  (min-width: 768px) {{ columns_desktop | times: 100 | divided_by: max_columns }}vw, {{ columns_mobile | times: 100 | divided_by: min_columns_mobile }}vw
-                {%- else -%}
-                  (min-width: {{ settings.page_width }}px) {{ settings.page_width | times: columns_desktop | divided_by: max_columns }}px, {{ columns_mobile | times: 100 | divided_by: min_columns_mobile }}vw
-                {%- endif -%}
-              {%- else -%}
-                (min-width: {{ settings.page_width }}px) {% if enable_desktop_slider %}{{ settings.page_width | plus: 100 | divided_by: columns_desktop }}px{% else %}calc(100vw / {{ columns_desktop }}){% endif %}, (min-width: 1024px) calc((100vw) / {{ columns_desktop }}), (min-width: 768px) calc((100vw) / 2), calc((100vw /{{ column_mobile }}) {% if spacing_mobile and column_mobile == 2  %}- {{ spacing_mobile | divided_by: column_mobile }}px{% endif %})
-              {%- endif -%}
+              (min-width: {{ settings.page_width }}px) {% if enable_desktop_slider %}{{ settings.page_width | plus: 100 | divided_by: columns_desktop }}px{% else %}calc(100vw / {{ columns_desktop }}){% endif %},
+              (min-width: 1024px) calc((100vw) / {{ columns_desktop }}),
+              (min-width: 768px) calc((100vw) / 2), calc((100vw /{{ column_mobile }}) {% if spacing_mobile and column_mobile == 2  %}- {{ spacing_mobile | divided_by: column_mobile }}px{% endif %})
             {%- endcapture -%}
             {% liquid
               if card_product.featured_media
@@ -230,13 +216,8 @@
                 endif
               endif
             %}
-            <div class="w-full z-0
-              {%- if image_ratio_setting == 'fit_grid_layout' %} 
-                md:h-full md:min-h-full h-full min-h-full
-              {%- else -%}
-                h-full min-h-full
-              {%- endif -%} 
-              {%- if settings.product_image_type != "slide_img" or count_media <= 1 or class_slide == 'recommendations' %}overflow-hidden splide__slide x-splide-slide max-h-full lg:top-0 lg:left-0 lg:absolute{% else %} overflow-hidden splide__slide x-splide-slide max-h-full{% endif -%}"
+            <div class="w-full z-0 h-full min-h-full
+              {%- if settings.product_image_type != "slide_img" or count_media <= 1 %}overflow-hidden splide__slide x-splide-slide max-h-full lg:top-0 lg:left-0 lg:absolute{% else %} overflow-hidden splide__slide x-splide-slide max-h-full{% endif -%}"
             >
               {% # theme-check-disable ImgLazyLoading %}
               <a href="{{ card_product.url | within: url_collection }}" class="block w-full h-full" tabindex="-1" aria-hidden="true">
@@ -254,14 +235,10 @@
                   src="{{ product_featured_image | image_url: width: 1500 }}"
                   sizes="{{ sizes }}"
                   alt="{{ product_featured_image.alt | split: "#" | first | escape }}"
-                  class="w-full {% unless product_featured_image_mtf != blank and card_product.metafields.custom[product_featured_image_mtf] %} preview-img{% endunless %} motion-reduce aspect-(--cpd-image-ratio) relative animate-Xpulse skeleton-image object-cover
-                    {%- if image_ratio_setting == 'fit_grid_layout' %} md:h-full md:min-h-full h-full min-h-full
-                      {%- else -%} 
-                      h-full min-h-full
-                    {%- endif -%}
+                  class="w-full {% unless product_featured_image_mtf != blank and card_product.metafields.custom[product_featured_image_mtf] %} preview-img{% endunless %} aspect-(--cpd-image-ratio) relative animate-Xpulse skeleton-image object-cover h-full min-h-full
                     {%- if card_product.media[1] != nil and settings.product_image_type == 'hover_to_reveal_second_image' and settings.product_card_effect_reveal_image != 'slide' %} image-first-hover lg:group-hover:opacity-0
-                      {%- elsif card_product.media[1] != nil and settings.product_image_type == 'hover_to_reveal_second_image' and settings.product_card_effect_reveal_image == 'slide' %} image-first-slide-anm lg:group-hover:opacity-0 transition-opacity duration-500
-                      {%- elsif settings.product_image_type != 'slide_img' %} image-hover
+                    {%- elsif card_product.media[1] != nil and settings.product_image_type == 'hover_to_reveal_second_image' and settings.product_card_effect_reveal_image == 'slide' %} image-first-slide-anm lg:group-hover:opacity-0 transition-opacity duration-500
+                    {%- elsif settings.product_image_type != 'slide_img' %} image-hover
                     {%- endif -%}
                     {%- if animation_loading and loading != 'eager' %} animate_transition_image{% endif -%}
                   "
@@ -293,7 +270,7 @@
                       <img
                         data-src="{{ card_product.media[1] | image_url }}"
                         alt=""
-                        class="motion-reduce min-w-full h-full object-cover group-hover:cursor-pointer content-visibility-auto
+                        class="min-w-full h-full object-cover group-hover:cursor-pointer content-visibility-auto
                           {%- if settings.product_image_type == 'slide_img' -%} animate-Xpulse skeleton-image{% endif -%}
                           {%- if settings.product_card_effect_reveal_image == 'fade' %} image-second-hover lg:opacity-0 lg:group-hover:opacity-100{% endif -%}
                           {%- if settings.product_card_effect_reveal_image == 'slide' %} image-first-hover-slide-anm absolute top-0 lg:right-[-101%]{% endif -%}
@@ -311,15 +288,14 @@
                   </template>
                   {% # theme-check-enable ImgLazyLoading %}
                 </div>
-              {%- elsif settings.product_image_type == "slide_img" and class_slide != 'recommendations' -%}
+              {%- elsif settings.product_image_type == "slide_img" -%}
                 {% for media in card_product.media %}
                   {%- if forloop.index > 1 -%}
                     <div 
                       data-index="{{ forloop.index0 }}" 
                       media="{{ media | image_url }}"
-                      class="media-slide w-full splide__slide x-splide-slide z-0 transition ease-out duration-300
-                        h-full min-h-full
-                        {%- if animation_loading and settings.show_arrow == false %} opacity-0{% endif -%}
+                      class="media-slide w-full splide__slide x-splide-slide z-0 transition ease-out duration-300 h-full min-h-full
+                        {%- if animation_loading %} opacity-0{% endif -%}
                       "
                     >
                       {% # theme-check-disable ImgLazyLoading %}
@@ -329,7 +305,7 @@
                           <img
                             data-src="{{ media | image_url }}"
                             alt="{{ media.alt | split: "#" | first | escape }}"
-                            class="w-full motion-reduce h-full min-h-full object-cover animate-Xpulse skeleton-image"
+                            class="w-full h-full min-h-full object-cover animate-Xpulse skeleton-image"
                             loading="lazy"
                             onload="requestAnimationFrame(() => {
                               this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image');
@@ -364,31 +340,6 @@
           {%- endif -%}
           </div>
         </div>
-        {%- if settings.show_arrow and settings.product_image_type == "slide_img" and count_media > 1 -%}
-          {%- liquid
-            assign card_arrow_color_class = ''
-            assign card_arrow_dark_color = false
-            if settings.theme_mode_enabled and settings.transition_arrows_dark != blank and settings.transition_arrows_dark.alpha != 0
-              assign card_arrow_dark_color = true
-            endif
-            if settings.transition_arrows != blank and settings.transition_arrows.alpha != 0
-              assign card_arrow_color_class = ' text-[rgba(var(--colors-transition-arrows))]'
-              if settings.theme_mode_enabled and card_arrow_dark_color == false
-                assign card_arrow_color_class = card_arrow_color_class | append: ' dark:text-[rgb(var(--colors-heading))]'
-              endif
-            elsif card_arrow_dark_color
-              assign card_arrow_color_class = ' dark:text-[rgba(var(--colors-transition-arrows))]'
-            endif
-          -%}
-          <div class="splide__arrows lg:inline-flex hidden">
-            <button @click.prevent="prev = true" class="splide__arrow splide__arrow--prev carousel-arrow carousel-arrow--small disable-effect-hover hidden group-hover:lg:block absolute z-30 top-1/2 -translate-y-1/2 left-2 {{ card_arrow_color_class }}" aria-label="{{ 'accessibility.previous_slide' | t }}">
-              {% render 'icon-alls', icon: 'chevron-left' %}
-            </button>
-            <button @click.prevent="next = true" class="splide__arrow splide__arrow--next carousel-arrow carousel-arrow--small disable-effect-hover hidden group-hover:lg:block absolute z-30 top-1/2 -translate-y-1/2 right-2 {{ card_arrow_color_class }}" aria-label="{{ 'accessibility.next_slide' | t }}">
-              {% render 'icon-alls', icon: 'chevron-right' %}
-            </button>
-          </div>
-        {%- endif -%}
       </div>
       {%- liquid 
         assign swatch_count = 0
@@ -430,218 +381,216 @@
           {%- endcapture -%}
         {%- endif -%}
         <div id="card-actions-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}" class="{% if card_quantity %} mobile-bottom{% endif %}" x-show="$store.xQuickView" :class="$store.xQuickView && $store.xQuickView.btn_atc_bottom ? 'mobile-bottom':''">
-          {%- unless settings.hide_cart -%} 
-            <div class="quick-view-container absolute z-20 bottom-2 right-2 lg:top-auto lg:right-auto lg:bottom-4 lg:w-full lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:focus-within:opacity-100 lg:focus-within:translate-y-0 lg:translate-y-full transition-all duration-(--transition-card-image-hover) ease-in-out lg:opacity-0"
-              x-show="$store.xQuickView" x-cloak
-            > 
-              <div x-data="xProductCart" x-show="$store.xQuickView && $store.xQuickView.show_atc_button"
-                class="w-full{% if show_icon_atc %} hide-btn text-right lg:pl-2 lg:pr-2{% else %} hide-icon lg:pl-4 lg:pr-4{% endif %}"
-                {% if card_quantity %}
-                  :class="if($store.xQuickView){ return 'hidden' + ($store.xQuickView.atc_btn_image_desktop ? ' lg:block' : ' lg:hidden') }"
-                {% else %}
-                  :class="if($store.xQuickView){ return ($store.xQuickView.btn_atc_bottom ? 'hidden' : '') + ($store.xQuickView.atc_btn_image_desktop ? ' lg:block' : ' lg:hidden') }"
-                {% endif %}
-                x-cloak
-              >
-                {% if card_product.options_with_values.size == swatch_count or only_default_variant %}
-                  {%- assign product_form_id = 'product-form-choose-option' | append: card_product_id | append: index_param -%}
-                  {%- form 'product', card_product, id: product_form_id, class: 'form h-full', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
-                    <input type="hidden" name="id" value="{{ first_variant.id }}">
-                    {% if settings.show_in_cart_items != 'none' %}
-                      {% render 'estimate-shipping-cart', product: card_product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+          <div class="quick-view-container absolute z-20 bottom-2 right-2 lg:top-auto lg:right-auto lg:bottom-4 lg:w-full lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:translate-y-full transition-all duration-(--transition-card-image-hover) ease-in-out lg:opacity-0"
+            x-show="$store.xQuickView" x-cloak
+          > 
+            <div x-data="xProductCart" x-show="$store.xQuickView && $store.xQuickView.show_atc_button"
+              class="w-full{% if show_icon_atc %} hide-btn text-right lg:pl-2 lg:pr-2{% else %} hide-icon lg:pl-4 lg:pr-4{% endif %}"
+              {% if card_quantity %}
+                :class="if($store.xQuickView){ return 'hidden' + ($store.xQuickView.atc_btn_image_desktop ? ' lg:block' : ' lg:hidden') }"
+              {% else %}
+                :class="if($store.xQuickView){ return ($store.xQuickView.btn_atc_bottom ? 'hidden' : '') + ($store.xQuickView.atc_btn_image_desktop ? ' lg:block' : ' lg:hidden') }"
+              {% endif %}
+              x-cloak
+            >
+              {% if card_product.options_with_values.size == swatch_count or only_default_variant %}
+                {%- assign product_form_id = 'product-form-choose-option' | append: card_product_id | append: index_param -%}
+                {%- form 'product', card_product, id: product_form_id, class: 'form h-full', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
+                  <input type="hidden" name="id" value="{{ first_variant.id }}">
+                  {% if settings.show_in_cart_items != 'none' %}
+                    {% render 'estimate-shipping-cart', product: card_product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+                  {% endif %}
+                  {% if can_show_preorder %}
+                    <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
+                  {% endif %}
+                  {%- capture card_atc_button -%}
+                  <button
+                    type="submit"
+                    name="add"
+                    {% if only_default_variant or variant_available == false or swatch_enabled %}
+                      @click.prevent="errorMessage == false && addToCart($event)"
+                    {%- else -%}
+                      @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                      x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                      x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
                     {% endif %}
-                    {% if can_show_preorder %}
-                      <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
+                    data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
+                    class="button button--quickview button-solid not-icon{% if card_quantity %} pl-2 pr-2 pt-2 pb-2{% else %} w-full pr-5 pl-5 pt-2.5 pb-2.5 lg:pt-3 lg:pb-3{% endif %} h-full z-50 lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60{% unless card_quantity %} hidden{% if show_icon_atc %} xl:block{% else %} lg:block{% endif %}{% endunless %}"
+                    {% if insurance_enabled and insurance_default and shipping_insurance %}
+                      @init-run.window="loadInsurance('{{ shipping_insurance }}')"
                     {% endif %}
-                    {%- capture card_atc_button -%}
-                    <button
-                      type="submit"
-                      name="add"
-                      {% if only_default_variant or variant_available == false or swatch_enabled %}
-                        @click.prevent="errorMessage == false && addToCart($event)"
-                      {%- else -%}
-                        @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                        x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                        x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                      {% endif %}
-                      data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
-                      class="button button--quickview button-solid not-icon{% if card_quantity %} pl-2 pr-2 pt-2 pb-2{% else %} w-full pr-5 pl-5 pt-2.5 pb-2.5 lg:pt-3 lg:pb-3{% endif %} h-full z-50 lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60{% unless card_quantity %} hidden{% if show_icon_atc %} xl:block{% else %} lg:block{% endif %}{% endunless %}"
-                      {% if insurance_enabled and insurance_default and shipping_insurance %}
-                        @init-run.window="loadInsurance('{{ shipping_insurance }}')"
-                      {% endif %}
-                      {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
-                        style="display: none;"
-                      {% endif %}
-                      :class="errorMessage && 'opacity-60 cursor-not-allowed'"
-                      {%- if variant_available == false -%}
-                        disabled
-                      {%- endif -%} 
-                      {% unless settings.default_select_available_variant or only_default_variant %}
-                        disabled
-                      {% endunless %}
-                    >
-                      {% if card_quantity %}
-                      <span class="w-7 h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
-                      {% else %}
-                      <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
-                        {% if settings.default_select_available_variant or only_default_variant %}
-                          {%- if variant_available -%}
-                            {% liquid
-                              assign button_label = ''
-                              if only_default_variant or swatch_enabled
-                                if can_show_preorder
-                                  assign button_label = 'Pre-order'
-                                  if settings.card_button_preorder != blank
-                                    assign button_label = settings.card_button_preorder
-                                  endif
-                                else
-                                  assign button_label = atc_text
+                    {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
+                      style="display: none;"
+                    {% endif %}
+                    :class="errorMessage && 'opacity-60 cursor-not-allowed'"
+                    {%- if variant_available == false -%}
+                      disabled
+                    {%- endif -%} 
+                    {% unless settings.default_select_available_variant or only_default_variant %}
+                      disabled
+                    {% endunless %}
+                  >
+                    {% if card_quantity %}
+                    <span class="w-7 h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
+                    {% else %}
+                    <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
+                      {% if settings.default_select_available_variant or only_default_variant %}
+                        {%- if variant_available -%}
+                          {% liquid
+                            assign button_label = ''
+                            if only_default_variant or swatch_enabled
+                              if can_show_preorder
+                                assign button_label = 'Pre-order'
+                                if settings.card_button_preorder != blank
+                                  assign button_label = settings.card_button_preorder
                                 endif
                               else
-                                assign button_label = choose_option_text
+                                assign button_label = atc_text
                               endif
-                            %}
-                            <span class="flex items-center justify-center">
-                              {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                            </span>
-                          {%- else -%}
-                            <span class="flex items-center justify-center">
-                              {% render 'button-label', button_label: sold_out_text, show_button_style: 'primary' %}
-                            </span>
-                          {%- endif -%}
-                        {% else %}
-                          {% liquid
-                            assign button_label = atc_text
-                            if variant_available == false
-                              assign button_label = sold_out_text
+                            else
+                              assign button_label = choose_option_text
                             endif
                           %}
                           <span class="flex items-center justify-center">
                             {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                           </span>
-                        {% endif %}
-                      </span>
-                      <div
-                        class="absolute inset-0 flex gap-x-2 items-center justify-center"
-                        role="alert"
-                        x-cloak
-                        x-show="errorMessage && !loading"
-                      >
-                        {{ sold_out_text }}
-                      </div>
-                      {% endif %}
-                      <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
-                        {% render 'icon-alls', icon: 'icon-loading-use' %}
-                      </div>
-                    </button>
-                    {%- endcapture -%}
-                    {% if card_quantity %}
-                      <div class="x-card-quantity relative hidden lg:flex gap-3" role="group" aria-labelledby="card-title-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}">
-                        <div class="card-quantity-selector flex grow min-w-0 border border-solid bg-[color-mix(in_srgb,var(--color-background-secondary)_70%,transparent)]{% if theme_buttons_type == 'rounded_corners' or theme_buttons_type == 'mixed' %} rounded-md{% elsif theme_buttons_type == 'rounded' %} rounded-full{% endif %}">
-                          {% render 'card-product-quantity-selector', variant: first_variant, product_id: card_product_id %}
-                        </div>
-                        <fieldset class="flex shrink-0" role="presentation">
-                          {{ card_atc_button }}
-                        </fieldset>
-                        {{ card_atc_error }}
-                      </div>
-                    {% else %}
-                      {{ card_atc_button }}
-                    {% endif %}
-                    <button 
-                      type="submit"
-                      name="add"
-                      {% if only_default_variant or variant_available == false %}
-                        @click.prevent="errorMessage == false && addToCart($event)"
-                      {%- else -%}
-                        {% if swatch_enabled %}
-                          @click.prevent="errorMessage == false && addToCart($event)"
-                        {% else %}
-                          @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                          x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                          x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                        {% endif %}
-                      {%- endif -%}
-                      class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
-                      {% if insurance_enabled and insurance_default and shipping_insurance %}
-                        @init-run.window="loadInsurance('{{ shipping_insurance }}')"
-                      {% endif %}
-                      {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
-                        style="display: none;"
-                      {% endif %}
-                      data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
-                      :class="errorMessage && 'opacity-60 cursor-not-allowed'"
-                      {%- if variant_available == false -%}
-                        disabled
-                      {% endif %}
-                      {% unless settings.default_select_available_variant or only_default_variant %}
-                        disabled
-                      {% endunless %}
-                    >
-                      <span class="w-5 h-5 flex items-center justify-center md:w-6 md:h-6" x-show="!loading">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
-                      <span class="block w-5 h-5" x-show="loading" x-cloak>
-                        {% render 'icon-alls', icon: 'icon-loading-use' %}
-                      </span>
-                    </button>
-                  {%- endform -%}
-                {% else %}
-                  <button
-                    type="submit"
-                    name="add"
-                    @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                    x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                    x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                    data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
-                    class="button button--quickview button-solid not-icon w-full pr-5 pl-5 pt-2.5 pb-2.5 lg:pt-3 lg:pb-3 h-full lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60 hidden{% if show_icon_atc %} xl:block{% else %} lg:block{% endif %}"
-                    :class="errorMessage && 'opacity-60 cursor-not-allowed'"
-                    {% if card_product.available == false %}
-                      disabled
-                    {% endif %}
-                  >
-                    <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'hidden' : errorMessage}">
-                      {% if card_product.available == false %}
-                        {% assign button_label = sold_out_text %}
+                        {%- else -%}
+                          <span class="flex items-center justify-center">
+                            {% render 'button-label', button_label: sold_out_text, show_button_style: 'primary' %}
+                          </span>
+                        {%- endif -%}
                       {% else %}
-                        {% assign button_label = choose_option_text %}
+                        {% liquid
+                          assign button_label = atc_text
+                          if variant_available == false
+                            assign button_label = sold_out_text
+                          endif
+                        %}
+                        <span class="flex items-center justify-center">
+                          {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                        </span>
                       {% endif %}
-                      <span class="flex items-center justify-center">
-                        {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                      </span>
                     </span>
+                    <div
+                      class="absolute inset-0 flex gap-x-2 items-center justify-center"
+                      role="alert"
+                      x-cloak
+                      x-show="errorMessage && !loading"
+                    >
+                      {{ sold_out_text }}
+                    </div>
+                    {% endif %}
                     <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
                       {% render 'icon-alls', icon: 'icon-loading-use' %}
                     </div>
                   </button>
+                  {%- endcapture -%}
+                  {% if card_quantity %}
+                    <div class="x-card-quantity relative hidden lg:flex gap-3" role="group" aria-labelledby="card-title-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}">
+                      <div class="card-quantity-selector flex grow min-w-0 border border-solid bg-[color-mix(in_srgb,var(--color-background-secondary)_70%,transparent)]{% if theme_buttons_type == 'rounded_corners' %} rounded-md{% elsif theme_buttons_type == 'rounded' %} rounded-full{% endif %}">
+                        {% render 'card-product-quantity-selector', variant: first_variant, product_id: card_product_id %}
+                      </div>
+                      <fieldset class="flex shrink-0" role="presentation">
+                        {{ card_atc_button }}
+                      </fieldset>
+                      {{ card_atc_error }}
+                    </div>
+                  {% else %}
+                    {{ card_atc_button }}
+                  {% endif %}
                   <button 
                     type="submit"
                     name="add"
-                    @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                    x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                    x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                    class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disabled:opacity-60"
+                    {% if only_default_variant or variant_available == false %}
+                      @click.prevent="errorMessage == false && addToCart($event)"
+                    {%- else -%}
+                      {% if swatch_enabled %}
+                        @click.prevent="errorMessage == false && addToCart($event)"
+                      {% else %}
+                        @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                        x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                        x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                      {% endif %}
+                    {%- endif -%}
+                    class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
+                    {% if insurance_enabled and insurance_default and shipping_insurance %}
+                      @init-run.window="loadInsurance('{{ shipping_insurance }}')"
+                    {% endif %}
+                    {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
+                      style="display: none;"
+                    {% endif %}
                     data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
                     :class="errorMessage && 'opacity-60 cursor-not-allowed'"
-                    {%- if card_product.available == false -%}
+                    {%- if variant_available == false -%}
                       disabled
                     {% endif %}
+                    {% unless settings.default_select_available_variant or only_default_variant %}
+                      disabled
+                    {% endunless %}
                   >
                     <span class="w-5 h-5 flex items-center justify-center md:w-6 md:h-6" x-show="!loading">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
                     <span class="block w-5 h-5" x-show="loading" x-cloak>
-                    {% render 'icon-alls', icon: 'icon-loading-use' %}
+                      {% render 'icon-alls', icon: 'icon-loading-use' %}
                     </span>
                   </button>
-                {% endif %}
-              </div>
+                {%- endform -%}
+              {% else %}
+                <button
+                  type="submit"
+                  name="add"
+                  @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                  x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                  x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                  data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
+                  class="button button--quickview button-solid not-icon w-full pr-5 pl-5 pt-2.5 pb-2.5 lg:pt-3 lg:pb-3 h-full lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60 hidden{% if show_icon_atc %} xl:block{% else %} lg:block{% endif %}"
+                  :class="errorMessage && 'opacity-60 cursor-not-allowed'"
+                  {% if card_product.available == false %}
+                    disabled
+                  {% endif %}
+                >
+                  <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'hidden' : errorMessage}">
+                    {% if card_product.available == false %}
+                      {% assign button_label = sold_out_text %}
+                    {% else %}
+                      {% assign button_label = choose_option_text %}
+                    {% endif %}
+                    <span class="flex items-center justify-center">
+                      {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                    </span>
+                  </span>
+                  <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
+                    {% render 'icon-alls', icon: 'icon-loading-use' %}
+                  </div>
+                </button>
+                <button 
+                  type="submit"
+                  name="add"
+                  @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                  x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                  x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                  class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disabled:opacity-60"
+                  data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
+                  :class="errorMessage && 'opacity-60 cursor-not-allowed'"
+                  {%- if card_product.available == false -%}
+                    disabled
+                  {% endif %}
+                >
+                  <span class="w-5 h-5 flex items-center justify-center md:w-6 md:h-6" x-show="!loading">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
+                  <span class="block w-5 h-5" x-show="loading" x-cloak>
+                  {% render 'icon-alls', icon: 'icon-loading-use' %}
+                  </span>
+                </button>
+              {% endif %}
             </div>
-          {%- endunless -%}
+          </div>
           <div
-            class="button-quickview-icon absolute z-15 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 lg:focus-within:opacity-100 lg:focus-within:translate-y-0  transition-all duration-(--transition-card-image-hover) ease-in-out lg:opacity-0"
-            :class="$store.xQuickView && $store.xQuickView.show_atc_button ? 'btn-quickadd {% if settings.hide_cart %} bottom-2{% else %} bottom-11{% endif %} md:bottom-12 right-2 lg:top-4 lg:bottom-auto lg:-translate-y-full' : 'bottom-2 right-0 lg:top-auto lg:translate-y-full lg:right-auto lg:bottom-4 lg:w-full lg:left-0 pl-2 pr-2 lg:pr-4 lg:pl-4'"
+            class="button-quickview-icon absolute z-15 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 transition-all duration-(--transition-card-image-hover) ease-in-out lg:opacity-0"
+            :class="$store.xQuickView && $store.xQuickView.show_atc_button ? 'btn-quickadd bottom-11 md:bottom-12 right-2 lg:top-4 lg:bottom-auto lg:-translate-y-full' : 'bottom-2 right-0 lg:top-auto lg:translate-y-full lg:right-auto lg:bottom-4 lg:w-full lg:left-0 pl-2 pr-2 lg:pr-4 lg:pl-4'"
             x-show="$store.xQuickView && $store.xQuickView.enabled" x-cloak
             >
             <div>
               <button
-                @click.prevent='$store.xQuickView && $store.xQuickView.open(); $store.xCustomerEvent.fire("product_selected", $el);' 
+                @click.prevent='$store.xQuickView && $store.xQuickView.open();' 
                 x-on:mouseover="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                 x-on:focus="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                 class="button label-btn-quickview button--quickview not-icon empty:hidden hidden lg:block z-50 h-full"
@@ -654,7 +603,7 @@
                   {% render 'button-label', x_text_quickview: true, show_button_style: 'primary' %}
                 </span>
               </button>
-              <button @click.prevent='$store.xQuickView && $store.xQuickView.load("{{ card_product_url }}", $el, "{{ section_id }}-{{ card_product_id }}-{{ block_id }}"); $store.xQuickView && $store.xQuickView.open(); $store.xCustomerEvent.fire("product_selected", $el);' 
+              <button @click.prevent='$store.xQuickView && $store.xQuickView.load("{{ card_product_url }}", $el, "{{ section_id }}-{{ card_product_id }}-{{ block_id }}"); $store.xQuickView && $store.xQuickView.open();' 
                 class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border lg:hidden h-full pt-2 pb-2 pl-2 pr-2" 
               >
                 <span class="w-4 h-4 md:w-5 md:h-5 flex items-center">{%- render 'icon-alls', icon: 'icon-search-quickview' -%}</span>
@@ -664,20 +613,19 @@
         </div>
       {% endunless %}
     </div>
-    <div class="card-info no-collage:mb-2 pt-5 text-{{ content_alignment }}{% if card_full_width %} pl-5 pr-5 md:pl-0 md:pr-0{% endif %}">
+    <div class="card-info pt-5 text-{{ content_alignment }}{% if card_full_width %} pl-5 pr-5 md:pl-0 md:pr-0{% endif %}">
       <div class="below-image ltr flex flex-wrap justify-{{ content_alignment }} mb-2.5 gap-1 empty:hidden"></div>
       {%- if show_vendor -%}
-        <div class="mb-2.5 uppercase tracking-widest x-card-vendor {% if mediaGallery %}card-product-vendor-text-{{ block_id }}{% endif %} p-break-words">{{ card_product.vendor }}</div>
+        <div class="mb-2.5 uppercase tracking-widest x-card-vendor p-break-words">{{ card_product.vendor }}</div>
       {%- endif -%}
-      <p class="card__heading h5 no-collage:mb-2 mb-2.5">
+      <p class="card__heading h5 mb-2.5">
         <a href="{{ card_product.url | within: url_collection }}"
-          class="x-card-title full-unstyled-link link-product-variant {% if mediaGallery %}card-product-title-text-{{ block_id }}{% endif %} text-(--color-heading) hover:text-(--color-link) cursor-pointer duration-200 p-break-words"
-          @click='$store.xCustomerEvent.fire("product_selected", $el)'
+          class="x-card-title full-unstyled-link link-product-variant text-(--color-heading) hover:text-(--color-link) cursor-pointer duration-200 p-break-words"
         >
           {{ card_product.title | escape }}
         </a>
       </p>
-      <div :class="loadingProductEls === '{{ section_id }}-{{ product_card_id }}' && 'animate-Xpulse-fast'" class="{% if mediaGallery %} card-product-price-text-{{ block_id }} {% endif %}x-card-price flex items-center mb-2.5 flex-wrap gap-1 justify-{{ content_alignment }}">
+      <div :class="loadingProductEls === '{{ section_id }}-{{ product_card_id }}' && 'animate-Xpulse-fast'" class="x-card-price flex items-center mb-2.5 flex-wrap gap-1 justify-{{ content_alignment }}">
         {% assign price_id = section_id | append: '-' | append: product_card_id %}
         {% if card_product.options_with_values.size == swatch_count and settings.default_select_available_variant %}
           {% render 'price', product: card_product, use_variant: true, container: 'main-product-price' %}
@@ -710,21 +658,20 @@
     class="grow flex flex-col text-{{ content_alignment }}"
   >
     <div class="card-info hidden pt-5 {% if card_full_width %} pl-5 pr-5 md:pl-0 md:pr-0{% endif %}">
-      <div class="no-collage:mb-2 text-{{ content_alignment }}">
+      <div class="text-{{ content_alignment }}">
         <div class="below-image ltr flex flex-wrap justify-{{ content_alignment }} mb-2.5 gap-1 empty:hidden"></div>
         {%- if show_vendor -%}
-          <div class="mb-2.5 uppercase tracking-widest x-card-vendor {% if mediaGallery %}card-product-vendor-text-{{ block_id }}{% endif %} p-break-words">{{ card_product.vendor }}</div>
+          <div class="mb-2.5 uppercase tracking-widest x-card-vendor p-break-words">{{ card_product.vendor }}</div>
         {%- endif -%}
-        <p class="card__heading h5 no-collage:mb-2 mb-2.5">
+        <p class="card__heading h5 mb-2.5">
           <a href="{{ card_product.url | within: url_collection }}"
-            class="x-card-title full-unstyled-link link-product-variant {% if mediaGallery %}card-product-title-text-{{ block_id }}{% endif %} text-(--color-heading) hover:text-(--color-link) cursor-pointer duration-200 p-break-words"
-            @click='$store.xCustomerEvent.fire("product_selected", $el)'
+            class="x-card-title full-unstyled-link link-product-variant text-(--color-heading) hover:text-(--color-link) cursor-pointer duration-200 p-break-words"
           >
             {{ card_product.title | escape }}
           </a>
         </p>
         <div class="relative">
-          <div :class="loadingProductEls === '{{ section_id }}-{{ product_card_id }}' && 'animate-Xpulse-fast'" class="{% if mediaGallery %} card-product-price-text-{{ block_id }} {% endif %}x-card-price flex items-center mb-2.5 flex-wrap gap-1{% unless content_alignment == 'right' %} justify-{{ content_alignment }}{% endunless %}{% if content_alignment == 'right' %} flex-row-reverse{% endif %}">
+          <div :class="loadingProductEls === '{{ section_id }}-{{ product_card_id }}' && 'animate-Xpulse-fast'" class="x-card-price flex items-center mb-2.5 flex-wrap gap-1{% unless content_alignment == 'right' %} justify-{{ content_alignment }}{% endunless %}{% if content_alignment == 'right' %} flex-row-reverse{% endif %}">
             {% assign price_id = section_id | append: '-' | append: product_card_id %}
             {% if card_product.options_with_values.size == swatch_count and settings.default_select_available_variant %}
               {% render 'price', product: card_product, use_variant: true, container: 'main-product-price' %}
@@ -812,7 +759,7 @@
                     id="Option-{{ section_id }}-{{ product_card_id }}-{{ forloop.index0 }}"
                     data-option-title="{{ option.name | escape }}"
                     data-option-index="{{ forloop.index0 }}"
-                    class="product-form__input pl-0 pt-2.5 quick-view:pb-2 eurus gap-x-2"
+                    class="product-form__input pl-0 pt-2.5 quick-view:pb-2 x-theme gap-x-2"
                     aria-label="{{ option.name | escape }}"
                     x-data="{activeSwatch: false}"
                     @click.capture="activeSwatch = false"
@@ -868,8 +815,8 @@
                             <div
                               {% unless disable_quickview %}
                                 tabindex="0"
-                                @click.prevent='$store.xQuickView && $store.xQuickView.open(); $store.xCustomerEvent.fire("product_selected", $el);'
-                                @keydown.enter.prevent='$store.xQuickView && $store.xQuickView.open(); $store.xCustomerEvent.fire("product_selected", $el);'
+                                @click.prevent='$store.xQuickView && $store.xQuickView.open();'
+                                @keydown.enter.prevent='$store.xQuickView && $store.xQuickView.open();'
                                 x-on:mouseover="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                                 x-on:focus="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                                 :class="!$store.xQuickView.enabled ? 'pointer-events-none' : 'cursor-pointer'"
@@ -1085,10 +1032,10 @@
                         {{ option.name }}
                       </label>
                     {% endif %}
-                    <div class="select relative outline-none eurus">
+                    <div class="select relative outline-none x-theme">
                       <select
                         id="Option-{{ section.id }}-{{ forloop.index0 }}"
-                        class="product-form__input w-full pt-2.5 pb-2.5 pl-5 pr-8 mt-2 mb-2 bg-transparent focus:border-current border appearance-none outline-none border-solid focus-visible:outline-none cursor-pointer{% if theme_edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
+                        class="product-form__input w-full pt-2.5 pb-2.5 pl-5 pr-8 mt-2 mb-2 bg-transparent border appearance-none outline-none border-solid cursor-pointer{% if theme_edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
                         name="{{ option.name }}"
                         {% if product_form_id != blank %}form="{{ product_form_id }}"{% endif %}
                         @change="setTimeout(() => {
@@ -1131,7 +1078,7 @@
                   id="Option-{{ section_id }}-{{ product_card_id }}-{{ forloop.index0 }}"
                   data-option-title="{{ option.name | escape }}"
                   data-option-index="{{ forloop.index0 }}"
-                  class="product-form__input eurus hidden"
+                  class="product-form__input x-theme hidden"
                   aria-label="{{ option.name | escape }}"
                 >
                   <div class="inline-flex flex-wrap justify-left">
@@ -1177,7 +1124,7 @@
           </div>
         </div>
       {% else %}
-        <div class="hidden" @init-run="document.addEventListener('eurus:cart:items-changed', () => {
+        <div class="hidden" @init-run="document.addEventListener('cart:items-changed', () => {
           Alpine.store('xUpdateVariantQuanity').updateQuantity('{{ section.id }}', '{{ card_product.url }}');
         });"></div>
         <div
@@ -1192,169 +1139,167 @@
     {% unless disable_quickview %}
       <template x-if="$store.xQuickView">
         <div class="flex grow flex-col justify-end gap-3" x-cloak x-show="$store.xQuickView">
-          {%- unless settings.hide_cart -%} 
-            <div x-data="xProductCart" class="card-product-list-atc pt-3" x-cloak x-show="$store.xQuickView.show_atc_button" {% if card_quantity %}:class="if($store.xQuickView.show_atc_button){ return $store.xQuickView.atc_btn_image_desktop ? 'lg:hidden' : 'lg:block' }"{% else %}:class="if($store.xQuickView.show_atc_button){ return ($store.xQuickView.btn_atc_bottom ? '' : 'hidden') + ($store.xQuickView.atc_btn_image_desktop ? ' lg:hidden' : ' lg:block')}"{% endif %}>
-              {% if card_product.options_with_values.size == swatch_count or only_default_variant %}
-                {%- assign product_form_id = 'product-form-choose-option' | append: card_product_id | append: index_param -%}
-                {%- form 'product', card_product, id: product_form_id, class: 'form h-full', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
-                  <input type="hidden" name="id" value="{{ first_variant.id }}">
-                  {% if settings.show_in_cart_items != 'none' %}
-                    {% render 'estimate-shipping-cart', product: card_product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+          <div x-data="xProductCart" class="card-product-list-atc pt-3" x-cloak x-show="$store.xQuickView.show_atc_button" {% if card_quantity %}:class="if($store.xQuickView.show_atc_button){ return $store.xQuickView.atc_btn_image_desktop ? 'lg:hidden' : 'lg:block' }"{% else %}:class="if($store.xQuickView.show_atc_button){ return ($store.xQuickView.btn_atc_bottom ? '' : 'hidden') + ($store.xQuickView.atc_btn_image_desktop ? ' lg:hidden' : ' lg:block')}"{% endif %}>
+            {% if card_product.options_with_values.size == swatch_count or only_default_variant %}
+              {%- assign product_form_id = 'product-form-choose-option' | append: card_product_id | append: index_param -%}
+              {%- form 'product', card_product, id: product_form_id, class: 'form h-full', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
+                <input type="hidden" name="id" value="{{ first_variant.id }}">
+                {% if settings.show_in_cart_items != 'none' %}
+                  {% render 'estimate-shipping-cart', product: card_product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+                {% endif %}
+                {% if can_show_preorder %}
+                  <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
+                {% endif %}
+                {%- capture card_atc_button -%}
+                <button
+                  type="submit"
+                  name="add"
+                  {% if only_default_variant or variant_available == false or swatch_enabled %}
+                    @click.prevent="errorMessage == false && addToCart($event)"
+                  {%- else -%}
+                    @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                    x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                    x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                  {%- endif -%}
+                  x-cloak
+                  data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
+                  class="button button--quickview button-solid not-icon{% if card_quantity %} pl-2 pr-2 pt-2 pb-2{% else %} w-full pt-2.5 pb-2.5 pl-5 pr-5 lg:pt-3 lg:pb-3{% endif %} h-full z-10 lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
+                  {% if insurance_enabled and insurance_default and shipping_insurance %}
+                    @init-run.window="loadInsurance('{{ shipping_insurance }}')"
                   {% endif %}
-                  {% if can_show_preorder %}
-                    <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
+                  {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
+                    style="display: none;"
                   {% endif %}
-                  {%- capture card_atc_button -%}
-                  <button
-                    type="submit"
-                    name="add"
-                    {% if only_default_variant or variant_available == false or swatch_enabled %}
-                      @click.prevent="errorMessage == false && addToCart($event)"
-                    {%- else -%}
-                      @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                      x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                      x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                    {%- endif -%}
-                    x-cloak
-                    data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
-                    class="button button--quickview button-solid not-icon{% if card_quantity %} pl-2 pr-2 pt-2 pb-2{% else %} w-full pt-2.5 pb-2.5 pl-5 pr-5 lg:pt-3 lg:pb-3{% endif %} h-full z-10 lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
-                    {% if insurance_enabled and insurance_default and shipping_insurance %}
-                      @init-run.window="loadInsurance('{{ shipping_insurance }}')"
-                    {% endif %}
-                    {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
-                      style="display: none;"
-                    {% endif %}
-                    {% if card_quantity %}
-                      :class="errorMessage && 'opacity-60 cursor-not-allowed'"
-                    {% else %}
-                      :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'md:hidden' : 'md:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
-                    {% endif %}
-                    {% if variant_available == false %}
-                      disabled
-                    {% endif %}
-                    {% unless settings.default_select_available_variant or only_default_variant %}
-                      disabled
-                    {% endunless %}
-                  >
-                    {% if card_quantity %}
-                    {% liquid
-                      assign button_label = atc_text
-                      if variant_available == false
-                        assign button_label = sold_out_text
-                      elsif can_show_preorder
-                        assign button_label = 'Pre-order'
-                        if settings.card_button_preorder != blank
-                          assign button_label = settings.card_button_preorder
-                        endif
+                  {% if card_quantity %}
+                    :class="errorMessage && 'opacity-60 cursor-not-allowed'"
+                  {% else %}
+                    :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'md:hidden' : 'md:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
+                  {% endif %}
+                  {% if variant_available == false %}
+                    disabled
+                  {% endif %}
+                  {% unless settings.default_select_available_variant or only_default_variant %}
+                    disabled
+                  {% endunless %}
+                >
+                  {% if card_quantity %}
+                  {% liquid
+                    assign button_label = atc_text
+                    if variant_available == false
+                      assign button_label = sold_out_text
+                    elsif can_show_preorder
+                      assign button_label = 'Pre-order'
+                      if settings.card_button_preorder != blank
+                        assign button_label = settings.card_button_preorder
                       endif
-                      assign quantity_price = first_variant.quantity_rule.min | default: 1 | times: first_variant.price
-                    %}
-                    <span class="w-5.5 h-5.5 md:w-7 md:h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
-                    <span class="hidden items-center justify-center" :class="loading && 'opacity-0'">
-                      {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                      <span class="whitespace-nowrap">&nbsp;-&nbsp;<span class="x-card-atc-price">{% if settings.currency_code_enable %}{{ quantity_price | money_with_currency }}{% else %}{{ quantity_price | money }}{% endif %}</span></span>
-                    </span>
-                    {% else %}
-                    <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
-                      {% if settings.default_select_available_variant or only_default_variant %}
-                        {%- if variant_available -%}
-                          {% liquid
-                            assign button_label = choose_option_text
-                            if only_default_variant or swatch_enabled
-                              assign button_label = atc_text
-                              if can_show_preorder
-                                assign button_label = 'Pre-order'
-                                if settings.card_button_preorder != blank
-                                  assign button_label = settings.card_button_preorder
-                                endif
+                    endif
+                    assign quantity_price = first_variant.quantity_rule.min | default: 1 | times: first_variant.price
+                  %}
+                  <span class="w-5.5 h-5.5 md:w-7 md:h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
+                  <span class="hidden items-center justify-center" :class="loading && 'opacity-0'">
+                    {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                    <span class="whitespace-nowrap">&nbsp;-&nbsp;<span class="x-card-atc-price">{% if settings.currency_code_enable %}{{ quantity_price | money_with_currency }}{% else %}{{ quantity_price | money }}{% endif %}</span></span>
+                  </span>
+                  {% else %}
+                  <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
+                    {% if settings.default_select_available_variant or only_default_variant %}
+                      {%- if variant_available -%}
+                        {% liquid
+                          assign button_label = choose_option_text
+                          if only_default_variant or swatch_enabled
+                            assign button_label = atc_text
+                            if can_show_preorder
+                              assign button_label = 'Pre-order'
+                              if settings.card_button_preorder != blank
+                                assign button_label = settings.card_button_preorder
                               endif
                             endif
-                          %}
-                          <span class="flex items-center justify-center">
-                            {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                          </span>
-                        {%- else -%}
-                          <span class="flex items-center justify-center">
-                            {% render 'button-label', button_label: sold_out_text, show_button_style: 'primary' %}
-                          </span>
-                        {%- endif -%}
-                      {% else %}
-                        {% liquid
-                          assign button_label = atc_text
-                          if variant_available == false
-                            assign button_label = sold_out_text
                           endif
                         %}
                         <span class="flex items-center justify-center">
                           {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                         </span>
-                      {% endif %}
-                    </span>
-                    <div
-                      class="absolute inset-0 flex gap-x-2 items-center justify-center"
-                      role="alert"
-                      x-cloak
-                      x-show="errorMessage && !loading"
-                    >
-                      {{ sold_out_text }}
-                    </div>
-                    {% endif %}
-                    <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
-                      {% render 'icon-alls', icon: 'icon-loading-use' %}
-                    </div>
-                  </button>
-                  {%- endcapture -%}
-                  {% if card_quantity %}
-                    <div class="x-card-quantity relative" role="group" aria-labelledby="card-title-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}">
-                      <div class="flex gap-1 md:gap-3 pt-0.5 pb-0.5 pl-0.5 pr-0.5">
-                        <div class="card-quantity-selector flex grow min-w-0 border border-solid bg-(--color-background){% if theme_buttons_type == 'rounded_corners' or theme_buttons_type == 'mixed' %} rounded-md{% elsif theme_buttons_type == 'rounded' %} rounded-full{% endif %}">
-                          {% render 'card-product-quantity-selector', variant: first_variant, product_id: card_product_id %}
-                        </div>
-                        <fieldset class="flex shrink-0" role="presentation">
-                          {{ card_atc_button }}
-                        </fieldset>
-                      </div>
-                      {{ card_atc_error_text }}
-                    </div>
-                  {% else %}
-                    {{ card_atc_button }}
-                  {% endif %}
-                {%- endform -%}
-              {% else %}
-                <button
-                  type="submit"
-                  name="add"
-                  @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                  x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                  x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                  data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
-                  class="button button--quickview button-solid not-icon w-full pt-2.5 pb-2.5 lg:pl-5 lg:pr-5 lg:pt-3 lg:pb-3 h-full lg:translate-x-0 disabled:cursor-not-allowed disabled:opacity-60"
-                  :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'md:hidden' : 'md:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
-                  {% if card_product.available == false %}
-                    disabled
-                  {% endif %}
-                >
-                  <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'hidden' : errorMessage}">
-                    {% if card_product.available == false %}
-                      {% assign button_label = sold_out_text %}
+                      {%- else -%}
+                        <span class="flex items-center justify-center">
+                          {% render 'button-label', button_label: sold_out_text, show_button_style: 'primary' %}
+                        </span>
+                      {%- endif -%}
                     {% else %}
-                      {% assign button_label = choose_option_text %}
+                      {% liquid
+                        assign button_label = atc_text
+                        if variant_available == false
+                          assign button_label = sold_out_text
+                        endif
+                      %}
+                      <span class="flex items-center justify-center">
+                        {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                      </span>
                     {% endif %}
-                    <span class="flex items-center justify-center">
-                      {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                    </span>
                   </span>
+                  <div
+                    class="absolute inset-0 flex gap-x-2 items-center justify-center"
+                    role="alert"
+                    x-cloak
+                    x-show="errorMessage && !loading"
+                  >
+                    {{ sold_out_text }}
+                  </div>
+                  {% endif %}
                   <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
                     {% render 'icon-alls', icon: 'icon-loading-use' %}
                   </div>
                 </button>
-              {% endif %} 
-            </div>
-          {%- endunless -%} 
+                {%- endcapture -%}
+                {% if card_quantity %}
+                  <div class="x-card-quantity relative" role="group" aria-labelledby="card-title-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}">
+                    <div class="flex gap-1 md:gap-3 pt-0.5 pb-0.5 pl-0.5 pr-0.5">
+                      <div class="card-quantity-selector flex grow min-w-0 border border-solid bg-(--color-background){% if theme_buttons_type == 'rounded_corners' %} rounded-md{% elsif theme_buttons_type == 'rounded' %} rounded-full{% endif %}">
+                        {% render 'card-product-quantity-selector', variant: first_variant, product_id: card_product_id %}
+                      </div>
+                      <fieldset class="flex shrink-0" role="presentation">
+                        {{ card_atc_button }}
+                      </fieldset>
+                    </div>
+                    {{ card_atc_error_text }}
+                  </div>
+                {% else %}
+                  {{ card_atc_button }}
+                {% endif %}
+              {%- endform -%}
+            {% else %}
+              <button
+                type="submit"
+                name="add"
+                @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
+                class="button button--quickview button-solid not-icon w-full pt-2.5 pb-2.5 lg:pl-5 lg:pr-5 lg:pt-3 lg:pb-3 h-full lg:translate-x-0 disabled:cursor-not-allowed disabled:opacity-60"
+                :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'md:hidden' : 'md:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
+                {% if card_product.available == false %}
+                  disabled
+                {% endif %}
+              >
+                <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'hidden' : errorMessage}">
+                  {% if card_product.available == false %}
+                    {% assign button_label = sold_out_text %}
+                  {% else %}
+                    {% assign button_label = choose_option_text %}
+                  {% endif %}
+                  <span class="flex items-center justify-center">
+                    {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                  </span>
+                </span>
+                <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
+                  {% render 'icon-alls', icon: 'icon-loading-use' %}
+                </div>
+              </button>
+            {% endif %} 
+          </div>
           <button 
             x-on:mouseover="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
             x-on:focus="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
-            @click.prevent='$store.xQuickView && $store.xQuickView.open(); $store.xCustomerEvent.fire("product_selected", $el);' 
+            @click.prevent='$store.xQuickView && $store.xQuickView.open();' 
             class="button label-btn-quickview button-solid button--quickview none_border pt-2 pl-5 pb-2 pr-5 lg:pt-3 lg:pb-3 not-icon hidden" 
             x-show="$store.xQuickView.enabled"
           >

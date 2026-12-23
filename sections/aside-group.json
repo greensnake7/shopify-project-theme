@@ -2,7 +2,12 @@
   "name": "t:general.aside",
   "type": "aside",
   "sections": {
+    "quick-view": {
+      "type": "quick-view",
+      "settings": {}
+    }
   },
   "order": [
+    "quick-view"
   ]
 }

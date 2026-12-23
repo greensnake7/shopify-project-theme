@@ -177,7 +177,7 @@
                   %}
                   <div class="grid-item">
                     {% assign column_mobile = section.settings.products_per_row_on_mobile | plus: 0 %}
-                    {% render 'card-product-list-layout',
+                    {% render 'card-product',
                       index_param: index_param,
                       card_product: product,
                       media_aspect_ratio: settings.product_image_ratio,

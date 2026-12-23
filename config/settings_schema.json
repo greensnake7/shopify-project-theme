@@ -1397,6 +1397,46 @@
         ]
       },
       {
+        "type": "checkbox",
+        "id": "show_atc_button",
+        "default": true,
+        "label": "Show Quick add button",
+      },
+      {
+        "type": "select",
+        "id": "quickadd_position",
+        "options": [
+          {
+            "value": "image",
+            "label": "Bottom of product image"
+          },
+          {
+            "value": "card",
+            "label": "Bottom of product card"
+          }
+        ],
+        "default": "image",
+        "label": "Quick add desktop position",
+        "visible_if": "{{ settings.show_atc_button }}"
+      },
+      {
+        "type": "select",
+        "id": "quickadd_mobile_position",
+        "options": [
+          {
+            "value": "top",
+            "label": "Top of product image"
+          },
+          {
+            "value": "bottom",
+            "label": "Bottom of product card"
+          }
+        ],
+        "default": "top",
+        "label": "Quick add mobile position",
+        "visible_if": "{{ settings.show_atc_button }}"
+      },
+      {
         "type": "header",
         "content": "Variant picker"
       },

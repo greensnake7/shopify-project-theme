@@ -178,7 +178,7 @@
         }
       ],
       "default": "left",
-      "label": "Left"
+      "label": "Desktop layout"
     },
     {
       "type": "select",
@@ -308,8 +308,7 @@
       "type": "checkbox",
       "id": "enable_video_autoplay",
       "default": false,
-      "label": "Enable video autoplay",
-      "info": "Only available for thumbnail slider layout. Video will be muted when autoplay is on."
+      "label": "Enable video autoplay"
     },
     {
       "type": "checkbox",
@@ -331,6 +330,132 @@
     }
   ],
   "blocks": [
+    {
+      "type": "complementary",
+      "name": "Complementary products",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Pairs well with"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_tab",
+          "default": true,
+          "label": "Show in tab"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_background",
+          "default": false,
+          "label": "Show background"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_border",
+          "label": "Show border",
+          "default": true
+        },
+        {
+          "type": "select",
+          "id": "layout",
+          "options": [
+            {
+              "value": "horizontal",
+              "label": "Horizontal"
+            },
+            {
+              "value": "vertical",
+              "label": "Vertical"
+            }
+          ],
+          "default": "vertical",
+          "label": "Layout"
+        },
+        {
+          "type": "range",
+          "id": "max_product_show",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "label": "Maximum products to show",
+          "default": 3
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_carousel_desktop",
+          "default": false,
+          "label": "Enable carousel on desktop"
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_swiper_mobile",
+          "default": true,
+          "label": "Enable swipe on mobile"
+        },
+        {
+          "type": "range",
+          "id": "number_product_per_page",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "label": "Number of products per page",
+          "info": "Only applies when carousel is enabled.",
+          "default": 3,
+          "visible_if": "{{ block.settings.enable_carousel_desktop or block.settings.enable_swiper_mobile }}"
+        },
+        {
+          "type": "header",
+          "content": "Product cards"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_vendor",
+          "default": false,
+          "label": "Show vendor"
+        },
+        {
+          "type": "checkbox",
+          "id": "add_as_bundle",
+          "default": false,
+          "label": "Add as bundle"
+        }
+      ]
+    },
+    {
+      "type": "quantity_selector",
+      "name": "Quantity selector",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "select",
+          "id": "style",
+          "label": "Style",
+          "default": "adapt",
+          "options": [
+            {
+              "value": "adapt",
+              "label": "Adapt to button setting"
+            },
+            {
+              "value": "square",
+              "label": "Square"
+            },
+            {
+              "value": "rounded-md",
+              "label": "Rounded corners"
+            },
+            {
+              "value": "rounded-full",
+              "label": "Rounded"
+            }
+          ]
+        }
+      ]
+    },
     {
       "type": "coupon_code",
       "name": "Coupon code",

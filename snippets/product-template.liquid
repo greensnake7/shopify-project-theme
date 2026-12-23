@@ -89,13 +89,11 @@
     endfor
   endif
 
-  unless settings.hide_cart
-    if product.selected_or_first_available_variant.available == false or product.selected_or_first_available_variant == nil
-      assign disable_atc = true
-    else
-      assign disable_atc = false
-    endif
-  endunless
+  if product.selected_or_first_available_variant.available == false or product.selected_or_first_available_variant == nil
+    assign disable_atc = true
+  else
+    assign disable_atc = false
+  endif
 
   assign cart_qty = 0
   assign cart_qty_variant = 0
@@ -524,7 +522,7 @@
                           <div x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})">
                           <div class="flex gap-2">
                             <div id="atc-quantity-{{ section.id }}" class="inline-flex mb-3 w-fit">
-                              <div class="inline-flex relative w-fit border border-solid items-center bg-(--color-background){% if settings.buttons_type =='rounded_corners' or settings.buttons_type == 'mixed' %} rounded-md{% elsif settings.buttons_type == 'rounded' %} rounded-full{% endif %}"
+                              <div class="inline-flex relative w-fit border border-solid items-center bg-(--color-background){% if settings.buttons_type =='rounded_corners' %} rounded-md{% elsif settings.buttons_type == 'rounded' %} rounded-full{% endif %}"
                                 x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-atc-{{ section.id }}'); updatePrice();"
                               >
                                 <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
@@ -864,136 +862,80 @@
                       Alpine.store('xUpdateVariantQuanity').updateQuantity('{{ section.id }}', '{{ product.url }}');
                     });"></div>
                   {%- endunless -%}
-                {% comment %} {%- when 'quantity_selector' -%}
-                  {%- unless settings.hide_cart -%}
-                    <div id="quantity-selector-{{ section.id }}" class="pi-gap-item pi-gap-28 pi-gap-buyopt x-quantity-selector product-form__quantity w-full{% if show_content_center %} text-center{% endif %}" {{ block.shopify_attributes }}>
-                      {%- liquid
-                        assign cart_qty = 0
-                        assign cart_qty_variant = 0
-                        for item in cart.items
-                          if item.product_id == product.id
-                            assign cart_qty = cart_qty | plus: item.quantity
-                          endif
-                          if item.variant_id == product.selected_or_first_available_variant.id
-                            assign cart_qty_variant = cart_qty_variant | plus: item.quantity
-                          endif
-                        endfor
-                        assign only_left = product.selected_or_first_available_variant.quantity_rule.max | minus: cart_qty_variant
-                        assign is_tracked_inventory = false
-                        if product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.inventory_management == 'shopify' and product.selected_or_first_available_variant.inventory_policy != 'continue'
-                          assign is_tracked_inventory = true
+                {%- when 'quantity_selector' -%}
+                  <div id="quantity-selector-{{ section.id }}" class="mb-4 md:mb-5 x-quantity-selector product-form__quantity w-full{% if show_content_center %} text-center{% endif %}" {{ block.shopify_attributes }}>
+                    {%- liquid
+                      assign cart_qty = 0
+                      assign cart_qty_variant = 0
+                      for item in cart.items
+                        if item.product_id == product.id
+                          assign cart_qty = cart_qty | plus: item.quantity
                         endif
-                      -%}
-                      {% if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 %}
-                        {% capture quantity_price_breaks %}
-                          [
-                            {% for price_break in product.selected_or_first_available_variant.quantity_price_breaks %}
-                              {
-                                "minimum_quantity": {{ price_break.minimum_quantity | json }},
-                                "price": {{ price_break.price | json }}
-                              }{% unless forloop.last %},{% endunless %}
-                            {% endfor %}
-                          ]
-                        {% endcapture %}
-                      {% endif %}
-                      {% liquid
-                        assign style_quantity = block.settings.style
-                        if block.settings.style == 'adapt'
-                          assign style_quantity = 'rounded-none'
-                          if settings.buttons_type == 'rounded_corners' or settings.buttons_type == 'mixed'
-                            assign style_quantity = 'rounded-md'
-                          elsif settings.buttons_type == 'rounded'
-                            assign style_quantity = 'rounded-full'
-                          endif
+                        if item.variant_id == product.selected_or_first_available_variant.id
+                          assign cart_qty_variant = cart_qty_variant | plus: item.quantity
                         endif
-                      %}
-                      {% assign variant_picker_blocks = section.blocks | where: 'type', 'variant_picker' %}
-                      {% if variant_picker_blocks.size == 0 %}
-                        <div 
-                          x-init="document.addEventListener('cart:items-changed', () => {
-                            Alpine.store('xUpdateVariantQuanity').cachedResults = [];
-                            Alpine.store('xUpdateVariantQuanity').updateQuantity('{{ section.id }}', '{{ product.url }}', '{{ product.selected_or_first_available_variant.id }}');
-                          });"
-                        ></div>
-                      {% endif %}
-                      <label id="x-quantity-{{ section.id }}" class="p1 font-bold" for="Quantity-{{ section.id }}">
-                        {{ 'products.product.quantity.label' | t }}
-                        <span class="quantity__rules-cart unavailable:hidden no-js-hidden relative{% if cart_qty == 0 %} hidden{% endif %}">
-                          <span class="loading-overlay hidden absolute top-0 right-0 z-10 w-4 md:left-0">
-                            {% render 'icon-alls', icon: 'icon-loading' %}
-                          </span>
-                          <span>({{- 'products.product.quantity.in_cart_html' | t: quantity: cart_qty -}})</span>
+                      endfor
+                      assign is_tracked_inventory = false
+                      if product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.inventory_management == 'shopify' and product.selected_or_first_available_variant.inventory_policy != 'continue'
+                        assign is_tracked_inventory = true
+                      endif
+                    -%}
+                    {% liquid
+                      assign style_quantity = block.settings.style
+                      if block.settings.style == 'adapt'
+                        assign style_quantity = 'rounded-none'
+                        if settings.buttons_type == 'rounded_corners'
+                          assign style_quantity = 'rounded-md'
+                        elsif settings.buttons_type == 'rounded'
+                          assign style_quantity = 'rounded-full'
+                        endif
+                      endif
+                    %}
+                    {% assign variant_picker_blocks = section.blocks | where: 'type', 'variant_picker' %}
+                    {% if variant_picker_blocks.size == 0 %}
+                      <div 
+                        x-init="document.addEventListener('cart:items-changed', () => {
+                          Alpine.store('xUpdateVariantQuanity').cachedResults = [];
+                          Alpine.store('xUpdateVariantQuanity').updateQuantity('{{ section.id }}', '{{ product.url }}', '{{ product.selected_or_first_available_variant.id }}');
+                        });"
+                      ></div>
+                    {% endif %}
+                    <label id="x-quantity-{{ section.id }}" class="p1 font-bold" for="Quantity-{{ section.id }}">
+                      Quantity
+                      <span class="quantity__rules-cart unavailable:hidden no-js-hidden relative{% if cart_qty == 0 %} hidden{% endif %}">
+                        <span class="loading-overlay hidden absolute top-0 right-0 z-10 w-4 md:left-0">
+                          {% render 'icon-alls', icon: 'icon-loading' %}
                         </span>
-                      </label>
-                      {%- liquid
-                        assign show_quantity_rules = false
-                        if product.selected_or_first_available_variant.quantity_price_breaks.size > 0
-                          assign show_quantity_rules = true
-                        endif
-                      -%}
-                      <div class="w-full"
-                        x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ quantity_rule_min }}, {{ product.selected_or_first_available_variant.quantity_rule.max | json }}, {{ is_quantity_rule | json }}, {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ quantity_price_breaks | strip | escape | default: '[]' }}, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})"
+                        <span>(<span class="quantity-cart">{{ cart_qty  }}</span> in cart)</span>
+                      </span>
+                    </label>
+                    <div class="w-full"
+                      x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})"
+                    >
+                      <div class="inline-flex w-fit relative border border-solid items-center mb-7 mt-2 bg-(--color-background) {{ style_quantity }}"
+                        x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-{{ section.id }}'); updatePrice()"
                       >
-                        <div class="inline-flex w-fit relative border border-solid items-center mb-7 bg-[rgba(var(--background-color),1)] {{ style_quantity }}"
-                          x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-{{ section.id }}'); updatePrice()"
-                          {% if show_quantity_rules %}
-                            :class="(errIncrement || errMax || errInventory) &&'border-(--color-error)'"
-                          {% else %}
-                            :class="{'border-(--color-error) mb-2': errIncrement || errMax || errInventory, 'mb-7': !errIncrement && !errMax && !errInventory }"
-                          {% endif %}
+                        <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
+                          {% render 'icon-alls', icon: 'icon-minus' %}
+                        </button>
+                        <input class="outer-spin-button hide-spin-input w-8 md:w-10 pt-2 pb-2 md:pt-2.5 md:pb-2.5 text-center bg-transparent"
+                          type="number"
+                          name="quantity"
+                          id="Quantity-{{ section.id }}"
+                          min="1"
+                          step="1"
+                          value="1"
+                          form="{{ product_form_id }}"
+                          x-model="qty"
+                          x-on:blur="invalid($el)"
+                          {% if disable_atc %}disabled{% endif %}
                         >
-                          <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus({{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }})" {% if disable_atc %}disabled{% endif %}>
-                            {% render 'icon-alls', icon: 'icon-minus' %}
-                          </button>
-                          <input class="outer-spin-button hide-spin-input w-8 md:w-10 pt-2 pb-2 md:pt-2.5 md:pb-2.5 text-center bg-transparent"
-                            type="number"
-                            name="quantity"
-                            id="Quantity-{{ section.id }}"
-                            aria-label="{{ 'products.product.quantity.label' | t }}"
-                            min="{{ product.selected_or_first_available_variant.quantity_rule.min | default: 0 }}"
-                            {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                              max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
-                            {% endif %}
-                            step="{{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }}"
-                            value="{{ product.selected_or_first_available_variant.quantity_rule.min | default: 0 }}"
-                            form="{{ product_form_id }}"
-                            x-model="qty"
-                            :aria-invalid="errIncrement || errMax || errInventory"
-                            x-on:blur="invalid($el, {{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }})"
-                            {% if disable_atc %}disabled{% endif %}
-                          >
-                          <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus({{ product.selected_or_first_available_variant.quantity_rule.increment | default: 0 }})" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
-                            {% render 'icon-alls', icon: 'icon-plus' %}
-                          </button>
-                          {% if show_quantity_rules %}
-                            <div class="quantity-rules w-full text-center text-normal absolute top-[calc(100%+8px)] left-0 whitespace-nowrap" x-show="!errIncrement && !errMax && !errInventory">
-                              {% if product.selected_or_first_available_variant.quantity_rule.min != null %}
-                                {{ 'products.product.quantity.min' | t }}: {{ product.selected_or_first_available_variant.quantity_rule.min }}
-                              {% endif %}
-                              {% if product.selected_or_first_available_variant.quantity_rule.increment != null and product.selected_or_first_available_variant.quantity_rule.increment > 1 %}
-                                · {{ 'products.product.quantity.multiples' | t }}: {{ product.selected_or_first_available_variant.quantity_rule.increment }}
-                              {% endif %}
-                              {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                                · {{ 'products.product.quantity.max' | t }}: {{ product.selected_or_first_available_variant.quantity_rule.max }}
-                              {% endif %}
-                            </div>
-                            <div class="quantity-err font-bold w-full text-center text-normal absolute text-(--color-error) top-[calc(100%+8px)] left-0">
-                              <span x-cloak class="quantity-err-increment whitespace-nowrap" x-show="errIncrement">{{ 'products.product.quantity.err_increment' | t: quantity: product.selected_or_first_available_variant.quantity_rule.increment }}</span>
-                              <span x-cloak class="quantity-err-max whitespace-nowrap" x-show="errMax">{{ 'products.product.quantity.err_max_2' | t: quantity: only_left }}</span>
-                              <span x-cloak class="quantity-err-inventory whitespace-nowrap" x-show="errInventory">{{ 'products.product.quantity.err_max_2' | t: quantity: inventory_left }}</span>
-                            </div>
-                          {% endif %}
-                        </div>
-                        {% unless show_quantity_rules %}
-                          <div class="quantity-err font-bold w-full mb-7 text-normal text-(--color-error)" role="alert" x-cloak x-show="errIncrement || errMax || errInventory">
-                            <span x-cloak class="quantity-err-increment" x-show="errIncrement">{{ 'products.product.quantity.err_increment' | t: quantity: product.selected_or_first_available_variant.quantity_rule.increment }}</span>
-                            <span x-cloak class="quantity-err-max" x-show="errMax">{{ 'products.product.quantity.err_max_2' | t: quantity: only_left }}</span>
-                            <span x-cloak class="quantity-err-inventory" x-show="errInventory">{{ 'products.product.quantity.err_max_2' | t: quantity: inventory_left }}</span>
-                          </div>
-                        {% endunless %}
+                        <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
+                          {% render 'icon-alls', icon: 'icon-plus' %}
+                        </button>
                       </div>
                     </div>
-                  {%- endunless -%} {% endcomment %}
+                  </div>
                 {% comment %} {%- when 'inventory_status' -%}
                   {% liquid
                     assign low_stock_threshold = settings.low_stock_threshold | round
@@ -1204,7 +1146,7 @@
                                     {% if block.settings.another_icon != blank and block.settings.icon == 'another_icon' %}
                                       {% render 'icon-new-alls', icon: block.settings.another_icon %}
                                     {% else %}
-                                      {% render 'icon-labels-bags', icon: block.settings.icon %}
+                                      {% render 'icon-alls', icon: block.settings.icon %}
                                     {% endif %}
                                   {% else %}
                                     {{ block.settings.custom_icon }}
@@ -1650,11 +1592,11 @@
                       <div class="w-3 h-3 -rotate-90">{% render 'icon-alls', icon: 'icon-caret' %}</div>
                     </a>
                   </div> {% endcomment %}
-                {% comment %} {%- when 'complementary' -%}
+                {%- when 'complementary' -%}
                   <div 
                     x-intersect.once.margin.200px="$store.xProductRecommendations.load($el, '{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit=30&intent=complementary')"
                     x-init="document.addEventListener('cart:items-changed', () => { $store.xProductRecommendations.load($el, '{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit=30&intent=complementary') })"
-                    class="{% render'scheme-class', scheme: block.settings.block_scheme, is_block: true %} x-block-product-complementary product-recommendations main-product w-full accordion" 
+                    class="x-block-product-complementary product-recommendations main-product w-full accordion" 
                     {{ block.shopify_attributes }}
                     {% if block.settings.add_as_bundle %}
                       x-data="xCustomizePicker"
@@ -1765,8 +1707,6 @@
                                             layout: block.settings.layout,
                                             media_aspect_ratio: block.settings.image_ratio,
                                             section_id: section.id,
-                                            show_highlighted_features: block.settings.show_highlighted_features,
-                                            show_rating: settings.show_rating,
                                             show_vendor: block.settings.show_vendor,
                                             block_id: forloop.index,
                                             add_as_bundle: block.settings.add_as_bundle,
@@ -1788,22 +1728,22 @@
                           </div>
                           <div class="splide__arrows{% if enable_desktop_slider %} md:flex {% else %} md:hidden{% endif %}{% if swiper_on_mobile %} flex{% else %} hidden{% endif %} justify-end gap-x-1{% if block.settings.layout =='horizontal' and block.settings.show_background == false %} pt-1{% else %} pt-4{% endif %}{% unless block.settings.show_background or block.settings.layout == 'horizontal' %} border-t border-solid{% endunless %}">
                             <div class="h-10 flex items-center justify-center overflow-hidden">
-                              <button class="splide__arrow hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-[rgb(var(--colors-text),1)] h-10 w-10 flex items-center rounded-full border border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--prev" aria-label="{{ 'accessibility.previous_slide' | t }}">
+                              <button class="splide__arrow hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-(--color-text) h-10 w-10 flex items-center rounded-full border border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--prev" aria-label="{{ 'accessibility.previous_slide' | t }}">
                                 <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
-                                {% render 'icon-labels-bags', icon: 'chevron-left' %}
+                                {% render 'icon-alls', icon: 'chevron-left' %}
                               </button>
                             </div>
                             <div class="h-10 flex items-center justify-center overflow-hidden">
-                              <button class="splide__arrow hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-[rgb(var(--colors-text),1)] h-10 w-10 flex items-center rounded-full border border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--next" aria-label="{{ 'accessibility.next_slide' | t }}">
+                              <button class="splide__arrow hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-(--color-text) h-10 w-10 flex items-center rounded-full border border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--next" aria-label="{{ 'accessibility.next_slide' | t }}">
                                 <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
-                                {% render 'icon-labels-bags', icon: 'chevron-right' %}
+                                {% render 'icon-alls', icon: 'chevron-right' %}
                               </button>
                             </div>
                           </div>
                         </div>
                       </div>
                     {%- endif -%}
-                  </div> {% endcomment %}
+                  </div>
                 {%- when 'sticky_add_to_cart' -%}
                   {% assign block_sticky_add_to_cart = block %}
                   {% assign link_to_atc_btn = block.settings.link_to_atc_btn %}
@@ -1993,7 +1933,7 @@
                                       {% if block.settings.another_icon != blank and block.settings.icon == 'another_icon' %}
                                         {% render 'icon-new-alls', icon: block.settings.another_icon %}
                                       {% else %}
-                                        {% render 'icon-labels-bags', icon: block.settings.icon %}
+                                        {% render 'icon-alls', icon: block.settings.icon %}
                                       {% endif %}
                                     {% else %}
                                       {{ block.settings.custom_icon }}
@@ -2157,7 +2097,6 @@
                     border_color_dark: block.settings.border_color_dark,
                     show_secondary_background: block.settings.show_secondary_background,
                     show_border: block.settings.show_border,
-                    custom_payment: block.settings.custom_payment,
                     featured_background_light: featured_background_light,
                     featured_background_dark: featured_background_dark,
                     featured_product: featured_product,
