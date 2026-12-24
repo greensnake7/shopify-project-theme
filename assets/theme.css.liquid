@@ -65,7 +65,6 @@ body{
 .font-heading{
   font-family:var(--font-heading-family)
 }
-
 .page-width {
   max-width: calc(var(--page-width) + 40px);
   margin-right:auto;
@@ -73,8 +72,10 @@ body{
   padding-right:1.25rem;
   padding-left:1.25rem;
 }
-.page-width-mobile{margin-right:auto;margin-left:auto;padding-right:1.25rem;padding-left:1.25rem}
-.carousel-mobile.page-width-mobile{padding-left:0px;padding-right:0px}
+@media (max-width: 767px) {
+  .page-width-mobile{margin-right:auto;margin-left:auto;padding-right:1.25rem;padding-left:1.25rem}
+  .carousel-mobile.page-width-mobile, .banner-mobile.page-width-mobile{padding-left:0px;padding-right:0px}
+}
 .full-width{padding-left:1.25rem;padding-right:1.25rem}
 /** Section layout utilities */
 
@@ -252,6 +253,9 @@ p {
 }
 .p3 {
   font-size: var(--font-size-p3);
+}
+.x-subheading {
+  font-size: var(--font-size-subheading);
 }
 .x-card-title {
   font-family: var(--font-heading-family);
@@ -591,14 +595,14 @@ a.effect-inline, button.effect-inline {
 .group:hover .lg\:group-hover\:translate-x-2{--tw-translate-x:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
 .group:hover .lg\:group-hover\:-translate-x-2{--tw-translate-x:-0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
 .group:hover .lg\:group-hover\:cursor-pointer{cursor:pointer}
-.group:hover .lg\:group-hover\:border-\[rgba\(var\(--colors-line-and-border\)\)\]{border-color:rgba(var(--colors-line-and-border))}
+.group:hover .lg\:group-hover\:border-\(--color-border\){border-color:var(--color-border)}
 .group:hover .lg\:group-hover\:opacity-100{opacity:1}
 .group:hover .lg\:group-hover\:opacity-0{opacity:0}
 .group:hover .group-hover\:lg\:opacity-100{opacity:1}
 .group:hover .lg\:group-hover\:mix-blend-normal{mix-blend-mode:normal}
 .group:hover .lg\:group-hover\:disabled\:opacity-30:disabled{opacity:0.3}
 .group:hover .group-hover\:link-active {
-    color: rgb(var(--colors-text-link));
+    color: var(--color-link);
   }
 .group:hover .group-hover\:bottom-3{bottom:0.75rem}
 .group:hover .group-hover\:translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
@@ -638,7 +642,7 @@ a.effect-inline, button.effect-inline {
 .input-radio.disabled + label {
   position: relative;
   overflow: hidden;
-  color: color-mix(in srgb, var(--colors-text) 50%, transparent);
+  color: color-mix(in srgb, var(--color-text) 50%, transparent);
 }
 .is-active > .input-radio.disabled + label > .animate_transition_slide__image,
 .is-active > .input-radio.disabled + .color-watches-disable > .animate_transition_slide__image {
@@ -834,4 +838,10 @@ a.effect-inline, button.effect-inline {
 }
 .shadow-popup {
   box-shadow: 0px 4px 30px 0px #00000029;
+}
+.image-treatment-overlay {
+  background: var(--image-treatment-overlay);
+}
+.image-treatment-text {
+  color: var(--image-treatment-text);
 }

@@ -1467,12 +1467,6 @@
         "visible_if": "{{ settings.quick_add_picker_type == 'button' }}"
       },
       {
-        "type": "checkbox",
-        "id": "default_select_available_variant",
-        "label": "Select available variant as default",
-        "default": true
-      },
-      {
         "type": "header",
         "content": "Product price"
       },
@@ -1499,10 +1493,6 @@
           {
             "value": "no",
             "label": "No"
-          },
-          {
-            "value": "yes",
-            "label": "Yes"
           },
           {
             "value": "on_backordered",

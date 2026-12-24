@@ -90,7 +90,7 @@
 {%- endcapture -%}
 <div
   id="product-media-{{ section.id }}"
-  class="{% if enable_sticky_image %}sticky top-[25%] quick-view:top-0{% else %}relative{% endif %}"
+  class="{% if enable_sticky_image %}sticky top-[20%]{% else %}relative{% endif %}"
   x-data='xProductMedia({{ setting }})'
   {% if show_media_with_variant_selected and product.has_only_default_variant == false and product.media.size > 0 %}
     data-media-with-variant-selected="true"
@@ -288,7 +288,7 @@
                 video_autoplay: video_autoplay,
                 rounded_corner_image: rounded_corner_image,
                 sizes: sizes,
-                is_product_page: is_product_page,
+                product_page: product_page,
                 show_media_with_variant_selected: show_media_with_variant_selected,
                 media_with_option: media_with_option,
                 option_with_value: option_with_value,
@@ -311,7 +311,7 @@
                   video_autoplay: video_autoplay,
                   rounded_corner_image: rounded_corner_image,
                   sizes: sizes,
-                  is_product_page: is_product_page,
+                  product_page: product_page,
                   show_media_with_variant_selected: show_media_with_variant_selected,
                   media_with_option: media_with_option,
                   option_with_value: option_with_value,
@@ -408,7 +408,7 @@
                 video_autoplay: video_autoplay,
                 rounded_corner_image: rounded_corner_image,
                 sizes: sizes,
-                is_product_page: is_product_page,
+                product_page: product_page,
                 show_media_with_variant_selected: show_media_with_variant_selected,
                 media_with_option: media_with_option,
                 option_with_value: option_with_value,
@@ -463,7 +463,7 @@
                   video_autoplay: video_autoplay,
                   rounded_corner_image: rounded_corner_image,
                   sizes: sizes,
-                  is_product_page: is_product_page,
+                  product_page: product_page,
                   show_media_with_variant_selected: show_media_with_variant_selected,
                   media_with_option: media_with_option,
                   option_with_value: option_with_value,

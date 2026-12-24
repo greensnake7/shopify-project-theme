@@ -3,7 +3,7 @@
   assign list_id = 'ColorDropdown-' | append: section_id | append: '-' | append: option_index
 
   assign has_blank_option = false
-  unless settings.default_select_available_variant or product.selected_variant
+  unless product.selected_variant
     assign has_blank_option = true
   endunless
 
@@ -141,7 +141,7 @@
         role="option"
         :aria-selected="selectedIndex === 0 ? 'true' : 'false'"
         class="flex items-center pt-2 pb-2 pl-5 pr-5 cursor-pointer select-none"
-        :class="activeIndex === 0 && 'bg-[color-mix(in_srgb, var(--colors-text)_20%, transparent)]'"
+        :class="activeIndex === 0 && 'bg-[color-mix(in_srgb, var(--color-text)_20%, transparent)]'"
         @click="select(0)"
         @mouseenter="activeIndex = 0"
       >
@@ -162,7 +162,7 @@
         role="option"
         :aria-selected="selectedIndex === {{ item_index }} ? 'true' : 'false'"
         class="flex items-center gap-x-2.5 pt-2 pb-2 pl-5 pr-5 cursor-pointer select-none{% unless value.available %} opacity-50{% endunless %}"
-        :class="activeIndex === {{ item_index }} && 'bg-[color-mix(in_srgb, var(--colors-text)_20%, transparent)]'"
+        :class="activeIndex === {{ item_index }} && 'bg-[color-mix(in_srgb, var(--color-text)_20%, transparent)]'"
         @click="select({{ item_index }})"
         @mouseenter="activeIndex = {{ item_index }}"
       >

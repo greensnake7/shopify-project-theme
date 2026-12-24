@@ -50,7 +50,7 @@
           @click.prevent="zoomOpen('{{ media.position }}', true)"
         {% endif %}
         class="block w-full relative overflow-hidden{% if ratio != "natural" %} aspect-(--pd-image-ratio){% endif %} {% if rounded_corner_image %}rounded-[10px]{% endif %} animate-Xpulse skeleton-image">
-        {%- if is_product_page and index == 1 -%}
+        {%- if product_page and index == 1 -%}
           {{ media.preview_image | image_url: width: 1780 | image_tag: widths: '375, 450, 750, 900, 1100, 1500, 1780', sizes: sizes, preload: true, loading: 'lazy', class: '!hidden' }}
         {%- endif -%}
         {% # theme-check-disable ImgLazyLoading %}

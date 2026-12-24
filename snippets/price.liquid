@@ -1,7 +1,7 @@
 {%- liquid
   assign target = product
   assign enable_price_range = false
-  if product.has_only_default_variant or use_variant and product.selected_variant or settings.default_select_available_variant
+  if product.has_only_default_variant or use_variant and product.selected_variant
     if variant
       assign target = variant
     else

@@ -4,14 +4,11 @@
   assign theme_buttons_type = settings.buttons_type
   assign theme_products_color_swatches_style = settings.products_color_swatches_style
   assign theme_swatch_size = settings.swatch_size
--%}
-{%- liquid
   assign url_collection = collection
   if settings.disable_collection_context_url
     assign url_collection = nil
   endif
 -%}
-
 {%- liquid
   assign first_variant = card_product.selected_or_first_available_variant
   assign card_product_id = card_product.id
@@ -28,7 +25,7 @@
   endif
 
   assign can_show_preorder = false
-  if settings.preorder_show == 'yes' or settings.preorder_show == 'on_backordered' and first_variant.inventory_policy == 'continue' and first_variant.inventory_quantity < 1 and first_variant.inventory_management != nil
+  if settings.preorder_show == 'on_backordered' and first_variant.inventory_policy == 'continue' and first_variant.inventory_quantity < 1 and first_variant.inventory_management != nil
     if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
       assign can_show_preorder = true
     else 
@@ -79,11 +76,9 @@
   assign variant_available = first_variant.available
   assign only_default_variant = card_product.has_only_default_variant
   assign swatch_enabled = settings.products_color_swatches_enable_on_collection_page
-
   assign atc_text = 'Add to cart'
   assign sold_out_text = 'Sold out'
   assign choose_option_text = 'Choose options'
-
   assign card_product_url = card_product.url | within: url_collection | split: "?" | first
 -%}
 <div 
@@ -140,7 +135,7 @@
         x-transition:leave-start="opacity-30"
         x-transition:leave-end="!opacity-0"
         x-show="loadingProductEls === '{{ section_id }}-{{ product_card_id }}'"
-        class="opacity-30 absolute w-full h-full top-0 left-0 bg-[#acacac] z-10"
+        class="absolute w-full h-full top-0 left-0 bg-[#acacac]/30 z-10"
       ></div>
       <div
         id="x-slideshow-card-product-{{ section_id }}-{{ product_card_id }}-{{ index | minus: 1 }}{% if product_id and is_cart_upsell %}-{{ product_id }}{% endif %}"
@@ -373,11 +368,9 @@
         {%- if card_quantity -%}
           {%- capture card_atc_error -%}
             <p class="absolute z-20 bottom-full left-0 right-0 mb-2 text-start text-normal text-(--color-error)" role="alert" x-cloak x-show="errorMessage" @click.away="errorMessage = false" x-ref="error_message"></p>
-            <p class="x-card-qty-limit x-card-qty-limit-text absolute z-20 bottom-full left-0 right-0 mb-2 text-start text-normal text-(--color-error)" role="alert" style="display: none;"></p>
           {%- endcapture -%}
           {%- capture card_atc_error_text -%}
             <p class="mt-2 text-start text-normal text-(--color-error)" role="alert" x-cloak x-show="errorMessage" x-ref="error_message"></p>
-            <p class="x-card-qty-limit x-card-qty-limit-text mt-2 text-start text-normal text-(--color-error)" role="alert" style="display: none;"></p>
           {%- endcapture -%}
         {%- endif -%}
         <div id="card-actions-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}" class="{% if card_quantity %} mobile-bottom{% endif %}" x-show="$store.xQuickView" :class="$store.xQuickView && $store.xQuickView.btn_atc_bottom ? 'mobile-bottom':''">
@@ -426,7 +419,7 @@
                     {%- if variant_available == false -%}
                       disabled
                     {%- endif -%} 
-                    {% unless settings.default_select_available_variant or only_default_variant %}
+                    {% unless only_default_variant %}
                       disabled
                     {% endunless %}
                   >
@@ -434,7 +427,7 @@
                     <span class="w-7 h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
                     {% else %}
                     <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
-                      {% if settings.default_select_available_variant or only_default_variant %}
+                      {% if only_default_variant %}
                         {%- if variant_available -%}
                           {% liquid
                             assign button_label = ''
@@ -512,7 +505,7 @@
                         x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
                       {% endif %}
                     {%- endif -%}
-                    class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
+                    class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full! lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
                     {% if insurance_enabled and insurance_default and shipping_insurance %}
                       @init-run.window="loadInsurance('{{ shipping_insurance }}')"
                     {% endif %}
@@ -524,7 +517,7 @@
                     {%- if variant_available == false -%}
                       disabled
                     {% endif %}
-                    {% unless settings.default_select_available_variant or only_default_variant %}
+                    {% unless only_default_variant %}
                       disabled
                     {% endunless %}
                   >
@@ -568,7 +561,7 @@
                   @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
                   x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
                   x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                  class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disabled:opacity-60"
+                  class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full! lg:leading-snug none_border{% if show_icon_atc %} xl:hidden{% else %} lg:hidden{% endif %} h-full pt-1.5 pb-1.5 pl-1.5 pr-1.5 disabled:cursor-not-allowed disabled:opacity-60"
                   data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
                   :class="errorMessage && 'opacity-60 cursor-not-allowed'"
                   {%- if card_product.available == false -%}
@@ -594,7 +587,7 @@
                 x-on:mouseover="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                 x-on:focus="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                 class="button label-btn-quickview button--quickview not-icon empty:hidden hidden lg:block z-50 h-full"
-                :class="$store.xQuickView && $store.xQuickView.show_atc_button ? 'pt-1.5 pb-1.5 pl-1.5 pr-1.5 md:pt-2.5 md:pb-2.5 md:pl-2.5 md:pr-2.5 rounded-full button-disable-effect' : 'w-full pt-3 pb-3 button-solid'"
+                :class="$store.xQuickView && $store.xQuickView.show_atc_button ? 'pt-1.5 pb-1.5 pl-1.5 pr-1.5 md:pt-2.5 md:pb-2.5 md:pl-2.5 md:pr-2.5 rounded-full! button-disable-effect' : 'w-full pt-3 pb-3 button-solid'"
               >
                 <span x-show="$store.xQuickView && $store.xQuickView.show_atc_button" class="w-4 h-4 flex items-center">
                   {%- render 'icon-alls', icon: 'icon-search-quickview' -%}
@@ -604,7 +597,7 @@
                 </span>
               </button>
               <button @click.prevent='$store.xQuickView && $store.xQuickView.load("{{ card_product_url }}", $el, "{{ section_id }}-{{ card_product_id }}-{{ block_id }}"); $store.xQuickView && $store.xQuickView.open();' 
-                class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full lg:leading-snug none_border lg:hidden h-full pt-2 pb-2 pl-2 pr-2" 
+                class="button label-btn-quickview button-disable-effect not-icon button--quickview rounded-full! lg:leading-snug none_border lg:hidden h-full pt-2 pb-2 pl-2 pr-2" 
               >
                 <span class="w-4 h-4 md:w-5 md:h-5 flex items-center">{%- render 'icon-alls', icon: 'icon-search-quickview' -%}</span>
               </button>
@@ -627,13 +620,7 @@
       </p>
       <div :class="loadingProductEls === '{{ section_id }}-{{ product_card_id }}' && 'animate-Xpulse-fast'" class="x-card-price flex items-center mb-2.5 flex-wrap gap-1 justify-{{ content_alignment }}">
         {% assign price_id = section_id | append: '-' | append: product_card_id %}
-        {% if card_product.options_with_values.size == swatch_count and settings.default_select_available_variant %}
-          {% render 'price', product: card_product, use_variant: true, container: 'main-product-price' %}
-        {% elsif settings.default_select_available_variant %}
-          {% render 'price', priceID: price_id, product: card_product, show_price_range: show_price_range %}
-        {% else %}
-          {% render 'price', priceID: price_id, product: card_product, show_price_range: show_price_range %}
-        {% endif %}
+        {% render 'price', priceID: price_id, product: card_product, show_price_range: show_price_range %}
         <div class="next-price empty:hidden flex flex-wrap gap-x-1 gap-y-2"></div>
       </div>
       <template x-if="localStorage.getItem('selectedStore')">
@@ -673,13 +660,7 @@
         <div class="relative">
           <div :class="loadingProductEls === '{{ section_id }}-{{ product_card_id }}' && 'animate-Xpulse-fast'" class="x-card-price flex items-center mb-2.5 flex-wrap gap-1{% unless content_alignment == 'right' %} justify-{{ content_alignment }}{% endunless %}{% if content_alignment == 'right' %} flex-row-reverse{% endif %}">
             {% assign price_id = section_id | append: '-' | append: product_card_id %}
-            {% if card_product.options_with_values.size == swatch_count and settings.default_select_available_variant %}
-              {% render 'price', product: card_product, use_variant: true, container: 'main-product-price' %}
-            {% elsif settings.default_select_available_variant %}
-              {% render 'price', priceID: price_id, product: card_product, show_price_range: show_price_range %}
-            {% else %}
-              {% render 'price', priceID: price_id, product: card_product, show_price_range: show_price_range %}
-            {% endif %}
+            {% render 'price', priceID: price_id, product: card_product, show_price_range: show_price_range %}
             <div class="next-price empty:hidden flex flex-wrap gap-x-1 gap-y-2"></div>
           </div>
         </div>
@@ -720,7 +701,7 @@
             id="current-variant-{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
             class="current-variant hidden"
           >
-            {%- if settings.default_select_available_variant or only_default_variant -%}{{ first_variant.id }}{%- endif -%}
+            {%- if only_default_variant -%}{{ first_variant.id }}{%- endif -%}
           </div>
           <div
             id="variant-update-{{ section_id }}-{{ product_card_id }}"
@@ -759,7 +740,7 @@
                     id="Option-{{ section_id }}-{{ product_card_id }}-{{ forloop.index0 }}"
                     data-option-title="{{ option.name | escape }}"
                     data-option-index="{{ forloop.index0 }}"
-                    class="product-form__input pl-0 pt-2.5 quick-view:pb-2 x-theme gap-x-2"
+                    class="product-form__input pl-0 pt-2.5 x-theme gap-x-2"
                     aria-label="{{ option.name | escape }}"
                     x-data="{activeSwatch: false}"
                     @click.capture="activeSwatch = false"
@@ -846,7 +827,6 @@
                                     assign color_custom = color_option_key
                                     assign option_value = color_option_key_value | last | strip
                                     assign color_value = option_value
-
                                     if option_value contains '.'
                                       assign swatch_image = images[option_value] | default: false
                                       unless ratio_image or settings.replace_color_with_variant_images and preview_image
@@ -931,7 +911,7 @@
                                 loadingEls = '{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}';
                               }
                             }, 0)"
-                            {% if settings.default_select_available_variant and value == option.selected_value %}
+                            {% if value == option.selected_value %}
                               checked
                             {% endif %}
                           >
@@ -984,7 +964,6 @@
                                   if text_option_value contains value
                                     assign text_option_key_value = text_option_value | split: ':'
                                     assign text_option_key = text_option_key_value | first
-
                                     if text_option_key == value
                                       assign text_custom = text_option_key
                                       assign text_value = text_option_key_value | last
@@ -1102,9 +1081,6 @@
                               loadingEls = '{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}';
                             }
                           }, 0)"
-                          {% if settings.default_select_available_variant %}
-                            checked
-                          {% endif %}
                         >  
                         <label class="flex relative items-center outline-none font-medium text-normal cursor-pointer mr-1.25 pl-3.5 pr-3.5 pt-1.5 pb-1.5 border bg-(--color-background)
                           {% if rounded_corner %} rounded-md{% endif %}" for="{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}"
@@ -1131,7 +1107,7 @@
           id="current-variant-{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
           class="current-variant hidden"
         >
-          {%- if settings.default_select_available_variant or only_default_variant -%}{{ first_variant.id }}{%- endif -%}
+          {%- if only_default_variant -%}{{ first_variant.id }}{%- endif -%}
         </div>
       {%- endif -%}
     {% endunless %}
@@ -1178,7 +1154,7 @@
                   {% if variant_available == false %}
                     disabled
                   {% endif %}
-                  {% unless settings.default_select_available_variant or only_default_variant %}
+                  {% unless only_default_variant %}
                     disabled
                   {% endunless %}
                 >
@@ -1193,7 +1169,7 @@
                         assign button_label = settings.card_button_preorder
                       endif
                     endif
-                    assign quantity_price = first_variant.quantity_rule.min | default: 1 | times: first_variant.price
+                    assign quantity_price = first_variant.price
                   %}
                   <span class="w-5.5 h-5.5 md:w-7 md:h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
                   <span class="hidden items-center justify-center" :class="loading && 'opacity-0'">
@@ -1202,7 +1178,7 @@
                   </span>
                   {% else %}
                   <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
-                    {% if settings.default_select_available_variant or only_default_variant %}
+                    {% if only_default_variant %}
                       {%- if variant_available -%}
                         {% liquid
                           assign button_label = choose_option_text

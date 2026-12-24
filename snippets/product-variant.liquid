@@ -17,7 +17,7 @@
     {%- if picker_type == 'button' and option.values.size <= max_swatch or max_swatch == 0 -%}
       <fieldset
         id="Option-{{ section.id }}-{{ forloop.index0 }}"
-        class="product-form__input pl-0 flex flex-wrap{% unless section.settings.quick_view_type == 'drawer' and block.settings.show_variant_option and block.settings.show_option_in_tab %} quick-view:pb-2 pb-5{% endunless %} x-theme gap-x-2.5{% if show_content_center %} text-center justify-center{% endif %}"
+        class="product-form__input pl-0 flex flex-wrap{% unless section.settings.quick_view_type == 'drawer' and block.settings.show_variant_option and block.settings.show_option_in_tab %} pb-5{% endunless %} x-theme gap-x-2.5{% if show_content_center %} text-center justify-center{% endif %}"
         data-option-name="{{ option.name | handle }}"
         data-option-index="{{ forloop.index0 }}"
         data-option-title="{{ option.name | escape }}"
@@ -56,7 +56,7 @@
           {% if block.settings.show_variant_option %}
             <div class="flex w-full items-center{% if show_content_center %} justify-center{% endif %}">
               <legend class="font-medium">
-                {{ option.name }}{% if product.selected_variant or settings.default_select_available_variant %}:
+                {{ option.name }}{% if product.selected_variant %}:
                   <span>{{- option.selected_value -}}</span>
                 {% endif %}
               </legend> 

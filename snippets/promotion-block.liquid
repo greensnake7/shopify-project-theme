@@ -115,7 +115,7 @@
     {%- endstyle -%}
     <div class="{% if image_ratio == "round" %}absolute top-1/2 -translate-y-1/2 left-4 right-4{% else %}w-full{% endif %}">
       {%- if subheading != blank and image_ratio != "round" -%}
-        <div class="type-subheading subheading-{{ block.id }} mb-2 rte text-(--color-text) truncate whitespace-normal p-break-words">
+        <div class="x-subheading subheading-{{ block.id }} mb-2 rte text-(--color-text) truncate whitespace-normal p-break-words">
           {{ subheading }}
         </div>
       {%- endif -%}

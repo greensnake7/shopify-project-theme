@@ -21,7 +21,7 @@
     endif
   endif
 -%}
-{% unless settings.default_select_available_variant or product.selected_variant or selected_value != blank %}
+{% unless product.selected_variant or selected_value != blank %}
   {%- if input_type != 'radio' -%}
     <option
       id="{{ section.id }}-{{ option.position }}-blank"
@@ -41,7 +41,7 @@
       if value == selected_value
         assign is_selected = true
       endif
-    elsif value.selected and product.selected_variant or settings.default_select_available_variant
+    elsif value.selected and product.selected_variant
       assign is_selected = true
     endif
     assign variant_value = value.variant

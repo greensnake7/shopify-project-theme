@@ -11,7 +11,7 @@
   endif 
   assign loading = 'eager'
   assign can_show_preorder = false
-  if settings.preorder_show == 'yes' or settings.preorder_show == 'on_backordered' and product.selected_or_first_available_variant.inventory_policy == 'continue' and product.selected_or_first_available_variant.inventory_quantity < 1 and product.selected_or_first_available_variant.inventory_management != nil
+  if settings.preorder_show == 'on_backordered' and product.selected_or_first_available_variant.inventory_policy == 'continue' and product.selected_or_first_available_variant.inventory_quantity < 1 and product.selected_or_first_available_variant.inventory_management != nil
     if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
       assign can_show_preorder = true
     else 
@@ -105,6 +105,7 @@
       assign cart_qty_variant = cart_qty_variant | plus: item.quantity
     endif
   endfor
+  assign inventory_left = product.selected_or_first_available_variant.inventory_quantity | minus: cart_qty_variant | at_least: 0
   assign is_tracked_inventory = false
   if product.selected_or_first_available_variant.available and product.selected_or_first_available_variant.inventory_management == 'shopify' and product.selected_or_first_available_variant.inventory_policy != 'continue'
     assign is_tracked_inventory = true
@@ -122,15 +123,9 @@
   x-data="{ showStickyATC: false, readySticky: false }"
   {% if product != blank %}x-intersect.once='$store.xProductRecently.setProduct("{{ product.id }}")'{% endif %}
 >
-  <div class="ltr flex relative flex-wrap{% unless section.settings.quick_view_type =='drawer' %} page-width{% endunless %}{% if section.settings.quick_view_type == 'drawer' %} flex-col{% elsif section.settings.desktop_layout == "right" %} flex-row-reverse {% else %} {% endif %} section-padding">
+  <div class="ltr flex relative flex-wrap{% unless section.settings.quick_view_type == 'drawer' %} page-width{% endunless %}{% if section.settings.quick_view_type == 'drawer' %} flex-col{% elsif section.settings.desktop_layout == "right" %} flex-row-reverse{% endif %} section-padding">
     {%- if product != blank -%}
-      <div class="product-media-container w-full relative quick-view:md:pb-0 {% if section.settings.quick_view_type =='drawer' %}w-full{% else %}quick-view:md:w-[45%] md:w-1/2{% endif %} pb-7 md:pb-0 
-        {%- if section.settings.desktop_layout == "right" -%}
-          md:pl-5 lg:pl-8 {% unless section.settings.quick_view_type == 'drawer' %}quick-view:md:pl-6 quick-view:md:pr-0{% endunless %}
-        {%- else -%}
-          md:pr-5 lg:pr-8 {% unless section.settings.quick_view_type == 'drawer' %} quick-view:md:pr-6 quick-view:md:pl-0{% endunless %}
-        {%- endif -%}"
-      >
+      <div class="product-media-container w-full relative {% if section.settings.quick_view_type =='drawer' %}w-full{% else %} md:w-2/5{% endif %} pb-7 md:pb-0">
         {% liquid
           if product.media.size == 1
             if media_layout == 'thumbnail_slider'
@@ -141,7 +136,7 @@
         %}
         {%- render 'media-gallery',
           product: product,
-          is_product_page: is_product_page,
+          product_page: product_page,
           enable_sticky_image: enable_sticky_image,
           transition_style: transition_style,
           media_layout: media_layout,
@@ -164,15 +159,15 @@
           assign rounded_class = "rounded-md"
         endif
       %}
-      <div class="product-content-container w-full relative {{ rounded_class }} {% if section.settings.quick_view_type =='drawer' %}w-full pl-4 pr-4{% else %}quick-view:md:w-[55%] md:w-1/2{% endif %} md:pl-0 md:pr-0{% if section.settings.desktop_layout == "right" %} flex md:justify-end {% else %}  {% endif %}{% if featured_product %} content-{{ section.id }} pt-8 pb-12{% else %} pt-0 pb-0{% endif %}">
+      <div class="product-content-container w-full relative {{ rounded_class }} {% if section.settings.quick_view_type =='drawer' %}w-full pl-4 pr-4{% else %} md:w-3/5{% endif %} md:pl-0 md:pr-0{% if section.settings.desktop_layout == "right" %} flex md:justify-end{% endif %}">
         {%- if featured_product -%}
           <div class="content-{{ section.id }} hidden md:block absolute -z-10 top-0 bottom-0{% if section.settings.desktop_layout =="left" %} right-0{% else %} left-0{% endif %}"></div>
         {%- endif -%}
         <div id="ProductInfo-{{ section.id }}"
           class="parent-element product-info w-full pb-1 max-w-[{{ settings.page_width | divided_by: 2 | plus: 20 }}px]
-            {%- if enable_sticky_image %} sticky top-[calc(var(--height-header)+5rem)]{% endif -%}
-            {%- if section.settings.desktop_layout =="left" %} lg:pl-0  md:pr-5 quick-view:md:pl-6 md:pl-5 lg:pl-8
-            {%- else %} lg:pr-0 md:pl-5 quick-view:md:pr-6 md:pr-5 lg:pr-8
+            {%- if enable_sticky_image %} sticky top-[20%]{% endif -%}
+            {%- if section.settings.desktop_layout =="left" %} md:pr-5 md:pl-10 lg:pl-20
+            {%- else %} md:pl-5 md:pr-10 lg:pr-20
             {%- endif %}"
         >
           <div class="flex gap-x-2.5 flex-wrap">
@@ -209,7 +204,7 @@
                     {% render block %}
                   </div>
                 {% comment %} {% when 'subscription' %}
-                  {% render 'subscription', block: block, product: product, product_form_id: product_form_id, section_id: section.id, is_product_page: is_product_page %} {% endcomment %}
+                  {% render 'subscription', block: block, product: product, product_form_id: product_form_id, section_id: section.id, product_page: product_page %} {% endcomment %}
                 {% comment %} {%- when 'breadcrumb' -%}
                   {% assign icon_breadcrumbs = settings.breadcrumbs_separator %}
                   <div class="w-full x-block-breadcrumb mb-4 md:mb-5{% if show_content_center %} text-center{% endif %}" role="navigation" aria-label="{{ 'accessibility.breadcrumb' | t }}" {{ block.shopify_attributes }}>
@@ -324,7 +319,7 @@
                     block: block,
                     product_form_id: product_form_id,
                     show_content_center: show_content_center,
-                    is_product_page: is_product_page,
+                    product_page: product_page,
                     swatch_size: block.settings.swatch_size,
                     featured_product: featured_product
                   %} {% endcomment %}
@@ -353,7 +348,7 @@
                       {%- endif -%}
                     </div>
                   {%- else -%}
-                    {%- if product.metafields.custom.vendor_detail_page != blank or block.settings.select_page != blank and is_product_page -%}
+                    {%- if product.metafields.custom.vendor_detail_page != blank or block.settings.select_page != blank and product_page -%}
                       <div
                         id="VendorDetail"
                         class="x-block-vendor mb-2 w-full{% if show_content_center %} text-center{% endif %}"
@@ -365,7 +360,7 @@
                         </button>
                         
                         <template x-teleport="body">
-                          <div id="VendorPopup" x-show="openVendor" x-cloak class="w-full h-full fixed top-0 left-0 z-60 bg-[#acacac] bg-opacity-30">
+                          <div id="VendorPopup" x-show="openVendor" x-cloak class="w-full h-full fixed top-0 left-0 z-60 bg-[#acacac]/30">
                             <div x-show="openVendor" 
                               @click.away="openVendor = false; Alpine.store('xOverlay').close()" 
                               class="bg-(--color-background) pl-5 pt-10 pb-10 md:pt-16 md:pb-16 md:pl-16 pr-0 md:pr-0 relative min-h-[calc(75vh-80px)] md:min-h-100 max-w-3xl md:ml-auto md:mr-auto mt-[25vh] md:mt-[9vh] {% if settings.edges_type =='rounded_corners' %} rounded-t-[10px] md:rounded-[10px]{% endif %}"
@@ -403,12 +398,12 @@
                   {% endif %} {% endcomment %}
 
                 {% comment %} {%- when 'product_name' -%}
-                  <div class="x-block-product-title {% if block.settings.enable_product_rating %}flex items-center gap-3{% endif %} mb-4 md:mb-6 w-full{% if show_content_center %} text-center{% endif %}{% unless settings.disable_heading_animation %} overflow-hidden{% endunless %}" {{ block.shopify_attributes }}{% unless settings.disable_heading_animation %} x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')"{% endunless %}>
-                    <{{ block.settings.heading_tag }} class="product-title h2 title-size--{{ block.id }}{% unless settings.disable_heading_animation %} anm-move-up{% endunless %} type-{{ block.settings.heading_style }}{% if block.settings.different_heading_style_mobile %} type-mobile-{{ block.settings.heading_style_mobile }}{% endif %}">
+                  <div class="x-block-product-title {% if block.settings.enable_product_rating %}flex items-center gap-3{% endif %} mb-4 md:mb-6 w-full{% if show_content_center %} text-center{% endif %} overflow-hidden" {{ block.shopify_attributes }} x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
+                    <{{ block.settings.heading_tag }} class="product-title h2 title-size--{{ block.id }} anm-move-up">
                       {{ product.title | escape }}
                     </{{ block.settings.heading_tag }}>
                     {% if block.settings.enable_product_rating %}
-                      {% render 'review-product', product: product, show_content_center: show_content_center, is_product_page: true, is_rating_shorten: true %}
+                      {% render 'review-product', product: product, show_content_center: show_content_center, product_page: true, is_rating_shorten: true %}
                     {% endif %}
                   </div> {% endcomment %}
                 {%- when 'price' -%}
@@ -524,6 +519,7 @@
                             <div id="atc-quantity-{{ section.id }}" class="inline-flex mb-3 w-fit">
                               <div class="inline-flex relative w-fit border border-solid items-center bg-(--color-background){% if settings.buttons_type =='rounded_corners' %} rounded-md{% elsif settings.buttons_type == 'rounded' %} rounded-full{% endif %}"
                                 x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-atc-{{ section.id }}'); updatePrice();"
+                                :class="errInventory && 'border-(--color-error)'"
                               >
                                 <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
                                   {% render 'icon-alls', icon: 'icon-minus' %}
@@ -584,7 +580,7 @@
                           {% if disable_atc %}
                             disabled
                           {% endif %}
-                          {% unless product.has_only_default_variant or settings.default_select_available_variant or product.selected_variant %}
+                          {% unless product.has_only_default_variant or product.selected_variant %}
                             disabled
                             x-data="{ showTooltip: false }"
                             @mouseover="showTooltip = true"
@@ -593,7 +589,7 @@
                             :style="showTooltip && 'opacity: 1'"
                           {% endunless %}
                         >
-                          {% unless product.has_only_default_variant or settings.default_select_available_variant or product.selected_variant %}
+                          {% unless product.has_only_default_variant or product.selected_variant %}
                             {% style %}
                               .buy-button-tooltip::before {
                                 content: "";
@@ -675,6 +671,9 @@
                           </div>
                         </button>
                         {% if block.settings.show_atc_quantity %}
+                          </div>
+                          <div class="quantity-err font-bold w-full text-start mb-3 text-normal text-(--color-error)" role="alert" x-cloak x-show="errInventory">
+                            <span x-cloak class="quantity-err-inventory">Only {{ inventory_left }} left in stock. Please reduce your quantity.</span>
                           </div>
                           </div>
                         {% endif %}
@@ -789,12 +788,7 @@
                             message: block.settings.preorder_message,
                             container_id: block.id,
                             preorder_show_dynamic_button: block.settings.preorder_show_dynamic_button,
-                            show_background: block.settings.show_background,
-                            box_type: block.settings.box_type,
-                            background_color_light: block.settings.background_color_light,
-                            message_color_light: block.settings.message_color_light,
-                            background_color_dark: block.settings.background_color_dark,
-                            message_color_dark: block.settings.message_color_dark
+                            show_background: block.settings.show_background
                           -%}
                         {%- endif -%}
                       </div>
@@ -829,7 +823,7 @@
                   <script src="{{ 'variant-select.js' | asset_url }}" defer></script>
                   {%- unless product.has_only_default_variant -%}
                     <div
-                      x-data='xVariantSelect($el,"{{ section.id }}", {{ is_product_page | default: false }}, "{{ unavailable_text }}", "{{ product.url }}", {{ product.options_with_values.size }})'
+                      x-data='xVariantSelect($el,"{{ section.id }}", {{ product_page | default: false }}, "{{ unavailable_text }}", "{{ product.url }}", {{ product.options_with_values.size }})'
                       class="x-variant-picker variant-selects variant-selects-main w-full"
                       {% for option in product.options_with_values %}
                         data-option{{ forloop.index }}="{{ option.selected_value | escape }}"
@@ -914,6 +908,7 @@
                     >
                       <div class="inline-flex w-fit relative border border-solid items-center mb-7 mt-2 bg-(--color-background) {{ style_quantity }}"
                         x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-{{ section.id }}'); updatePrice()"
+                        :class="{ 'border-(--color-error) mb-2': errInventory, 'mb-7': !errInventory }"
                       >
                         <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
                           {% render 'icon-alls', icon: 'icon-minus' %}
@@ -933,6 +928,9 @@
                         <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
                           {% render 'icon-alls', icon: 'icon-plus' %}
                         </button>
+                      </div>
+                      <div class="quantity-err font-bold w-full mb-7 text-normal text-(--color-error)" role="alert" x-cloak x-show="errInventory">
+                        <span x-cloak class="quantity-err-inventory">Only {{ inventory_left }} left in stock. Please reduce your quantity.</span>
                       </div>
                     </div>
                   </div>
@@ -1361,7 +1359,7 @@
                         </p>
                       </button>
                       <template x-teleport="body">
-                        <div id="SizeChart" x-show="openSizeChart" x-cloak class="w-full h-full fixed top-0 left-0 z-60 bg-[#acacac] bg-opacity-30">
+                        <div id="SizeChart" x-show="openSizeChart" x-cloak class="w-full h-full fixed top-0 left-0 z-60 bg-[#acacac]/30">
                           <div x-show="openSizeChart" @click.away="openSizeChart = false; Alpine.store('xOverlay').close()" class="bg-(--color-background) duration-400 flex flex-col gap-4 pt-4 pb-4 pl-4 {% if block.settings.size_chart_type =='popup' %} max-w-3xl relative md:ml-auto md:mr-auto mt-[25dvh] md:mt-[20dvh] min-h-[calc(75dvh-80px)] md:min-h-100 md:max-h-[60dvh] h-[75dvh] md:h-fit{% if settings.edges_type == 'rounded_corners' %} rounded-t-[10px] md:rounded-[10px]{% endif %}{% else %} w-full md:w-96 fixed right-0 mt-[25dvh] h-[75dvh] md:h-full{% if settings.edges_type == 'rounded_corners' %} rounded-t-[10px] md:rounded-[10px] md:mt-2.5 md:mb-2.5 md:mr-2.5 md:ml-2.5 md:max-h-[calc(100vh-20px)]{% else %} md:mt-0{% endif %}{% endif %}"
                             x-transition:enter="transition-all ease-in-out duration-500"
                             x-transition:leave="transition-all ease-in-out duration-500" 
@@ -1550,7 +1548,7 @@
                     </div>
                   {% endif %} {% endcomment %}
                 {% comment %} {%- when 'rating' -%}
-                  {% render 'review-product', product: product, show_content_center: show_content_center, is_product_page: true %} {% endcomment %}
+                  {% render 'review-product', product: product, show_content_center: show_content_center, product_page: true %} {% endcomment %}
                 {% comment %} {%- when 'trust_badge' -%}
                   {% if block.settings.badge != blank %}
                     <div class="x-block-badge mb-4 md:mb-6 overflow-hidden w-full{% if settings.edges_type =='rounded_corners' %} rounded-[10px]{% endif %}"{{ block.shopify_attributes }}>
@@ -1598,32 +1596,9 @@
                     x-init="document.addEventListener('cart:items-changed', () => { $store.xProductRecommendations.load($el, '{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit=30&intent=complementary') })"
                     class="x-block-product-complementary product-recommendations main-product w-full accordion" 
                     {{ block.shopify_attributes }}
-                    {% if block.settings.add_as_bundle %}
-                      x-data="xCustomizePicker"
-                    {% endif %}
                   >
                     {%- if recommendations.performed and recommendations.products_count > 0 -%}
-                      {% if block.settings.show_border %}
-                        {% style %}
-                          .border-{{ section.id }}-{{ block_id }} {
-                            {% if block.settings.border_color_light != blank and block.settings.border_color_light.alpha != 0 %}
-                              --colors-line-and-border: {{ block.settings.border_color_light.red }}, {{ block.settings.border_color_light.green }}, {{ block.settings.border_color_light.blue }};
-                            {% endif %}
-                          }
-                          {% if settings.theme_mode_enabled %}
-                            .dark .border-{{ section.id }}-{{ block_id }} {
-                              {% if block.settings.border_color_dark != blank and block.settings.border_color_dark.alpha != 0 %}
-                                --colors-line-and-border: {{ block.settings.border_color_dark.red }}, {{ block.settings.border_color_dark.green }}, {{ block.settings.border_color_dark.blue }};
-                              {% else %}
-                                --colors-line-and-border: inherit;
-                              {% endif %}
-                            }
-                          {% endif %}
-                        {% endstyle %}
-                      {% endif %}
-                      <div {% if block.settings.show_tab %}x-data="{ openComplementary: false }"{% endif %}
-                        {% if block.settings.show_background %} style="--colors-heading: var(--colors-heading-secondary); --colors-text: var(--colors-text-secondary);"{% endif %}
-                      >
+                      <div {% if block.settings.show_tab %}x-data="{ openComplementary: false }"{% endif %}>
                         <div class="flex relative pt-3 pb-3 pl-2 pr-2{% if block.settings.show_tab %} cursor-pointer{% endif %}" {% if block.settings.show_tab %}role="button" tabindex="0" :aria-expanded="openComplementary" @click="openComplementary = !openComplementary" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()"{% endif %}>
                           <p class="font-medium">{{ block.settings.heading | escape }}</p>
                           {% if block.settings.show_tab %}
@@ -1652,7 +1627,7 @@
                           endif
                         %}
                         <div id="x-product-complementary-{{ section.id }}"
-                          class="{% unless block.settings.show_background %}{% if block.settings.show_border %} border border-solid pl-4 pr-4 border-{{ section.id }}-{{ block_id }}{% if block.settings.layout =='horizontal' %} pt-4{% if enable_desktop_slider %} md:pb-6{% else %} md:pb-0{% endif %}{% if swiper_on_mobile %} pb-6{% else %} pb-0{% endif %}{% else %}{% if enable_desktop_slider %} md:pb-6{% else %} md:pb-0{% endif %}{% if swiper_on_mobile %} pb-6{% else %} pb-0{% endif %}{% endif %}{% endif %}{% endunless %}{% if enable_desktop_slider or swiper_on_mobile %} disable-effect-hover x-splide splide{% endif %}{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %} mb-6"
+                          class="{% unless block.settings.show_background %}{% if block.settings.show_border %} border border-solid pl-4 pr-4{% if block.settings.layout =='horizontal' %} pt-4{% if enable_desktop_slider %} md:pb-6{% else %} md:pb-0{% endif %}{% if swiper_on_mobile %} pb-6{% else %} pb-0{% endif %}{% else %}{% if enable_desktop_slider %} md:pb-6{% else %} md:pb-0{% endif %}{% if swiper_on_mobile %} pb-6{% else %} pb-0{% endif %}{% endif %}{% endif %}{% endunless %}{% if enable_desktop_slider or swiper_on_mobile %} disable-effect-hover x-splide splide{% endif %}{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %} mb-6"
                           {% if enable_desktop_slider or swiper_on_mobile %}
                             x-intersect.once.margin.200px='$store.xSplide.load($el, {
                             "pagination": "false",
@@ -2228,7 +2203,7 @@
                           </div>
                         </button>
                         <template x-teleport="body">
-                          <div id="DisclosurePopup-{{ block.id }}" x-show="openDisclosure" x-cloak @click.stop="if ($event.target === $el) disclosureRemoveFocus();" class="w-full h-full fixed top-0 left-0 {% if quick_view %}z-100{% else %}z-60{% endif %} flex items-end md:items-center justify-center bg-[#acacac] bg-opacity-30">
+                          <div id="DisclosurePopup-{{ block.id }}" x-show="openDisclosure" x-cloak @click.stop="if ($event.target === $el) disclosureRemoveFocus();" class="w-full h-full fixed top-0 left-0 {% if quick_view %}z-100{% else %}z-60{% endif %} flex items-end md:items-center justify-center bg-[#acacac]/30">
                             <div 
                               x-show="openDisclosure" 
                               class="bg-(--color-background) relative flex flex-col w-full h-fit gap-4 pt-4 pb-4 pl-4 pr-2 md:max-w-[50%] max-h-[70vh] md:max-h-[60dvh] {% if settings.edges_type =='rounded_corners' %} rounded-t-[10px] md:rounded-[10px]{% endif %}"
@@ -2381,7 +2356,7 @@
                   <div id="product-image-sticky-{{ section.id }}" class="w-10 relative">
                     <div class="relative overflow-hidden w-full float-left{% if settings.edges_type =='rounded_corners' %} rounded{% endif %}" style="aspect-ratio: {% unless section.settings.image_ratio == 'natural' %}{{ 100.0 | divided_by: ratio }} / 1{% else %}1 / 1{% endunless %};">
                       {%- liquid
-                        if settings.default_select_available_variant or product.selected_variant
+                        if product.selected_variant
                           assign featured_media = product.selected_or_first_available_variant.featured_media | default: product.featured_media
                         else
                           assign featured_media = product.featured_media
@@ -2444,7 +2419,7 @@
                                   option_index: forloop.index0,
                                   sticky_add_to_cart: true,
                                   block: block_sticky_add_to_cart,
-                                  product_page: is_product_page,
+                                  product_page: product_page,
                                   input_type: 'select',
                                   product_form_id: product_form_id_sticky 
                                 %}
@@ -2608,7 +2583,7 @@
                             {% if disable_atc %}
                               disabled
                             {% endif %}
-                            {% unless product.has_only_default_variant or settings.default_select_available_variant or product.selected_variant %}
+                            {% unless product.has_only_default_variant or product.selected_variant %}
                               disabled
                             {% endunless %}
                           >

@@ -8,7 +8,7 @@
   assign card_product_id = card_product.id
 
   assign can_show_preorder = false
-  if settings.preorder_show == 'yes' or settings.preorder_show == 'on_backordered' and first_variant.inventory_policy == 'continue' and first_variant.inventory_quantity < 1 and first_variant.inventory_management != nil
+  if settings.preorder_show == 'on_backordered' and first_variant.inventory_policy == 'continue' and first_variant.inventory_quantity < 1 and first_variant.inventory_management != nil
     if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
       assign can_show_preorder = true
     else 
@@ -189,7 +189,7 @@
               {% if variant_available == false %}
                 disabled
               {% endif %}
-              {% unless settings.default_select_available_variant or only_default_variant %}
+              {% unless only_default_variant %}
                 disabled
               {% endunless %}
             >

@@ -36,7 +36,7 @@
   endcase
   assign icon_highlight = icon_highlight | append: "</span>"
   assign enable_heading_animation = false
-  if animation_heading and settings.disable_heading_animation == false
+  if animation_heading
     if heading contains '[' and heading contains ']'
       if highlight_type == 'font_highlight'
         assign enable_heading_animation = true

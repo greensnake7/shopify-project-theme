@@ -51,7 +51,7 @@
   @click="$store.xQuickView.clickInsideQuickView($event)"
   x-init="if ( window.location.search.includes('_quick-view') == false ) document.querySelector('.main-container').appendChild($el.parentNode)"
 >
-  <div class="x-overlay absolute top-0 left-0 right-0 bottom-0 bg-[#acacac] bg-opacity-30"></div>
+  <div class="x-overlay absolute top-0 left-0 right-0 bottom-0 bg-[#acacac]/30"></div>
   <div 
     role="dialog"
     aria-modal="true"
@@ -162,7 +162,7 @@
 {% endif %}
 {%- if settings.show_atc_button -%}
   <div class="popup-choose-options-mobile fixed z-60 left-0 right-0 animate-goleft duration-300" x-show="$store.xQuickView.openPopupMobile" @keydown.escape="$store.xQuickView.closePopupMobile()" x-cloak>
-    <div class="bg-[#acacac] opacity-40 block md:hidden fixed top-0 right-0 bottom-0 left-0" @click="$store.xQuickView.closePopupMobile()"></div>
+    <div class="bg-[#acacac]/30 block md:hidden fixed top-0 right-0 bottom-0 left-0" @click="$store.xQuickView.closePopupMobile()"></div>
     <div
       id="ChooseOptionsPopup"
       role="dialog"
@@ -823,6 +823,12 @@ window.xQuickView = {
           "id": "preorder_show_dynamic_button",
           "default": false,
           "label": "Show dynamic checkout buttons for pre-orders"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_background",
+          "default": false,
+          "label": "Show background"
         }
       ]
     }

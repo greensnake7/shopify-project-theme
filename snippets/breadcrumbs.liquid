@@ -2,7 +2,7 @@
   assign icon_breadcrumbs = settings.breadcrumbs_separator
 %}
 {% if show_below_title %}
-  <div class="{{ text_alignment }} w-full pt-5 pb-3.5 text-(--colors-text) breadcrumb-below-title">
+  <div class="{{ text_alignment }} w-full pt-5 pb-3.5 text-(--color-text) breadcrumb-below-title">
     <div class="md:pl-0 md:pr-0">
       {% unless template.name == 'index' or template.name == 'cart' %}
         <div class="block" role="navigation" aria-label="Breadcrumb">
@@ -30,7 +30,7 @@
                 {{- collection.title | escape -}}
               </a>
               <span
-                class="{% if icon_breadcrumbs == "—" %}border-(--colors-text) w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                class="{% if icon_breadcrumbs == "—" %}border-(--color-text) w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
                 aria-hidden="true"
               >
                 {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
@@ -46,7 +46,7 @@
   </div>
 {% else %}
   <div class="bg-(--color-background-secondary) {% if settings.show_breadcrumbs_border %}border-t border-b{% endif %}">
-    <div class="w-full pt-3.5 pb-3.5 text-(--colors-text) {% if settings.full_width_breadcrumb %}md:pl-5 md:pr-5 {% else %}page-width{% endif %} pl-5 pr-5">
+    <div class="w-full pt-3.5 pb-3.5 text-(--color-text) {% if settings.full_width_breadcrumb %}md:pl-5 md:pr-5 {% else %}page-width{% endif %} pl-5 pr-5">
       <div class="md:pl-0 md:pr-0 {%- if settings.mobile_content_alignment == 'center' %} text-center{% elsif settings.mobile_content_alignment == 'left' %} text-left{% else %} text-right{% endif -%} {%- if settings.desktop_content_alignment == 'center' %} md:text-center{% elsif settings.desktop_content_alignment == 'left' %} md:text-left{% else %} md:text-right{% endif %}">
         {% unless template.name == 'index' or template.name == 'cart' %}
           <div class="block" role="navigation" aria-label="Breadcrumb">
@@ -75,7 +75,7 @@
                   {{- collection.title | escape -}}
                 </a>
                 <span
-                  class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                  class="border-(--color-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
                   aria-hidden="true"
                 >
                   {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
@@ -92,7 +92,7 @@
                   {{- collection.title | escape -}}
                 </a>
                 <span
-                  class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                  class="border-(--color-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
                   aria-hidden="true"
                 >
                   {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
@@ -111,7 +111,7 @@
                   {{- blog.title | escape -}}
                 </a>
                 <span
-                  class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                  class="border-(--color-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
                   aria-hidden="true"
                 >
                   {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}
@@ -129,7 +129,7 @@
                 {{- blog.title | escape -}}
               </a>
               <span
-                class="border-(--colors-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
+                class="border-(--color-text){% if icon_breadcrumbs == "—" %} w-2.5 border-b{% endif %} inline-block bottom-1 ml-1 mr-1"
                 aria-hidden="true"
               >
                 {%- if icon_breadcrumbs != '—' %}{{ icon_breadcrumbs }}{% endif -%}

@@ -30,7 +30,7 @@
   {%- render 'product-template',
       product: product,
       product_form_id: product_form_id,
-      is_product_page: true,
+      product_page: true,
       transition_style: section.settings.transition_style,
       enable_sticky_image: section.settings.enable_sticky_image,
       media_layout: section.settings.desktop_media_layout,
@@ -1065,6 +1065,12 @@
           "id": "preorder_show_dynamic_button",
           "default": false,
           "label": "Show dynamic checkout buttons for pre-orders"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_background",
+          "default": false,
+          "label": "Show background"
         }
       ]
     },

@@ -129,6 +129,8 @@
     --color-error: {{ scheme.settings.error_color }};
     --color-success: {{ scheme.settings.success_color }};
 
+    --image-treatment-overlay: #000000;
+    --image-treatment-text: #FFFFFF;
     {% if settings.buttons_animation == 'fill_up' %}
       --button-width: 120%;
       --button-height: 100%;
@@ -168,6 +170,9 @@
     --color-sale-price: {{ scheme.settings.sale_price_color }};
     --color-error: {{ scheme.settings.error_color }};
     --color-success: {{ scheme.settings.success_color }};
+
+    --image-treatment-overlay: #FFFFFF;
+    --image-treatment-text: #000000;
   }
   body.scrollbar-body::-webkit-scrollbar{
     width: {{ settings.scrollbar_width }};
@@ -204,7 +209,7 @@
       box-shadow: none;
       border: none;
     }
-    button.button-arrow:hover, .button.button-arrow:hover {
+    button.button-arrow:hover, .button.button-arrow:hover, button.button-disable-effect:hover, .button.button-disable-effect:hover {
       color: var(--color-primary-button-hover-text);
       background: var(--color-primary-button-hover);
     }

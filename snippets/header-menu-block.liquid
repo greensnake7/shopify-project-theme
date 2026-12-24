@@ -36,23 +36,23 @@
     .flip-container:hover .back{
       opacity: 1;
       transform: translate(-50%, -50%) translateY(0%) translateZ(0);
-      border-bottom: 1px solid var(--colors-text-link);
+      border-bottom: 1px solid var(--color-link);
     }
   {% endif %}
   .x-icon-caret svg {
-    color: var(--colors-text-header);
+    color: var(--color-header);
     --tw-rotate: 0deg;
     transform: rotate(var(--tw-rotate));
     transition: transform 0.5s ease 0.1s;
   }
   {% if select_motion == "hover" -%} 
     .is-focus .x-icon-caret svg {
-      color: var(--colors-text-link);
+      color: var(--color-link);
       --tw-rotate: 180deg;
     }
   {%- else -%}
     .clicked .x-icon-caret svg {
-      color: var(--colors-text-link);
+      color: var(--color-link);
       --tw-rotate: 180deg;
     }
   {%- endif %}
@@ -193,7 +193,7 @@
             </div>
             {%- if is_link -%}
               <template x-if="!$store.xInit.runDispatch">
-                <div :class="{ 'toggle-menu-hidden': $store.xHeader.show !== {{ forloop.index }}, 'toggle-menu-show': $store.xHeader.show === {{ forloop.index }}, 'active': $store.xHeader.initIndex.has({{ forloop.index }}) }" class="toggle-menu text-(--colors-text) absolute z-50 bg-(--color-background) top-full w-48 xl:w-55.5 shadow-md is-focus:text-(--colors-text) duration-300 border-solid border">
+                <div :class="{ 'toggle-menu-hidden': $store.xHeader.show !== {{ forloop.index }}, 'toggle-menu-show': $store.xHeader.show === {{ forloop.index }}, 'active': $store.xHeader.initIndex.has({{ forloop.index }}) }" class="toggle-menu text-(--color-text) absolute z-50 bg-(--color-background) top-full w-48 xl:w-55.5 shadow-md is-focus:text-(--color-text) duration-300 border-solid border">
                   <ul class="tree-menu-nav tree-menu-scroll scrollbar-body pt-5 pb-5 max-h-[calc(80vh-var(--height-header))]" x-init="$store.xHeader.initTreeScroll($el)">
                     {% assign level = 0 %}
                     {%- for link in link.links -%}

@@ -14,7 +14,9 @@ if (!window.XTheme.loadedScript.has('quantity-selector.js')) {
         inventoryQuantity = 0
       ) => ({
         qty: 1,
+        min: 1,
         inventoryQuantity: inventoryQuantity,
+        errInventory: false,
         init() {
           const input = this.$el.querySelector('input[name="quantity"]');
           if (sectionId && input?.id && input.dataset.inventoryQuantity !== undefined) {
@@ -49,10 +51,10 @@ if (!window.XTheme.loadedScript.has('quantity-selector.js')) {
           this.inventoryQuantity = Number(source.dataset.inventoryQuantity) || 0;
           isTrackedInventory = source.dataset.trackedInventory === 'true';
           cartQtyVariant = Number(source.dataset.cartQty) || 0;
-          input.min = 1;
-          input.step = 1;
-          input.removeAttribute('max');
-          this.validate(Number(input.value), Number(input.step) || 1);
+          const message = this.$el.querySelector('.quantity-err-inventory');
+          const sourceMessage = source.closest('[x-data]')?.querySelector('.quantity-err-inventory');
+          if (message && sourceMessage) message.textContent = sourceMessage.textContent;
+          this.validate(Number(input.value));
         },
         stockLimit() {
           return isTrackedInventory ? Math.max(this.inventoryQuantity - cartQtyVariant, 0) : null;
@@ -67,24 +69,30 @@ if (!window.XTheme.loadedScript.has('quantity-selector.js')) {
           });
         },
         minus() {
-          this.qty = Math.max(Number(this.qty) - 1, 1);
+          this.qty = Math.max((parseInt(this.qty) || this.min) - 1, this.min);
+          this.errInventory = false;
           this.updatePrice();
         },
         plus() {
+          let next = (parseInt(this.qty) || 0) + 1;
           const limit = this.stockLimit();
-          const nextQty = Number(this.qty) + 1;
-          this.qty = limit != null ? Math.min(nextQty, limit) : nextQty;
+          if (limit != null && next > limit) next = limit;
+          this.qty = Math.max(next, this.min);
+          this.errInventory = false;
           this.updatePrice();
+        },
+        invalid(el) {
+          const number = parseFloat(el.value);
+          if (!Number.isInteger(number) || number < this.min) {
+            this.qty = this.min;
+            this.updatePrice();
+          }
+          if (this.validate(number)) this.updatePrice();
         },
         validate(number) {
           const limit = this.stockLimit();
-          return limit == null || number <= limit;
-        },
-        invalid(el) {
-          const number = Number.parseInt(el.value, 10);
-          const limit = this.stockLimit();
-          this.qty = !Number.isInteger(number) || number < 1 ? 1 : limit != null ? Math.min(number, limit) : number;
-          this.updatePrice();
+          this.errInventory = limit != null && number > limit;
+          return !this.errInventory;
         },
         updatePrice() {
           const productTemplate = document.getElementById(`x-product-template-${productId}-${sectionId}`);
@@ -96,9 +104,8 @@ if (!window.XTheme.loadedScript.has('quantity-selector.js')) {
           };
           const unitPrice = Number(productTemplate.querySelector('.target-price')?.innerHTML) || 0;
           const compareAtPrice = Number(productTemplate.querySelector('.target-compare-at-price')?.innerHTML) || 0;
-          let currentPrice = unitPrice;
-          update('.add_to_cart_button .main-product-price .price', formatMoney(currentPrice * this.qty));
-          update('.add_to_cart_button .main-product-price .price-sale', formatMoney(currentPrice * this.qty));
+          update('.add_to_cart_button .main-product-price .price', formatMoney(unitPrice * this.qty));
+          update('.add_to_cart_button .main-product-price .price-sale', formatMoney(unitPrice * this.qty));
           update('.add_to_cart_button .main-product-price .price-compare', formatMoney(compareAtPrice * this.qty));
           document.dispatchEvent(new CustomEvent(`quantity:changed-${sectionId}`, {
             detail: {
