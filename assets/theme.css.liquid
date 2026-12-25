@@ -583,27 +583,32 @@ a.effect-inline, button.effect-inline {
 }
 .media-slide[aria-roledescription], .media-slide:not(:first-child){height:0px}
 .media-slide.is-active, .media-slide.image-zoom[aria-roledescription]{height:100%}
-.group:hover .image-first-hover{opacity:0}
-.image-hover:hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-.group:hover .image-second-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));opacity:1}
-.group:hover .image-first-hover-slide-anm{right:0px}
-.group:hover .group-hover\:lg\:right-3{right:0.75rem}
-.group:hover .group-hover\:lg\:block{display:block}
-.group:hover .lg\:group-hover\:block{display:block}
-.group:hover .group-hover\:lg\:translate-x-0{--tw-translate-x:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-.group:hover .lg\:group-hover\:translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-.group:hover .lg\:group-hover\:translate-x-2{--tw-translate-x:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-.group:hover .lg\:group-hover\:-translate-x-2{--tw-translate-x:-0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-.group:hover .lg\:group-hover\:cursor-pointer{cursor:pointer}
-.group:hover .lg\:group-hover\:border-\(--color-border\){border-color:var(--color-border)}
-.group:hover .lg\:group-hover\:opacity-100{opacity:1}
-.group:hover .lg\:group-hover\:opacity-0{opacity:0}
-.group:hover .group-hover\:lg\:opacity-100{opacity:1}
-.group:hover .lg\:group-hover\:mix-blend-normal{mix-blend-mode:normal}
-.group:hover .lg\:group-hover\:disabled\:opacity-30:disabled{opacity:0.3}
-.group:hover .group-hover\:link-active {
-    color: var(--color-link);
-  }
+@media (min-width:1024px) {
+  .group:hover .lg\:group-hover\:right-3{right:0.75rem}
+  .group:hover .lg\:group-hover\:block{display:block}
+  .group:hover .lg\:group-hover\:block{display:block}
+  .group:hover .lg\:group-hover\:translate-x-0{--tw-translate-x:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .group:hover .lg\:group-hover\:translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .group:hover .lg\:group-hover\:translate-x-2{--tw-translate-x:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .group:hover .lg\:group-hover\:-translate-x-2{--tw-translate-x:-0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .group:hover .lg\:group-hover\:cursor-pointer{cursor:pointer}
+  .group:hover .lg\:group-hover\:border-\(--color-border\){border-color:var(--color-border)}
+  .group:hover .lg\:group-hover\:opacity-100{opacity:1}
+  .group:hover .lg\:group-hover\:opacity-0{opacity:0}
+  .group:hover .lg\:group-hover\:mix-blend-normal{mix-blend-mode:normal}
+  .group:hover .lg\:group-hover\:disabled\:opacity-30:disabled{opacity:0.3}
+  .group:hover .lg\:group-hover\:opacity-100{opacity:1}
+  .image-first-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
+  .image-hover{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1);will-change:transform}
+  .group:hover .image-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .image-second-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
+  .image-first-slide-anm{position:absolute;top:0px;right:0px}
+  .group:hover .image-first-hover{opacity:0}
+  .image-hover:hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .group:hover .image-second-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));opacity:1}
+  .group:hover .image-first-hover-slide-anm{right:0px}
+}
+.group:hover .group-hover\:link-active {color: var(--color-link);}
 .group:hover .group-hover\:bottom-3{bottom:0.75rem}
 .group:hover .group-hover\:translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
 .group:hover .group-hover\:scale-\[1\.8\]{--tw-scale-x:1.8;--tw-scale-y:1.8;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
@@ -701,6 +706,12 @@ a.effect-inline, button.effect-inline {
 .color-watches.custom-color-swatch::before {
   border-radius: 0;
 }
+@media (min-width: 1024px) {
+  .color-watches:hover .option-value-tooltip {
+    opacity: 1;
+    z-index: 10;
+  }
+}
 .input-radio:checked + .custom-color-swatch {
   background: none;
   overflow: hidden;
@@ -708,9 +719,6 @@ a.effect-inline, button.effect-inline {
 }
 .input-radio:checked + .custom-color-swatch::before {
   border-radius: 0;
-}
-.customize-swatch .input-radio:checked + label {
-  background-color: transparent;
 }
 .input-radio:checked + .color-watches.swatch-shape-round {
   border-color: transparent;
@@ -729,24 +737,24 @@ a.effect-inline, button.effect-inline {
   border-width: 2px;
   border-radius: 50%;
 }
-.swatch-small{--sw:16px}
-.swatch-medium{--sw:24px}
-.swatch-large{--sw:30px}
-.swatch-xl{--sw:36px}
-.product-info .swatch-small{--sw:26px}
-.product-info .swatch-medium{--sw:36px}
+.swatch-small{--sw:28px}
+.swatch-medium{--sw:34px}
+.swatch-large{--sw:40px}
+.swatch-xl{--sw:46px}
+.product-info .swatch-small{--sw:38px}
+.product-info .swatch-medium{--sw:50px}
 .product-info .swatch-large{--sw:62px}
-.product-info .swatch-xl{--sw:72px}
+.product-info .swatch-xl{--sw:74px}
 .color-watches.swatch-shape-round {
   width: calc(var(--sw) + 6px);
   height: calc(var(--sw) + 6px);
-  padding: 3px;
+  padding: 6px;
   border-radius: 9999px;
 }
 .color-watches.swatch-shape-square {
   width: calc(var(--sw) + 6px);
   height: calc(var(--sw) + 6px);
-  padding: 3px;
+  padding: 6px;
 }
 .color-watches.swatch-shape-round::before,
 .color-watches.swatch-shape-square::before {
@@ -765,10 +773,10 @@ a.effect-inline, button.effect-inline {
 }
 .color-watches.swatch-shape-round::before,
 .color-watches.swatch-shape-square::before {
-  top: 3px;
-  left: 3px;
-  right: 3px;
-  bottom: 3px;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
 }
 .color-watches.swatch-shape-round::before {
   border-radius: 9999px;
@@ -827,11 +835,6 @@ a.effect-inline, button.effect-inline {
   will-change: transform, opacity;
 }
 .is-focus-button .is-focus-button\:opacity-0{opacity:0}
-.image-first-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
-.image-hover{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1);will-change:transform}
-.group:hover .image-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-.image-second-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
-.image-first-slide-anm{position:absolute;top:0px;right:0px}
 .card-product .card-info{padding-left: 8px; padding-right: 8px;}
 @media (min-width: 1024px) {
   .card-product .card-info{padding-left: 20px; padding-right: 20px;}

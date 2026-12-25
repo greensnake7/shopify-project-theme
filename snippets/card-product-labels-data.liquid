@@ -1,0 +1,42 @@
+{%- liquid
+  assign product_created_at = card_product.created_at | date: '%s'
+  assign product_published_at = card_product.published_at | date: '%s'
+
+  echo '[{"variant_id":'
+  echo variant.id | default: card_product.id
+  echo ',"product_id":'
+  echo card_product.id
+  echo ',"available":'
+  echo available
+  echo ',"title":"'
+  echo card_product.title | escape
+  echo '","compare_at_price":'
+  echo variant.compare_at_price | default: 0
+  echo ',"price":'
+  echo variant.price
+  echo ',"price_with_currency":'
+  if settings.currency_code_enable
+    echo variant.price | money_with_currency | json
+  else
+    echo variant.price | money | json
+  endif
+  echo ',"sale_amount":'
+  echo variant.compare_at_price | minus: variant.price | money | strip_html | json
+  echo ',"collections":"||'
+  echo card_product.collections | map: 'id' | join: '||'
+  echo '||","qty":'
+  if variant.inventory_management == blank
+    echo '-1'
+  else
+    echo variant.inventory_quantity | default: -1
+  endif
+  echo ',"can_show_preorder":'
+  echo can_show_preorder
+  echo ',"diff_day_create":'
+  echo product_created_at
+  if product_published_at != product_created_at
+    echo ',"diff_day_publish":'
+    echo product_published_at
+  endif
+  echo '}]'
+-%}

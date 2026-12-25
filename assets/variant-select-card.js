@@ -8,83 +8,22 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         sectionId,
         productId,
         productUrl,
-        customizableChooseOption,
         chooseOption,
         productBundle,
         pageParam,
         chooseOptionLabel,
         addToCartLabel,
-        blockId,
         handleSectionId
       ) => ({
         loadingEls: '',
         currentVariant: {},
         cachedResults: [],
-        productSelect: null,
-        productSelectPending: null,
-        productSelectSwap: false,
-        productSelectMuted: false,
         init() {
           document.addEventListener(`product-card:clear:${productId}`, () => { 
             this._reloadCardProduct();
           })
         },
-        _beginProductSelect() {
-          if (this.productSelect) this._failProductSelect(new Error('Superseded by a newer selection'), this.productSelect);
-          const payload = Alpine.store('xVariantHelper').viewPayload(element);
-          if (!payload) return null;
-          this.productSelect = Alpine.store('xVariantHelper').beginProductSelect(element, payload.product, Alpine.store('xVariantHelper').selectedOptions(element));
-          return this.productSelect;
-        },
-        /**
-         * Settles a pending product:select from the card section response. Reads the variant
-         * out of the response rather than waiting for the render callback, which defers into
-         * requestAnimationFrame -- a render that never finishes must not leave a listener waiting.
-         * @param {Document} html The card section response.
-         * @param {object|null} handle The handle _renderProductCard began, if any.
-         */
-        _settleProductSelectFrom(html, handle) {
-          const pending = handle || this.productSelect;
-          if (!pending) return;
-          if (this.productSelect === pending) this.productSelect = null;
-          const blob = html && html.querySelector
-            ? html.querySelector('.x-variants-data-js script[type="application/json"], #choose-options-content script[type="application/json"]')
-            : null;
-          if (!blob) {
-            pending.reject(new Error('The card section response carried no variant.'));
-            return;
-          }
-          let variant = null;
-          try {
-            variant = JSON.parse(blob.textContent);
-          } catch (error) {
-            pending.reject(error);
-            return;
-          }
-          pending.resolve(Alpine.store('xVariantHelper').variantFromLiquid(variant, Alpine.store('xVariantHelper').selectedOptions(element)));
-        },
-        _failProductSelect(error, handle) {
-          const pending = handle || this.productSelect;
-          if (!handle || this.productSelect === handle) {
-            this.productSelect = null;
-            this.productSelectPending = null;
-            this.productSelectSwap = false;
-          }
-          if (pending) pending.reject(error);
-        },
-        _reportSwapProductSelect(html) {
-          if (!html) return;
-          const source = chooseOption
-            ? html.querySelector('#choose-options-content')
-            : html.getElementById(`card-product-clone-${handleSectionId}${blockId ? `-${blockId}` : ''}`);
-          if (!source) return;
-          Alpine.store('xVariantHelper').reportResolvedSelect(element, source.querySelector('s-view-event[view-event-payload]'));
-        },
         _dispatchUpdateVariant(html="") {
-          if (this.productSelectSwap) {
-            this.productSelectSwap = false;
-            this._reportSwapProductSelect(html);
-          }
           window.requestAnimationFrame(() => {
             setTimeout(() => { this.loadingEls = ''; }, 100);
           })
@@ -131,7 +70,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         },
         _renderCardProductForm(html) {
           let target = chooseOption ? '.choose-options' : '.card-product'
-
           const formSrc = html.querySelector('form[id*="product-form-"]');
           let formDesAll = element.closest(target)?.querySelectorAll('form[id*="product-form-"]');
           if (formSrc && formDesAll) { 
@@ -145,7 +83,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCardProductCurrentVariant(optionSrc, optionDes) {
           const currentVariantSrc = optionSrc.querySelector('.current-variant');
           const currentVariantDes = optionDes.querySelector('.current-variant');
-
           if (currentVariantSrc && currentVariantDes) {
             currentVariantDes.innerHTML = currentVariantSrc.innerHTML;
           }
@@ -153,7 +90,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCardProductInputs(optionSrc, optionDes) {
           const inputsSrc = optionSrc.querySelectorAll('input');
           const inputsDes = optionDes.querySelectorAll('input');
-
           inputsDes?.forEach(des => {
             const src = Array.from(inputsSrc).find((inputSrc) => inputSrc.dataset.optionValueId === des.dataset.optionValueId);
             if (src && des) {
@@ -170,7 +106,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCardProductOptions(optionSrc, optionDes) {
           const optionsSrc = optionSrc.querySelectorAll('option');
           const optionsDes = optionDes.querySelectorAll('option');
-
           optionsDes?.forEach(des => {
             const src = Array.from(optionsSrc).find((optionSrc) => optionSrc.dataset.optionValueId === des.dataset.optionValueId);
             if (src && des) {
@@ -182,16 +117,12 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCardProductInputLabels(optionSrc, optionDes) {
           const labelsSrc = optionSrc.querySelectorAll('label');
           const labelsDes = optionDes.querySelectorAll('label');
-
           labelsDes?.forEach(des => {
             const src = Array.from(labelsSrc).find((labelSrc) => labelSrc.dataset.optionValueId === des.dataset.optionValueId);
             if (src) {
               if (des.style.getPropertyValue('--bg-image').trim() !== '') {
                 des.style.setProperty('--bg-image', src.style.getPropertyValue('--bg-image'));
               }
-              // if (des.style.getPropertyValue('--ratio-image').trim() !== '') {
-              //   des.style.setProperty('--ratio-image', src.style.getPropertyValue('--ratio-image'));
-              // }
             }
           });
         },
@@ -220,7 +151,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         },
         _renderCardProductPrice(html) {
           let target = chooseOption ? '.choose-options' : '.card-product'
-
           const priceSrc = html.querySelector((chooseOption || productBundle) ? '.x-card-price .choose-option-price' : '.x-card-price .product-card-price');
           const priceDesArr = Array.from(element.closest(target)?.querySelectorAll('.x-card-price') || []).filter((el) => chooseOption || !el.closest('.choose-options'));
           if (!priceDesArr?.length) return;
@@ -262,7 +192,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCardProductLabels(html, isByob = false) {
           const labelDataSrc = html.querySelector('.x-labels-data');
           const labelDataDes = element.closest('.card-product').querySelector('.x-labels-data');
-
           if (labelDataSrc && labelDataDes) {
             labelDataDes.setAttribute('x-labels-data', labelDataSrc.getAttribute('x-labels-data'));
             this.$nextTick(() => {
@@ -273,7 +202,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCardProductAvailabilityNotice(html) {
           const noticeSrc = html.getElementById('x-availability-notice');
           const noticeDes = element.closest('.card-product').querySelector('div[id*="x-availability-notice"]');
-
           if (noticeSrc && noticeDes) {
             noticeDes.innerHTML = noticeSrc.innerHTML;
           }
@@ -317,7 +245,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
           let desInput =
             container?.querySelector('input[name="properties[_linked_product_id][]"]') ||
             container?.querySelector('input[name="properties[_linked_product_id_qty][]"]');
-          
           if (desInput) {
             if (this.currentVariant?.available) {
               desInput.value = this.currentVariant.id;
@@ -332,7 +259,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         _renderCurrentOptionText(html) {
           const desSelectedValueText = element.closest('.x-product-data-container')?.querySelectorAll('.option-selected-value');
           const srcSelectedValueText = html.querySelectorAll('.option-selected-value');
-
           desSelectedValueText?.forEach(des => {
             const src = Array.from(srcSelectedValueText).find((srcText) => srcText.dataset.optionName == des.dataset.optionName);
             if (src && des) {
@@ -366,10 +292,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
           const variantBlob = html.querySelector('.x-variants-data-js script[type="application/json"]');
           this.currentVariant = variantBlob ? JSON.parse(variantBlob.textContent) : null;
         },
-        _getCurrentVariantCbl(html) {
-          const variantBlobCbl = html.querySelector(`${chooseOption ? '#choose-options-content' : '.product-card-cbl-clone'} script[type="application/json"]`);
-          this.currentVariant = variantBlobCbl ? JSON.parse(variantBlobCbl.textContent) : null
-        },
         _checkOptionAndCache(optionNum, targetUrl) {
           const selectedOptionValues = this._getSelectedOptionValues();
 
@@ -380,48 +302,21 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
           }
 
           if (selectedOptionValues.length === 0) return false;
-
           let params = `option_values=${selectedOptionValues.join(',')}`;
           if (chooseOption || productBundle) {
             params = `option_values=${selectedOptionValues.join(',')}&page=${pageParam}`;
           }
 
           const link = `${targetUrl.split("?")[0]}?section_id=card-product&${params}`;
-
           if (this.cachedResults[link] && this.cachedResults[link] !== '') {
             return false;
           }
-
           return true;
         },
-        updateProductCard(optionNum, target, isByob, isProductList = false) {
+        updateProductCard(optionNum, isByob, isProductList = false) {
           let callback = () => {};
-
-          const isCbl = target && target !== element.dataset.url;
-          const targetUrl = isCbl ? target : element.dataset.url;
-
+          const targetUrl = element.dataset.url;
           const canLoad = this._checkOptionAndCache(optionNum, targetUrl);
-          this.productSelectPending = this.productSelectMuted ? null : (isCbl ? 'swap' : 'select');
-          this.productSelectMuted = false;
-
-          if (isCbl) {
-            callback = (html) => {
-              window.requestAnimationFrame(() => {
-                this._getCurrentVariantCbl(html);
-                this._replaceProductCardCbl(html);
-                requestAnimationFrame(() => {
-                  this._dispatchUpdateVariant(html);
-                });
-                document.dispatchEvent(new CustomEvent("variant:change", {
-                  detail: {
-                    variant: this.currentVariant
-                  }
-                }));
-              });
-            }
-            this._renderProductCardCbl(targetUrl, callback);
-            return canLoad;
-          }
 
           if (chooseOption) {
             callback = (html) => {
@@ -431,23 +326,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
                 this._renderCurrentOptionText(html);
                 this._renderCardProductOption(html);
                 this._renderCardProductPrice(html);
-                this._dispatchUpdateVariant(html);
-                document.dispatchEvent(new CustomEvent("variant:change", {
-                  detail: {
-                    variant: this.currentVariant
-                  }
-                }));
-              });
-            }
-          } else if (customizableChooseOption) {
-            callback = (html) => {
-              window.requestAnimationFrame(() => {
-                this._getCurrentVariant(html);
-                this._renderCardProductOption(html);
-                this._renderLinkedProductInput();
-                this._renderCurrentOptionText(html);
-                this._renderCustomizableOptionSelectedVariant();
-                this._renderCustomizableOptionPriceText(html);
                 this._dispatchUpdateVariant(html);
                 document.dispatchEvent(new CustomEvent("variant:change", {
                   detail: {
@@ -485,7 +363,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
               });
             }
           }
-
           this._renderProductCard(targetUrl, optionNum, callback);
           return canLoad;
         },
@@ -513,18 +390,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
                 this._dispatchUpdateVariant(html);
               });
             }
-          } else if (customizableChooseOption) {
-            callback = (html) => {
-              window.requestAnimationFrame(() => {
-                this._getCurrentVariant(html);
-                this._renderCardProductOption(html);
-                this._renderLinkedProductInput();
-                this._renderCurrentOptionText(html);
-                this._renderCustomizableOptionSelectedVariant();
-                this._renderCustomizableOptionPriceText(html);
-                this._dispatchUpdateVariant(html);
-              });
-            }
           } else {
             callback = (html) => {
               window.requestAnimationFrame(() => {
@@ -547,32 +412,21 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
           const selectedOptionValues = this._getSelectedOptionValues();
           if (optionNum !== -1) {
             if (selectedOptionValues.length < Number(optionNum)) {
-              this.productSelectPending = null;
               window.requestAnimationFrame(() => {
                 setTimeout(() => { this.loadingEls = ''; }, 100);
               });
-
               return
             };
           }
-          if (selectedOptionValues.length === 0) {
-            this.productSelectPending = null;
-            return;
-          }
+          if (selectedOptionValues.length === 0) return;
           let params = `option_values=${selectedOptionValues.join(',')}`;
           if (chooseOption || productBundle) {
             params = `option_values=${selectedOptionValues.join(',')}&page=${pageParam}`;
           }
           link = `${url.split("?")[0]}?section_id=card-product&${params}`;
           Alpine.store('xHelper').cancelRequest(`product_card_request:${productId}`);
-          const productSelect = this.productSelectPending === 'select' ? this._beginProductSelect() : null;
-          this.productSelectPending = null;
           const render = (html) => {
-            try {
-              callback(html);
-            } finally {
-              this._settleProductSelectFrom(html, productSelect);
-            }
+            callback(html);
           };
           if (this.cachedResults[link] && this.cachedResults[link] !== '') {
             const html = this.cachedResults[link];
@@ -591,7 +445,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
                 });
                 this.cachedResults[link] = html;
               }).catch(err => {
-                this._failProductSelect(err, productSelect);
                 if (err.name !== 'AbortError') {
                   console.error(err);
                 }
@@ -599,50 +452,6 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
                   setTimeout(() => { this.loadingEls = ''; }, 100);
                 })
               })
-          }
-        },
-        _renderProductCardCbl(url, callback) {
-          let link = `${url.split("?")[0]}?section_id=${handleSectionId}&page=${pageParam}`;
-          this.productSelectSwap = this.productSelectPending === 'swap';
-          this.productSelectPending = null;
-
-          Alpine.store('xHelper').cancelRequest(`product_card_request:${productId}`);
-          if (this.cachedResults[link] && this.cachedResults[link] !== '') {
-            const html = this.cachedResults[link];
-            window.requestAnimationFrame(() => {
-              callback(html);
-            });
-          } else {
-            const controller = new AbortController();
-            Alpine.store('xHelper').requestControllers.set(`product_card_request:${productId}`, controller);
-            fetch(link, { signal: controller.signal })
-              .then((response) => response.text())
-              .then((responseText) => {
-                const html = new DOMParser().parseFromString(responseText, 'text/html');
-                window.requestAnimationFrame(() => {
-                  callback(html);
-                });
-                this.cachedResults[link] = html;
-              }).catch(err => {
-                this._failProductSelect(err);
-                if (err.name !== 'AbortError') {
-                  console.error(err);
-                }
-              })
-          }
-        },
-        _replaceProductCardCbl(html) {
-          let src, des;
-          if (chooseOption) {
-            src = html.querySelector('#choose-options-content .choose-options');
-            des = element.closest(`.choose-options`);
-          } else {
-            src = html.getElementById(`card-product-clone-${handleSectionId}${blockId ? `-${blockId}` : ''}`);
-            des = element.closest('.card-product');
-          }
-
-          if (src && des) {
-            xKeepFocus(des, () => { des.innerHTML = src.innerHTML; });
           }
         },
         _getSelectedOptionValues() {

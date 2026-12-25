@@ -49,7 +49,7 @@
   @keydown.escape="$store.xQuickView.close()"
   @init-run.window="$store.xQuickView.addListener()"
   @click="$store.xQuickView.clickInsideQuickView($event)"
-  x-init="if ( window.location.search.includes('_quick-view') == false ) document.querySelector('.main-container').appendChild($el.parentNode)"
+  x-init="if ( window.location.search.includes('_quick-view') == false ) document.body.appendChild($el.parentNode)"
 >
   <div class="x-overlay absolute top-0 left-0 right-0 bottom-0 bg-[#acacac]/30"></div>
   <div 
@@ -223,12 +223,8 @@
   </div>
 </template>
 {% liquid
-  assign atc_btn_bottom = false
-  if section.settings.quickadd_mobile_position == 'bottom'
-    assign atc_btn_bottom = true
-  endif
   assign atc_btn_image_desktop = false
-  if section.settings.quickadd_position == 'image'
+  if settings.quickadd_position == 'image'
     assign atc_btn_image_desktop = true
   endif
   assign truncate_block = false
@@ -246,7 +242,7 @@ window.xQuickView = {
   sectionId: '{{ section.id }}',
   enabled: {{ section.settings.enable_quickview }},
   show_atc_button: {{ settings.show_atc_button }},
-  atc_btn_bottom: {{ atc_btn_bottom }},
+  atc_btn_bottom: true,
   atc_btn_image_desktop: {{ atc_btn_image_desktop }},
   buttonLabel: '{{ button_label }}'
 }

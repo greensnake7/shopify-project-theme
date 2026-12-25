@@ -22,6 +22,41 @@ const getSectionInnerHTML = (html, selector = '.shopify-section') => {
     .querySelector(selector).innerHTML;
 }
 
+const CARD_MEDIA_WIDTHS = [250, 350, 450, 750, 900, 1100, 1500];
+const buildCardMedia = (root, eager = false) => {
+  root?.querySelectorAll('template[data-card-media]').forEach((template) => {
+    const media = template.content.cloneNode(true);
+    const sizes = template.closest('.splide__list')?.querySelector('img[sizes]')?.getAttribute('sizes');
+    media.querySelectorAll('img[data-src]').forEach((img) => {
+      const src = img.dataset.src;
+      const separator = src.includes('?') ? '&' : '?';
+      const width = img.getAttribute('width');
+      const srcset = CARD_MEDIA_WIDTHS.map((size) => `${src}${separator}width=${size} ${size}w`);
+      if (width) srcset.push(`${src} ${width}w`);
+      if (eager) img.setAttribute('loading', 'eager');
+      if (sizes) img.setAttribute('sizes', sizes);
+      img.setAttribute('srcset', srcset.join(', '));
+      img.setAttribute('src', `${src}${separator}width=1500`);
+      img.removeAttribute('data-src');
+    });
+    template.replaceWith(media);
+  });
+};
+const buildCardMediaFromEvent = (event) => {
+  buildCardMedia(event.target.closest?.('.card-product'), true);
+};
+const buildAllCardMedia = (event) => {
+  if (event.pointerType !== 'mouse') return;
+  document.removeEventListener('pointermove', buildAllCardMedia);
+  buildCardMedia(document);
+};
+document.addEventListener('pointermove', buildAllCardMedia, { passive: true });
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType === 'mouse') buildCardMediaFromEvent(event);
+}, { passive: true });
+document.addEventListener('focusin', buildCardMediaFromEvent);
+document.addEventListener('touchstart', buildCardMediaFromEvent, { capture: true, passive: true });
+
 requestAnimationFrame(() => {
   document.addEventListener('alpine:init', () => {
     Alpine.data('xParallax', () => ({

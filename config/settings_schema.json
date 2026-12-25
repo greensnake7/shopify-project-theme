@@ -1363,7 +1363,8 @@
         "max": 4,
         "step": 1,
         "label": "Number of additional images",
-        "default": 3
+        "default": 3,
+        "visible_if": "{{ settings.product_image_type == 'slide_img' }}"
       },
       {
         "type": "range",
@@ -1417,23 +1418,6 @@
         ],
         "default": "image",
         "label": "Quick add desktop position",
-        "visible_if": "{{ settings.show_atc_button }}"
-      },
-      {
-        "type": "select",
-        "id": "quickadd_mobile_position",
-        "options": [
-          {
-            "value": "top",
-            "label": "Top of product image"
-          },
-          {
-            "value": "bottom",
-            "label": "Bottom of product card"
-          }
-        ],
-        "default": "top",
-        "label": "Quick add mobile position",
         "visible_if": "{{ settings.show_atc_button }}"
       },
       {

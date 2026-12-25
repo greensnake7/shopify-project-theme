@@ -192,6 +192,15 @@
     padding-top: {{ settings.section_padding_top_mobile }}px;
     padding-bottom: {{ settings.section_padding_bottom_mobile }}px;
   }
+  .card-product .x-variants-separator::before {
+    content: var(--tw-content);
+    position: absolute;
+    width: calc(100% - 2 * 20px);
+    top: 0;
+    left: 0;
+    margin-left: 20px;
+    margin-right: 20px;
+  }
   button.button-arrow, .button.button-arrow {
     border-width: 1px;
     border-style: solid;

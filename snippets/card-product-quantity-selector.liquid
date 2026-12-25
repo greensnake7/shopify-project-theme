@@ -1,8 +1,8 @@
 <div
   class="flex grow min-w-0 items-center"
-  x-data="xQuantitySelector('{{ product_id }}', '', {{ settings.currency_code_enable }}, window.Eurus.money_with_currency_format, window.Eurus.money_format)"
+  x-data="xQuantitySelector('{{ product_id }}', '', {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format)"
   x-effect="$el.closest('.x-card-quantity').querySelector('fieldset').disabled = Number(qty) === 0;
-    $el.closest('.x-card-quantity').querySelectorAll('.x-card-atc-price').forEach((price) => price.textContent = $store.xHelper.formatMoney({{ variant.price | default: 0 }} * Number(qty), {{ settings.currency_code_enable }} ? window.Eurus.money_with_currency_format : window.Eurus.money_format))"
+    $el.closest('.x-card-quantity').querySelectorAll('.x-card-atc-price').forEach((price) => price.textContent = $store.xHelper.formatMoney({{ variant.price | default: 0 }} * Number(qty), {{ settings.currency_code_enable }} ? window.XTheme.money_with_currency_format : window.XTheme.money_format))"
 >
   <button
     class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70 transition-opacity duration-300 lg:enabled:hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"

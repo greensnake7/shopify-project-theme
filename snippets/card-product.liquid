@@ -105,7 +105,7 @@
       });
     }"
   {% endif %}
-  class="card-product {{ anm_class }} overflow-hidden card flex flex-col relative pb-4 md:pb-5 shadow-[0px_0px_12px_0px_color-mix(in_srgb,var(--color-border)_50%,transparent)]
+  class="card-product {{ anm_class }} card flex flex-col relative pb-4 md:pb-5
     {%- if class_slide %} {{ class_slide }}{% endif -%}
     {%- unless swiper_on_mobile %} h-full{% endunless -%}
     {%- if show_rounded_image %} rounded-[10px]{% endif -%}" 
@@ -121,7 +121,7 @@
         x-intersect.once.margin.200px='$nextTick(() => { $store.xBadges && $store.xBadges.load($el, () => {}, null, true); })'
       {% endunless %}
       id="{{ card_product_id }}-{{ section.id }}"
-      class="x-labels-data ltr group link-product-variant overflow-hidden block relative z-15 cursor-pointer aspect-(--cpd-image-ratio)
+      class="x-labels-data ltr group link-product-variant overflow-hidden block relative z-15 cursor-pointer aspect-(--cpd-image-ratio) shadow-[0px_0px_12px_0px_color-mix(in_srgb,var(--color-border)_50%,transparent)]
       {%- if show_rounded_image %} rounded-[10px]{% endif -%}
       {%- if settings.product_image_type == "slide_img" and count_media > 1 %} disable-label-hover{% endif -%}"
     >
@@ -689,8 +689,8 @@
     {% unless disable_color_swatch %}
       {%- if swatch_enabled and only_default_variant == false -%}
         <div
-          class="x-variants-data hover-option-value x-variants-data-js {% if settings.show_variant_option %}x-variants-separator{% endif %} x-variants-separator-{{ section.id }}-{{ card_product.id }} relative{% if swatch_count > 0 %} pt-3 mt-3{% endif %}"
-          x-data='xVariantSelectCard($el,"{{ section_id }}-{{ product_card_id }}", "{{ card_product.id }}", "{{ card_product_url }}", false, false, false, "", "", "", "", "{{ section.id }}")'
+          class="x-variants-data px-2 md:px-5 hover-option-value x-variants-data-js {% if settings.show_variant_option %}x-variants-separator{% endif %} x-variants-separator-{{ section.id }}-{{ card_product.id }} relative{% if swatch_count > 0 %} mt-3{% endif %}"
+          x-data='xVariantSelectCard($el,"{{ section_id }}-{{ product_card_id }}", "{{ card_product.id }}", "{{ card_product_url }}", false, false, "", "", "", "{{ section.id }}")'
           {% for option in card_product.options_with_values %}
             data-option{{ forloop.index }}="{{ option.selected_value | escape }}"
           {% endfor %}  
@@ -723,12 +723,10 @@
                 {% liquid 
                   assign quick_add_picker_type = settings.quick_add_picker_type
                   assign color_option_name_list = settings.color_option_name | append: ',' | prepend: ','
-                  
                   assign is_color = false 
                   if color_option_name_list contains name and settings.swatches_type == 'color' or settings.swatches_type == 'both_text_and_color'
                     assign is_color = true
                   endif
-                  
                   if quick_add_picker_type == 'button' and settings.max_swatch != 0 and option.values.size > settings.max_swatch
                     if is_color == false or is_color and settings.swatch_show_by_default == 0
                       assign quick_add_picker_type = 'dropdown'
@@ -756,10 +754,7 @@
                         elsif theme_edges_type == 'rounded_corners'
                           assign class_swatch = ' rounded-md overflow-hidden'
                         endif
-                        assign class_swatch_shape = ''
-                        unless theme_products_color_swatches_style == 'natural'
-                          assign class_swatch_shape = ' swatch-shape-' | append: theme_products_color_swatches_style
-                        endunless
+                        assign class_swatch_shape = ' swatch-shape-' | append: theme_products_color_swatches_style
                         if settings.swatch_show_by_default != 0
                           assign count_value = option.values.size
                           if count_value > settings.swatch_show_by_default
@@ -767,27 +762,6 @@
                             assign count_value = count_value | minus: settings.swatch_show_by_default
                           endif
                         endif
-
-                        assign swatch_natural = false     
-                        if theme_products_color_swatches_style == 'natural'
-                          assign swatch_natural = true
-                        endif
-                        assign ratio_image = false
-                        assign ratio_emitted = false
-
-                        if swatch_natural and settings.replace_color_with_variant_images
-                          for seed_variant in card_product.variants
-                            assign seed_ratio = seed_variant.featured_media.preview_image.aspect_ratio
-                            if seed_ratio > 0
-                              assign ratio_image = 100.0 | divided_by: seed_ratio
-                              break
-                            endif
-                          endfor
-                          unless ratio_image or settings.replace_color_with_variant_images and preview_image
-                            assign ratio_image = 100.0 | divided_by: card_product.featured_media.preview_image.aspect_ratio
-                          endunless
-                        endif
-
                         assign max_swatch = settings.swatch_show_by_default | minus: 1
                       %}
                       {% if is_color and settings.swatch_show_by_default != 0 %}
@@ -802,7 +776,7 @@
                                 x-on:focus="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                                 :class="!$store.xQuickView.enabled ? 'pointer-events-none' : 'cursor-pointer'"
                               {% endunless %}
-                              class="swatch-count-{{ theme_swatch_size }} color-watches {{ class_swatch }} flex{% if swatch_natural and ratio_image %} swatch-count-natural{% endif %}"
+                              class="swatch-count-{{ theme_swatch_size }} color-watches {{ class_swatch }} flex"
                             >
                               <span class="grow pointer-events-none text-center content-center">+{{ count_value }}</span>
                             </div>
@@ -814,7 +788,6 @@
                           {% liquid
                             assign variant_value = value.variant
                             assign preview_image = variant_value.featured_media.preview_image | default: card_product.featured_media.preview_image
-
                             assign color_custom = ''
                             assign swatch_image = false
                             assign color_value = ''
@@ -829,40 +802,14 @@
                                     assign color_value = option_value
                                     if option_value contains '.'
                                       assign swatch_image = images[option_value] | default: false
-                                      unless ratio_image or settings.replace_color_with_variant_images and preview_image
-                                        if swatch_image.aspect_ratio > 0
-                                          assign ratio_image = 100.0 | divided_by: swatch_image.aspect_ratio
-                                        endif
-                                      endunless
                                     endif
-
                                     assign multi_colors = option_value | remove_first: '#' | split: '#'
                                     break
                                   endif
                                 endif
                               endfor
                             endif
-                            unless swatch_image == false and settings.replace_color_with_variant_images == false
-                              unless ratio_image
-                                assign ratio_image = 100.0 | divided_by: preview_image.aspect_ratio
-                              endunless
-                            endunless
                           %}
-                          {%- if swatch_natural and ratio_image and ratio_emitted == false -%}
-                            {%- assign ratio_emitted = true -%}
-                            {%- unless forloop.first -%}
-                              {%- style -%}
-                                .color-watches.color-swatch-natural-{{ card_product_id }}-{{ option.position }} {
-                                  height: fit-content;
-                                }
-                                .color-watches.color-swatch-natural-{{ card_product_id }}-{{ option.position }}:before {
-                                  position: relative;
-                                  height: 0;
-                                  padding-bottom: {{ ratio_image }}%;
-                                }
-                              {%- endstyle -%}
-                            {%- endunless -%}
-                          {%- endif -%}
                           {% if preview_image and settings.replace_color_with_variant_images %}
                             {% if settings.color_option_name contains option.name %}
                               {%- style %}
@@ -875,7 +822,7 @@
                             {%- style %}
                               {% if swatch_image %}
                                 [data-swatch="{{ color_custom }}"]:before {
-                                  background-image: url('{%- render 'swatch-image-url', image: swatch_image, swatch_size: theme_swatch_size, natural: true, ratio_image: ratio_image -%}');
+                                  background-image: url('{%- render 'swatch-image-url', image: swatch_image, swatch_size: theme_swatch_size -%}');
                                 }
                               {% elsif multi_colors.size == 3 %}
                                 [data-swatch="{{ color_custom }}"]:before {
@@ -905,20 +852,17 @@
                             aria-label="{{ value | escape }}"
                             @keydown.enter.prevent="$el.click()"
                             @change="setTimeout(() => {  
-                              const canLoad = updateProductCard('{{ swatch_count }}', '{{ value.product_url }}');
+                              const canLoad = updateProductCard('{{ swatch_count }}');
                               if (canLoad) {
                                 loadingProductEls = '{{ section_id }}-{{ product_card_id }}';
                                 loadingEls = '{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}';
                               }
                             }, 0)"
-                            {% if value == option.selected_value %}
-                              checked
-                            {% endif %}
                           >
                           {% if is_color %}
                             <label 
                               :class="activeSwatch == {{ forloop.index }} && 'active-swatch'"
-                              class="color-watches hover-option variant-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }} cursor-pointer block{% if swatch_natural %}{% if ratio_image %} color-swatch-natural{% else %} color-swatch-natural-{{ card_product_id }}-{{ option.position }}{% endif %}{% endif %} swatch-{{ theme_swatch_size }} relative{{ class_swatch }}{{ class_swatch_shape }}" 
+                              class="color-watches hover-option variant-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }} cursor-pointer block swatch-{{ theme_swatch_size }} relative{{ class_swatch }}{{ class_swatch_shape }}" 
                               for="{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}" 
                               data-swatch="{{ color_custom }}"
                               data-optionindex="{{ option_index }}"
@@ -934,18 +878,7 @@
                                   assign swatch_value = value | split: ' ' | last | handle
                                 endif
                               %}
-                              {% if swatch_natural and ratio_image %}
-                                style="--ratio-image: {{ ratio_image }}%;
-                                  {%- if settings.replace_color_with_variant_images -%}
-                                    {%- assign swatch_image = preview_image | default: swatch_image -%}
-                                  {%- endif -%}
-                                  {%- if swatch_image -%} 
-                                    --bg-image: url('{%- render 'swatch-image-url', image: swatch_image, swatch_size: theme_swatch_size, natural: true, ratio_image: ratio_image -%}')
-                                  {%- else -%}
-                                    background: {{ swatch_value }}; 
-                                  {%- endif -%}
-                                "
-                              {%- elsif preview_image == blank or settings.replace_color_with_variant_images == false and color_custom == '' -%}
+                              {%- if preview_image == blank or settings.replace_color_with_variant_images == false and color_custom == '' -%}
                                 style="background: {{ swatch_value }};"
                               {%- else -%}
                                 style="--bg-image: url('{{ preview_image | image_url: width: 100, height: 100 }}')"
@@ -1020,7 +953,7 @@
                         @change="setTimeout(() => {
                           Array.from($el.options).forEach(option => { option.removeAttribute('selected') });
                           $el.options[$el.selectedIndex].setAttribute('selected', 'selected');
-                          const canLoad = updateProductCard('{{ swatch_count }}', '{{ card_product.url }}');
+                          const canLoad = updateProductCard('{{ swatch_count }}');
                           if (canLoad) {
                             loadingProductEls = '{{ section_id }}-{{ product_card_id }}';
                             loadingEls = '{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}';
@@ -1075,7 +1008,7 @@
                           class="absolute opacity-0 h-1 w-1 input-radio"
                           aria-label="{{ value | escape }}"
                           @change="setTimeout(() => { 
-                            const canLoad = updateProductCard('{{ swatch_count }}', '{{ card_product.url }}');
+                            const canLoad = updateProductCard('{{ swatch_count }}');
                             if (canLoad) {
                               loadingProductEls = '{{ section_id }}-{{ product_card_id }}';
                               loadingEls = '{{ section_id }}-{{ product_card_id }}-{{ option.position }}-{{ forloop.index0 }}-{{ card_product_id }}';

@@ -47,7 +47,7 @@
           {% if has_visual_display %}
             <ul role="list" class="{% if settings.filter_display_text != true and settings.visual_value_style == 'compact' %} flex flex-wrap{% else %} grid grid-cols-2 gap-x-5{% endif %}" >
               {%- for value in sorted_values -%}
-                <li class="list-none eurus mb-3">
+                <li class="list-none x-theme mb-3">
                   <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}"
                     class="{% if value.count > 0 %}cursor-pointer {% endif %}relative{% if settings.filter_display_text %} flex{% else %} inline-block{% endif %}">
                     <input type="checkbox"
@@ -119,7 +119,7 @@
                     {% endif %}
                   {%- endstyle %}
                 {% endif %}
-                <li class="list-none mb-3 eurus pl-0.5">
+                <li class="list-none mb-3 x-theme pl-0.5">
                   <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}" class="flex items-center relative{% if value.count > 0 %} cursor-pointer{% endif %}">
                     <input type="checkbox"
                       id="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}"
@@ -148,7 +148,7 @@
           {% else %}
             <ul role="list">
               {%- for value in sorted_values -%}
-                <li class="list-none mb-3 eurus">
+                <li class="list-none mb-3 x-theme">
                   <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}" class="flex items-center{% if value.count > 0 %} cursor-pointer{% endif %}">
                     <input type="checkbox"
                       id="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}"

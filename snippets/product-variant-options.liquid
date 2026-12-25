@@ -1,25 +1,6 @@
 {%- liquid
   assign color_option_values = settings.color_option_values | newline_to_br | strip_newlines | split: '<br />'
   assign text_option_values = settings.text_option_values | newline_to_br | strip_newlines | split: '<br />'
-  assign swatch_natural = false     
-  if settings.products_color_swatches_style == 'natural'
-    assign swatch_natural = true
-  endif
-
-  assign ratio_image = 0
-  assign ratio_emitted = false
-  if swatch_natural and settings.replace_color_with_variant_images
-    for seed_variant in product.variants
-      assign seed_ratio = seed_variant.featured_media.preview_image.aspect_ratio
-      if seed_ratio > 0
-        assign ratio_image = 100.0 | divided_by: seed_ratio
-        break
-      endif
-    endfor
-    if ratio_image == 0 and product.featured_media.preview_image.aspect_ratio > 0
-      assign ratio_image = 100.0 | divided_by: product.featured_media.preview_image.aspect_ratio
-    endif
-  endif
 -%}
 {% unless product.selected_variant or selected_value != blank %}
   {%- if input_type != 'radio' -%}
@@ -77,11 +58,7 @@
 
               if option_value contains '.'
                 assign swatch_image = images[option_value]
-                if ratio_image == 0 and swatch_image.aspect_ratio > 0
-                  assign ratio_image = 100.0 | divided_by: swatch_image.aspect_ratio
-                endif
               endif
-
               assign multi_colors = option_value | remove_first: '#' | split: '#'
               break
             endif
@@ -89,32 +66,17 @@
         endfor
       endif
     -%}
-    {%- if swatch_natural and ratio_image != 0 and ratio_emitted == false -%}
-      {%- assign ratio_emitted = true -%}
-      {%- unless forloop.first -%}
-        {%- style -%}
-          .color-watches.color-swatch-natural-{{ product.id }}-{{ option.position }} {
-            height: fit-content;
-          }
-          .color-watches.color-swatch-natural-{{ product.id }}-{{ option.position }}:before {
-            position: relative;
-            height: 0;
-            padding-bottom: {{ ratio_image }}%;
-          }
-        {%- endstyle -%}
-      {%- endunless -%}
-    {%- endif -%}
     {% if preview_image != blank and settings.replace_color_with_variant_images %}
       {%- style %}
        .color-watches.variant-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}:before {
-          background-image: url({%- render 'swatch-image-url', image: preview_image, swatch_size: swatch_size, product_info: product_info, natural: swatch_natural, ratio_image: ratio_image -%});
+          background-image: url({%- render 'swatch-image-url', image: preview_image, swatch_size: swatch_size, product_info: product_info -%});
         }
       {%- endstyle %}
     {% elsif color_custom != '' %}
       {%- style %}
         {% if swatch_image %}
           [data-swatch="{{ color_custom }}"]:before {
-            background-image: url({%- render 'swatch-image-url', image: swatch_image, swatch_size: swatch_size, product_info: product_info, natural: true, ratio_image: ratio_image -%});
+            background-image: url({%- render 'swatch-image-url', image: swatch_image, swatch_size: swatch_size, product_info: product_info -%});
           }
         {% elsif multi_colors.size == 3 %}
           [data-swatch="{{ color_custom }}"]:before {
@@ -153,10 +115,7 @@
       elsif settings.edges_type == 'rounded_corners'
         assign rounded = ' rounded-md before:rounded-md'
       endif
-      assign class_swatch_shape = ''
-      unless settings.products_color_swatches_style == 'natural'
-        assign class_swatch_shape = ' swatch-shape-' | append: settings.products_color_swatches_style
-      endunless
+      assign class_swatch_shape = ' swatch-shape-' | append: settings.products_color_swatches_style
       assign name = option.name | prepend: ',' | append: ','
       assign color_option_name_list = settings.color_option_name | prepend: ',' | append: ','
       assign use_inline_background = false
@@ -170,7 +129,7 @@
     {% if enable_color_swatches and color_option_name_list contains name %}
       <label 
         id="color-swatch-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}"
-        class="color-watches relative translate-y-0 transform-none transition {% if color_custom != '' and settings.products_color_swatches_style != 'round' %} custom-color-swatch overflow-hidden{% else %}{% unless swatch_natural %} overflow-hidden{% endunless %}{% endif %} variant-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}{% if disable_option_disabled == blank %} cursor-pointer mt-2.5{% endif %} block{% if swatch_natural %}{% if ratio_image != 0 %} color-swatch-natural{% else %} color-swatch-natural-{{ product.id }}-{{ option.position }}{% endif %}{% endif %} swatch-{{ swatch_size }} relative {{ rounded }}{{ class_swatch_shape }}" 
+        class="color-watches relative translate-y-0 transform-none transition {% if color_custom != '' and settings.products_color_swatches_style != 'round' %} custom-color-swatch overflow-hidden{% else %} overflow-hidden{% endif %} variant-{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}{% if disable_option_disabled == blank %} cursor-pointer mt-2.5{% endif %} block swatch-{{ swatch_size }} relative {{ rounded }}{{ class_swatch_shape }}" 
         for="{{ section.id }}-{{ option.position }}-{{ forloop.index0 }}" 
         data-swatch="{{ color_custom }}"
         {%- liquid
@@ -186,11 +145,9 @@
             endif
           endif
         -%}
-        {%- if swatch_natural and ratio_image != 0 -%}
-          style="{% unless swatch_image or settings.replace_color_with_variant_images and preview_image != blank %}background: {{ swatch_value }}; background-repeat: no-repeat; background-size: cover; {% endunless %}--ratio-image: {{ ratio_image }}%;{% if swatch_image %} --bg-image: url('{%- render 'swatch-image-url', image: swatch_image, swatch_size: swatch_size, product_info: product_info, natural: true, ratio_image: ratio_image -%}'){% endif %}"
-        {%- elsif use_inline_background -%}
+        {%- if use_inline_background -%}
           style="background: {{ swatch_value }}; background-repeat: no-repeat; background-size: cover;"
-        {%- endif -%}
+        {% endif %}
         aria-label="{{ value | escape }}"
       >
         <span class="h-full w-full color-watches-disable"></span>

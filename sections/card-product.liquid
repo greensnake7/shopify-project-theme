@@ -1,0 +1,239 @@
+{%- paginate pages by 1 -%}
+  {% liquid 
+    assign choose_option_id = product.id | append: paginate.current_page
+    assign section_id = section.id | append: choose_option_id
+
+    assign product_form_id = 'product-form-' | append: section_id
+    assign first_variant = product.selected_or_first_available_variant
+
+    assign can_show_preorder = false
+    if settings.preorder_show == 'on_backordered' and first_variant.inventory_policy == 'continue' and first_variant.inventory_quantity < 1 and first_variant.inventory_management != nil
+      if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
+        assign can_show_preorder = true
+      else 
+        assign applied_product_ids = settings.applied_products_preorder | map: 'id' | join: ','
+        assign applied_collection_ids = settings.applied_collections_preorder | map: 'id' | join: ','
+
+        if applied_product_ids contains product.id
+          assign can_show_preorder = true
+        endif
+
+        unless can_show_preorder 
+          assign product_collection_ids = product.collections | map: 'id'
+          for id in product_collection_ids
+            if applied_collection_ids contains id
+              assign can_show_preorder = true
+              break
+            endif
+          endfor
+        endunless
+      endif
+    endif 
+
+    assign disable_cart_edt = false
+    if product.gift_card? or can_show_preorder and settings.hide_when_pre_order
+      assign disable_cart_edt = true
+    endif
+    assign only_default_variant = product.has_only_default_variant
+    assign swatch_enabled = settings.products_color_swatches_enable_on_collection_page
+  %}
+  {%- form 'product', product, id: product_form_id, class: 'form', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
+    <input type="hidden" id="update-variant-{{ section_id }}" name="id" value="{{ first_variant.id }}">
+    {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+    {% liquid  
+      assign message_preorder = 'This product is pre-ordered'
+      if settings.message_preorder != blank
+        assign message_preorder = settings.message_preorder
+      endif 
+    %}
+    <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
+    <button
+      id="x-atc-button-{{ section_id }}"
+      name="add"
+      type="submit"
+      {% if first_variant == nil %}
+        disabled
+      {%- elsif first_variant.available == false or first_variant == nil -%}
+        disabled
+      {%- endif -%}
+    >
+      <span class="button-text">
+        {% if first_variant == nil %}
+          Unavailable
+        {%- elsif first_variant.available == false or first_variant == nil -%}
+          Sold out
+        {%- elsif can_show_preorder -%}
+          {% if settings.card_button_preorder != blank %}
+            {{ settings.card_button_preorder }}
+          {% else %}
+            Pre-order
+          {% endif %}
+        {%- elsif only_default_variant or swatch_enabled -%}
+          Add to cart
+        {%- else -%}
+          Choose options
+        {% endif %}
+      </span>
+    </button>
+  {%- endform -%}
+
+  {% liquid 
+    assign price = first_variant.price | default: 1999
+    if settings.currency_code_enable
+      assign money_price = price | money_with_currency
+    else 
+      assign money_price = price | money
+    endif 
+  %}
+  <span class="variant-price-{{ product.id }}">{{ money_price }}</span>
+
+  <div class="x-variants-data-js">
+    <script type="application/json">
+      {{ first_variant | json }}
+    </script>
+    <div id="current-variant" class="current-variant hidden">
+      {{ first_variant.id }}
+    </div>
+    <div
+      id="variant-update"
+      class="variant-update options-container"
+    >
+      {%- for option in product.options_with_values -%}
+        {% assign option_index = forloop.index0 %}
+        <fieldset>
+          <legend class="option-selected-value" data-option-name="{{ option.name | handle }}">{{ option.name }}{% if settings.products_color_swatches_enable_on_collection_page and settings.swatches_type == 'color' or settings.swatches_type == 'both_text_and_color' and settings.color_option_name contains option.name %}:
+          <span>{{- option.selected_value -}}</span>{% endif %}
+          </legend>
+          <div>
+            {%- for value in option.values -%}
+              {% liquid
+                assign preview_image = blank
+                assign variant_value = value.variant
+                if variant_value.featured_media.preview_image
+                  assign preview_image = variant_value.featured_media.preview_image
+                elsif product.featured_media
+                  assign preview_image = product.featured_media
+                endif
+              %}
+              <input 
+                id="{{ section_id }}-{{ option.position }}-{{ forloop.index0 }}"
+                data-available="{{ value.available }}"
+                data-product-url="{{ product.url }}"
+                data-option-value-id="{{ value.id }}"
+                type="radio"
+                name="{{ option.name }}"
+                value="{{ value | escape | replace: '&lt;', '\u003c' | replace: '&gt;', '\u003e' }}"
+                {% if product_form_id != blank %}form="{{ product_form_id }}"{% endif %}
+                class="{% unless value.available %} disabled{% endunless %}"
+                aria-label="{{ value | escape }}"
+                {% if value == option.selected_value %}
+                  checked
+                {% endif %}
+              >
+              <option
+                data-available="{{ value.available }}"
+                data-product-url="{{ product.url }}"
+                data-option-value-id="{{ value.id }}"
+                value="{{ value | escape | replace: '&lt;', '\u003c' | replace: '&gt;', '\u003e' }}"
+                {% if value == option.selected_value %} 
+                  selected
+                {% endif %}
+              >
+                {% unless value.available -%}
+                  {{ value }} - Unavailable
+                {%- else -%}
+                  {{- value | escape -}}
+                {%- endunless %}
+              </option>
+              {% if settings.swatches_type == 'color' or settings.swatches_type == 'both_text_and_color' and settings.color_option_name contains option.name %}
+                <label 
+                  for="{{ section_id }}-{{ option.position }}-{{ forloop.index0 }}" 
+                  data-optionindex="{{ option_index }}"
+                  data-optionvalue="{{ value | escape | replace: '&lt;', '\u003c' | replace: '&gt;', '\u003e' }}"
+                  data-option-value-id="{{ value.id }}"
+                  style="--bg-image: url('{{ preview_image | image_url: width: 100, height: 100 }}')"
+                  data-name="{{ value | escape }}"
+                >
+                </label>
+              {% elsif settings.swatches_type == 'text' or settings.swatches_type == 'both_text_and_color' and settings.text_option_name contains option.name %}
+                <label
+                  for="{{ section_id }}-{{ option.position }}-{{ forloop.index0 }}"
+                  data-option-value-id="{{ value.id }}"
+                >
+                </label>
+              {% endif %}
+              <script type="application/json" data-option-value-id="{{ value.id }}" data-resource="{{ section_id }}-{{ option.position }}-{{ forloop.index0 }}">
+                {{ value.variant | json }}
+              </script>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+      {%- endfor -%}
+    </div>
+  </div>
+
+  <div id="atc-quantity" class="hidden">
+    {% render 'card-product-quantity-selector', variant: first_variant, product_id: product.id %}
+  </div>
+
+  <div class="x-card-price">
+    <div class="product-card-price">
+      {% if first_variant != nil %}
+        {%- liquid 
+          assign swatch_count = 0
+          if swatch_enabled
+            case settings.swatches_type
+              when 'text'
+                assign swatch_options = settings.text_option_name | append: ',' | prepend: ','
+              when 'color'
+                assign swatch_options = settings.color_option_name | append: ',' | prepend: ','
+              when 'both_text_and_color'
+                assign swatch_options = settings.text_option_name | append: ',' | append: settings.color_option_name | append: ',' | prepend: ','
+            endcase
+            for option in product.options_with_values
+              assign name = option.name | append: ',' | prepend: ','
+              if swatch_options contains name
+                assign swatch_count = swatch_count | plus: 1
+              endif
+            endfor
+          endif
+        -%}
+        {% if product.options_with_values.size == swatch_count %}
+          {% render 'price', product: product, use_variant: true %}
+        {% else %}
+          {% render 'price', product: product %}
+        {% endif %}
+        <div class="next-price empty:hidden flex flex-wrap gap-x-1 gap-y-2"></div>
+      {% endif %}
+    </div>
+    <div class="choose-option-price">
+      {% if first_variant != nil %}
+        {% render 'price', product: product, use_variant: true %}
+      {% endif %}
+    </div>
+  </div>
+
+  {%- capture data_for_label -%}
+    {%- render 'card-product-labels-data', card_product: product, variant: first_variant, available: first_variant.available, can_show_preorder: can_show_preorder -%}
+  {%- endcapture %}
+  <div class="x-labels-data" {% if first_variant != nil %}x-labels-data='{{ data_for_label | replace: "&", "&amp;" | replace: "'", "&#39;" }}'{% endif %}></div>
+
+  <div id="x-availability-notice">
+    {%- liquid 
+      assign availabilities = first_variant.store_availabilities
+      assign locations = availabilities | map: 'location' | map: 'name' | json
+    -%}
+    {%- if locations != blank -%}
+      {% assign pickup_locations = availabilities | where: 'pick_up_enabled', true | map: 'location' | map: 'name' | json %}
+      {% assign pickup_availabilites = availabilities | where: 'pick_up_enabled', true | map: 'available' | json  %}
+      {%- render 'availability-notice', locations: locations, pickup_locations: pickup_locations, pickup_availabilites: pickup_availabilites -%}
+    {%- endif -%}
+  </div>
+  {% liquid
+    assign preview_image = first_variant.featured_media.preview_image
+    if preview_image == blank and product.featured_media
+      assign preview_image = product.featured_media
+    endif
+  %}
+  <div id="x-variant-image" data-image-url="{{ preview_image | image_url }}" data-imageqv-url="{{ preview_image | image_url: width: 1200 }}"></div>
+{%- endpaginate -%}
