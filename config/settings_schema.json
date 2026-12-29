@@ -179,25 +179,41 @@
             "type": "color",
             "id": "label_background_color",
             "label": "Label background",
-            "default": "transparent"
+            "default": "#047A3B"
           },
           {
             "type": "color",
             "id": "label_text_color",
             "label": "Label text",
-            "default": "transparent"
+            "default": "#FFFFFF"
           },
           {
             "type": "color",
             "id": "success_color",
             "label": "Success",
-            "default": "#058942"
+            "default": "#047A3B"
           },
           {
             "type": "color",
             "id": "error_color",
             "label": "Error",
-            "default": "#A94600"
+            "default": "#C4281C"
+          },
+          {
+            "type": "header",
+            "content": "Overlay"
+          },
+          {
+            "type": "color",
+            "id": "image_treatment_text",
+            "label": "Image treatment text",
+            "default": "#FFFFFF"
+          },
+          {
+            "type": "color",
+            "id": "image_treatment_overlay",
+            "label": "Image treatment overlay",
+            "default": "#000000"
           }
         ],
         "role": {
@@ -1364,17 +1380,6 @@
         "step": 1,
         "label": "Number of additional images",
         "default": 3,
-        "visible_if": "{{ settings.product_image_type == 'slide_img' }}"
-      },
-      {
-        "type": "range",
-        "id": "change_slides_speed",
-        "min": 0,
-        "max": 4,
-        "step": 1,
-        "unit": "s",
-        "label": "Change slides every",
-        "default": 2,
         "visible_if": "{{ settings.product_image_type == 'slide_img' }}"
       },
       {

@@ -129,8 +129,8 @@
     --color-error: {{ scheme.settings.error_color }};
     --color-success: {{ scheme.settings.success_color }};
 
-    --image-treatment-overlay: #000000;
-    --image-treatment-text: #FFFFFF;
+    --image-treatment-overlay: {{ scheme.settings.image_treatment_overlay | default: '#000000' }};
+    --image-treatment-text: {{ scheme.settings.image_treatment_text | default: '#FFFFFF' }};
     {% if settings.buttons_animation == 'fill_up' %}
       --button-width: 120%;
       --button-height: 100%;
@@ -162,17 +162,17 @@
     --color-secondary-button: {{ scheme_dark.settings.secondary_button_color }};
     --color-secondary-button-text: {{ scheme_dark.settings.secondary_button_text_color }};
     --color-link: {{ scheme_dark.settings.text_link_color }};
-    --color-pdc-background: {{ scheme.settings.pdc_background_color }};
-    --color-label-background: {{ scheme.settings.label_background_color }};
-    --color-label-text: {{ scheme.settings.label_text_color }};
+    --color-pdc-background: {{ scheme_dark.settings.pdc_background_color }};
+    --color-label-background: {{ scheme_dark.settings.label_background_color }};
+    --color-label-text: {{ scheme_dark.settings.label_text_color }};
 
-    --color-price: {{ scheme.settings.price_color }};
-    --color-sale-price: {{ scheme.settings.sale_price_color }};
-    --color-error: {{ scheme.settings.error_color }};
-    --color-success: {{ scheme.settings.success_color }};
+    --color-price: {{ scheme_dark.settings.price_color }};
+    --color-sale-price: {{ scheme_dark.settings.sale_price_color }};
+    --color-error: {{ scheme_dark.settings.error_color }};
+    --color-success: {{ scheme_dark.settings.success_color }};
 
-    --image-treatment-overlay: #FFFFFF;
-    --image-treatment-text: #000000;
+    --image-treatment-overlay: {{ scheme_dark.settings.image_treatment_overlay | default: '#000000' }};
+    --image-treatment-text: {{ scheme_dark.settings.image_treatment_text | default: '#FFFFFF' }};
   }
   body.scrollbar-body::-webkit-scrollbar{
     width: {{ settings.scrollbar_width }};

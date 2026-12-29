@@ -49,6 +49,12 @@ const buildAllCardMedia = (event) => {
   if (event.pointerType !== 'mouse') return;
   document.removeEventListener('pointermove', buildAllCardMedia);
   buildCardMedia(document);
+  // Cards loaded later by AJAX: build before the hover so the first one is animated too
+  new MutationObserver((records) => {
+    records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
+      if (node.nodeType === Node.ELEMENT_NODE && node.isConnected) buildCardMedia(node);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
 };
 document.addEventListener('pointermove', buildAllCardMedia, { passive: true });
 document.addEventListener('pointerover', (event) => {
@@ -451,6 +457,8 @@ requestAnimationFrame(() => {
             if (!configs.classes.next) configs.classes.next = "right-0";
             if (!configs.classes.prev) configs.classes.prev = "-rotate-180";
           }
+          // Large touch screens cannot hover the card carousel, let them swipe it
+          if (configs.cardHover && window.matchMedia('(hover: none)').matches) configs.breakpoints[1024].drag = true;
           let splide = new Splide("#" + id, configs);
           if (configs.thumbs) {
             let thumbsRoot = document.getElementById(configs.thumbs);
@@ -570,21 +578,6 @@ requestAnimationFrame(() => {
               }
             });
           }
-          if (configs.cardHover) {
-            let cardImage = document.getElementById(configs.cardHover);
-            if (window.xViewport.innerWidth >= 1024) {
-              cardImage.addEventListener('mousemove', function (e) {
-                let left = e.offsetX;
-                let width = cardImage.getBoundingClientRect().width;
-                let spacing = left / width;
-                let index = Math.floor(spacing * configs.maxSlide);
-                splide.go(index);
-              });
-              cardImage.addEventListener('mouseleave', function (e) {
-                splide.go(0);
-              });
-            }
-          }
           if (configs.progressBar) {
             var bar = splide.root.querySelector( '.splide-progress-bar' );
             splide.on( 'mounted move refresh', function () {
@@ -658,22 +651,7 @@ requestAnimationFrame(() => {
             move.translate(move.toPosition(0));  
           }
 
-          if (configs.playOnHover) {
-            const breakPoint = window.matchMedia('(min-width: 1024px)');
-            breakPoint.addEventListener('change', () => {
-              if (breakPoint.matches) splide.Components.Autoplay.pause();
-            })
-          }
-
-          if (configs.playOnHover && window.innerWidth >= 1024) {
-            splide.Components.Autoplay.pause();
-            el.onmouseover = function() {
-              splide.Components.Autoplay.play();
-            };
-            el.onmouseout = function() {
-              splide.Components.Autoplay.pause();
-            };
-          }
+          if (configs.cardHover) this.initCardHover(el, splide, configs);
         }
 
         if (window.Splide) {
@@ -681,6 +659,24 @@ requestAnimationFrame(() => {
         } else {
           window.addEventListener('load', initSlider, { once: true });
         }
+      },
+      // Desktop hover of the product card carousel: the slide follows the pointer position
+      initCardHover(el, splide, configs) {
+        const desktop = window.matchMedia('(min-width: 1024px)');
+
+        el.addEventListener('mouseleave', () => {
+          if (desktop.matches) splide.go(0);
+        });
+        el.addEventListener('mousemove', (e) => {
+          if (!desktop.matches) return;
+          // Measured on the fixed frame: offsetX is relative to the slide, which moves
+          const rect = el.getBoundingClientRect();
+          const position = ((e.clientX - rect.left) / rect.width) * configs.maxSlide;
+          // Dead zone around the borders so a trembling pointer does not flip the slides
+          if (Math.abs(position - (splide.index + 0.5)) < 0.65) return;
+          const index = Math.min(Math.max(Math.floor(position), 0), configs.maxSlide - 1);
+          if (index !== splide.index) splide.go(index);
+        });
       },
       togglePlayPause(el) {
         if (!el || !el.splide || !el.splide.Components.Autoplay) return;
