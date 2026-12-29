@@ -67,7 +67,13 @@
     %}
   </div>
 {%- elsif image != blank -%}
-  <div class="absolute top-0 left-0 w-full h-full{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+  {%- liquid
+    assign image_class = 'w-full h-full object-cover'
+    if loading != 'eager'
+      assign image_class = image_class | append: ' animate-Xpulse skeleton-image'
+    endif
+  -%}
+  <div class="absolute top-0 left-0 w-full h-full animate_transition_slide__image{% if loading == 'eager' %} active{% endif %}">
     {{
       image
       | image_url: width: 3840
@@ -76,8 +82,8 @@
         sizes: sizes,
         loading: loading,
         fetchpriority: fetchpriority,
-        class: 'w-full h-full object-cover',
-        onload: "this.parentElement.classList.add('active', 'lazy_active')"
+        class: image_class,
+        onload: "this.classList.remove('animate-Xpulse', 'skeleton-image'); this.parentElement.classList.add('active')"
     }}
   </div>
 {%- else -%}

@@ -1,0 +1,123 @@
+{% doc %}
+  Product with variant options in the "Add all to cart" popup of the Shop the look section.
+  Uses xVariantSelectCard (variant-select-card.js) and must be rendered inside xProductsList (product-list.js).
+
+  @param {object} product - Product with more than one variant
+  @param {string} card_id - Unique ID of the card
+  @param {number} index - Position of the product in the list
+  @param {string} [image_ratio] - Aspect ratio of the image
+  @param {boolean} [show_vendor] - Show the product vendor
+
+  @example
+  {% render 'shop-the-look-variants', product: product, card_id: card_id, index: 1 %}
+{% enddoc %}
+{%- liquid
+  assign product_url = product.url | split: '?' | first
+  assign option_count = product.options_with_values.size
+  assign rounded_class = ''
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_class = ' rounded-md'
+  endif
+-%}
+<div class="card-product flex gap-4" x-data="xProductsListCard('{{ card_id }}', '{{ product_url }}')">
+  <div class="shrink-0 w-21">
+    <div class="overflow-hidden{{ rounded_class }}" style="aspect-ratio: {{ image_ratio | default: '1/1' }};">
+      {%- if product.featured_media != blank -%}
+        {{
+          product.featured_media
+          | image_url: width: 336
+          | image_tag: widths: '84, 168, 252, 336', sizes: '84px', loading: 'lazy', class: 'preview-img w-full h-full object-cover'
+        }}
+      {%- else -%}
+        <div class="flex items-center justify-center w-full h-full bg-[#c9c9c9]">
+          {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+  <div class="grow min-w-0">
+    {%- if show_vendor and product.vendor != blank -%}
+      <p class="x-card-vendor mb-1.5 uppercase tracking-widest p-break-words">{{ product.vendor | escape }}</p>
+    {%- endif -%}
+    <p class="x-card-title mb-1.5 p-break-words text-(--color-heading)">{{ product.title | escape }}</p>
+    <div class="x-card-price transition-opacity" :class="updating && 'opacity-50'">
+      {% render 'price', product: product, price_id: card_id, mini_card: true %}
+    </div>
+    {%- comment -%} The bundle mode of xVariantSelectCard returns the price of the exact variant {%- endcomment -%}
+    <div
+      class="x-variants-data-js flex flex-col gap-3 mt-3"
+      x-data="xVariantSelectCard($el, '{{ card_id }}', '{{ product.id }}', '{{ product_url }}', false, true, '{{ index }}', '', '', '{{ section.id }}')"
+      data-url="{{ product_url }}"
+    >
+      {%- for option in product.options_with_values -%}
+        {%- assign is_single = false -%}
+        {%- if option.values.size == 1 -%}
+          {%- assign is_single = true -%}
+        {%- endif -%}
+        {%- if settings.quick_add_picker_type == 'button' -%}
+          <fieldset class="x-theme min-w-0">
+            <legend class="mb-1.5 font-medium p-break-words">{{ option.name | escape }}</legend>
+            <div class="flex flex-wrap gap-1.5">
+              {%- for value in option.values -%}
+                {%- capture input_id -%}{{ card_id }}-{{ option.position }}-{{ forloop.index0 }}{%- endcapture -%}
+                <div class="relative">
+                  <input
+                    id="{{ input_id }}"
+                    type="radio"
+                    name="{{ card_id }}-{{ option.position }}"
+                    value="{{ value | escape }}"
+                    class="absolute opacity-0 h-1 w-1 input-radio{% unless value.available %} disabled{% endunless %}"
+                    data-available="{{ value.available }}"
+                    data-option-value-id="{{ value.id }}"
+                    {% if is_single %}checked{% endif %}
+                    @change="onSelect(updateProductCard({{ option_count }}))"
+                  >
+                  <label
+                    for="{{ input_id }}"
+                    class="flex relative items-center font-medium text-normal cursor-pointer pl-3.5 pr-3.5 pt-1.5 pb-1.5 border border-solid bg-(--color-background){{ rounded_class }}"
+                    data-option-value-id="{{ value.id }}"
+                  >
+                    <span class="p-break-words">{{ value | escape }}</span>
+                  </label>
+                </div>
+              {%- endfor -%}
+            </div>
+          </fieldset>
+        {%- else -%}
+          {%- capture select_id -%}{{ card_id }}-{{ option.position }}{%- endcapture -%}
+          <div class="x-theme">
+            <label class="block mb-1.5 font-medium p-break-words" for="{{ select_id }}">{{ option.name | escape }}</label>
+            <div class="relative">
+              <select
+                id="{{ select_id }}"
+                class="w-full pt-2.5 pb-2.5 pl-4 pr-8 bg-transparent border border-solid appearance-none cursor-pointer{{ rounded_class }}"
+                @change="
+                  Array.from($el.options).forEach((option) => option.toggleAttribute('selected', option.index === $el.selectedIndex));
+                  onSelect(updateProductCard({{ option_count }}));
+                "
+              >
+                {%- unless is_single -%}
+                  <option selected disabled>Choose options</option>
+                {%- endunless -%}
+                {%- for value in option.values -%}
+                  <option
+                    value="{{ value | escape }}"
+                    data-option-value-id="{{ value.id }}"
+                    {% if is_single %}selected{% endif %}
+                  >
+                    {{- value | escape }}{% unless value.available %} - Unavailable{% endunless -%}
+                  </option>
+                {%- endfor -%}
+              </select>
+              <span class="absolute top-1/2 right-4 -translate-y-1/2 w-2.5 pointer-events-none">
+                {% render 'icon-alls', icon: 'icon-caret' %}
+              </span>
+            </div>
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+    {%- assign form_id = 'product-form-' | append: card_id -%}
+    {% render 'shop-the-look-form', product: product, form_id: form_id %}
+  </div>
+</div>

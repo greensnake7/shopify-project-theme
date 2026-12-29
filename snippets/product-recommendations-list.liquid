@@ -1,0 +1,171 @@
+{% doc %}
+  Product grid / carousel used by both tabs of the product recommendations section.
+  Reads its layout from the settings of the section that renders it.
+
+  @param {object} products - Products to list (recommendations.products or search.results)
+  @param {string} list_id - Unique list name inside the section: 'related' or 'recent'
+
+  @example
+  {% render 'product-recommendations-list', products: recommendations.products, list_id: 'related' %}
+{% enddoc %}
+{%- liquid
+  assign products_to_show = section.settings.products_to_show
+  assign columns_desktop = section.settings.columns_desktop
+  assign columns_tablet = columns_desktop | at_most: 4
+  assign columns_mobile = section.settings.columns_mobile | plus: 0
+  assign gap_desktop = section.settings.spacing
+  assign gap_mobile = section.settings.spacing_mobile
+  assign peek_columns = columns_mobile | plus: 0.2
+  assign mobile_gaps = gap_mobile | times: columns_mobile
+
+  assign item_count = 0
+  assign visible_ids = ','
+  for item in products
+    if item_count == products_to_show
+      break
+    endif
+    if settings.product_shipping_insurance != blank and settings.product_shipping_insurance.id == item.id
+      continue
+    endif
+    if list_id == 'related' and item.metafields.custom.excluded_from_recommendation.value == true
+      continue
+    endif
+    assign item_count = item_count | plus: 1
+    assign visible_ids = visible_ids | append: item.id | append: ','
+  endfor
+
+  assign desktop_slider = false
+  if section.settings.enable_carousel_desktop and item_count > columns_desktop
+    assign desktop_slider = true
+  endif
+  assign mobile_slider = false
+  if section.settings.enable_swiper_mobile and item_count > columns_mobile
+    assign mobile_slider = true
+  endif
+  assign enable_slider = false
+  if desktop_slider or mobile_slider
+    assign enable_slider = true
+  endif
+
+  assign desktop_pagination = 'none'
+  if desktop_slider
+    assign desktop_pagination = settings.pagination_desktop
+  endif
+  assign mobile_pagination = 'none'
+  if mobile_slider
+    assign mobile_pagination = settings.pagination_mobile
+  endif
+  assign show_mobile_arrows = false
+  if mobile_pagination == 'arrows'
+    assign show_mobile_arrows = true
+  endif
+
+  assign disable_quickview = true
+  if section.settings.show_quickview
+    assign disable_quickview = false
+  endif
+
+  assign index_prefix = section.index | append: '1'
+  if list_id == 'recent'
+    assign index_prefix = section.index | append: '2'
+  endif
+-%}
+{%- if item_count > 0 -%}
+  <div
+    id="x-pr-carousel-{{ list_id }}-{{ section.id }}"
+    class="pr-carousel{% if enable_slider %} x-splide splide visible overflow-hidden{% endif %}{% if desktop_slider %} pr-desktop-slider{% endif %}{% if mobile_slider %} pr-mobile-slider{% endif %}"
+    style="--pr-count: {{ item_count }};"
+    {% if enable_slider %}
+      x-intersect.once.margin.200px='$store.xSplide.load($el, {
+        "speed": 1000,
+        "mediaQuery": "min",
+        "updateOnMove": true,
+        "progressBar": {{ item_count }},
+        {% if mobile_pagination == 'dots' or desktop_pagination == 'dots' %}
+          "paginationScroll": true,
+        {% endif %}
+        "breakpoints": {
+          300: {
+            "destroy": {% if mobile_slider %}false{% else %}true{% endif %},
+            "perPage": {{ columns_mobile }},
+            "perMove": {{ columns_mobile }},
+            "fixedWidth": "calc((100% - {{ mobile_gaps }}px) / {{ peek_columns }})",
+            "gap": "{{ gap_mobile }}px",
+            "padding": "1.25rem",
+            "drag": {% if show_mobile_arrows %}false{% else %}true{% endif %},
+            "arrows": {{ show_mobile_arrows }},
+            "pagination": {% if mobile_pagination == 'dots' %}true{% else %}false{% endif %}
+          },
+          768: {
+            "destroy": {% if desktop_slider %}false{% else %}true{% endif %},
+            "perPage": {{ columns_tablet }},
+            "perMove": {{ columns_tablet }},
+            "fixedWidth": false,
+            "gap": "{{ gap_desktop }}px",
+            "padding": 0,
+            "drag": true,
+            "arrows": true,
+            "pagination": {% if desktop_pagination == 'dots' %}true{% else %}false{% endif %}
+          },
+          1024: {
+            "perPage": {{ columns_desktop }},
+            "perMove": {{ columns_desktop }}
+          }
+        }
+      })'
+    {% endif %}
+  >
+    {%- if desktop_pagination == 'dots' or mobile_pagination == 'dots' -%}
+      <ul class="pr-pagination splide__pagination pagination-dots static p-0 ml-auto mr-auto flex flex-nowrap mt-5 empty:hidden"></ul>
+    {%- endif -%}
+    <div class="relative">
+      <div class="pr-track{% if enable_slider %} splide__track{% endif %}">
+        <div class="pr-list{% if enable_slider %} splide__list{% endif %}">
+          {%- assign card_index = 0 -%}
+          {%- for item in products -%}
+            {%- liquid
+              assign id_token = item.id | append: ',' | prepend: ','
+              unless visible_ids contains id_token
+                continue
+              endunless
+              assign card_index = card_index | plus: 1
+              assign product_card_id = list_id | append: '-' | append: card_index
+              assign index_param = index_prefix | append: card_index
+            -%}
+            <div class="pr-slide x-pr-item flex flex-col{% if enable_slider %} splide__slide x-splide-slide{% endif %}">
+              {% render 'card-product',
+                card_product: item,
+                class_slide: 'grow',
+                section_id: section.id,
+                block_id: list_id,
+                product_card_id: product_card_id,
+                index: card_index,
+                index_param: index_param,
+                columns_desktop: columns_desktop,
+                column_mobile: columns_mobile,
+                spacing_mobile: gap_mobile,
+                enable_desktop_slider: desktop_slider,
+                swiper_on_mobile: mobile_slider,
+                show_vendor: section.settings.show_vendor,
+                disable_quickview: disable_quickview,
+                show_price_range: true,
+                animation_loading: true,
+                loading: 'lazy'
+              %}
+            </div>
+          {%- endfor -%}
+        </div>
+      </div>
+      {%- if desktop_slider or show_mobile_arrows -%}
+        {% render 'carousel-arrows', show_desktop: desktop_slider, show_mobile: show_mobile_arrows %}
+      {%- endif -%}
+    </div>
+    {%- if desktop_pagination == 'line' or mobile_pagination == 'line' -%}
+      <div class="pr-progress mt-5 ml-auto mr-auto w-full md:w-3/4{% if mobile_pagination != 'line' %} hidden md:block{% elsif desktop_pagination != 'line' %} md:hidden{% endif %}">
+        <div class="splide-progress w-full h-1 rounded-full overflow-hidden cursor-pointer bg-(--color-border)">
+          <div class="splide-progress-bar h-full rounded-full bg-(--color-text) transition-all duration-300"></div>
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}

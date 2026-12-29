@@ -1,0 +1,524 @@
+{%- liquid
+  assign heading = section.settings.heading
+  assign heading_alignment = section.settings.heading_alignment
+  assign show_tabs = section.settings.show_recently_viewed_tab
+  assign tabs_alignment = section.settings.tabs_desktop_alignment
+  assign products_to_show = section.settings.products_to_show
+
+  assign columns_desktop = section.settings.columns_desktop
+  assign columns_tablet = columns_desktop | at_most: 4
+  assign columns_mobile = section.settings.columns_mobile | plus: 0
+  assign peek_columns = columns_mobile | plus: 0.2
+
+  assign recommendations_url = ''
+  if product != blank
+    assign recommendations_url = routes.product_recommendations_url | append: '?section_id=' | append: section.id | append: '&product_id=' | append: product.id | append: '&limit=10&intent=related'
+  endif
+-%}
+{%- style -%}
+  {% if product == blank and show_tabs == false and request.design_mode == false %}
+    #shopify-section-{{ section.id }} {
+      display: none;
+    }
+  {% endif %}
+  #x-pr-{{ section.id }} {
+    --pr-columns: {{ columns_mobile }};
+    --pr-gap: {{ section.settings.spacing_mobile }}px;
+  }
+  #x-pr-{{ section.id }} .pr-list {
+    display: grid;
+    grid-template-columns: repeat(var(--pr-columns), minmax(0, 1fr));
+    gap: var(--pr-gap);
+  }
+  #x-pr-{{ section.id }} .pr-slide {
+    min-width: 0;
+  }
+  #x-pr-{{ section.id }} .pr-carousel {
+    display: flex;
+    flex-direction: column;
+  }
+  #x-pr-{{ section.id }} .pr-pagination {
+    order: 1;
+  }
+  #x-pr-{{ section.id }} .pr-progress .splide-progress-bar {
+    width: min(100%, calc(var(--pr-columns) * 100% / var(--pr-count)));
+  }
+  {% if show_tabs %}
+    #x-pr-{{ section.id }} .pr-tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: {% if section.settings.tab_button_style == 'underline' %}1.5rem{% else %}0.5rem{% endif %};
+    }
+    #x-pr-{{ section.id }} .pr-tab {
+      flex-shrink: 0;
+      max-width: 75%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s;
+      {% if section.settings.title_style != 'none' %}
+        text-transform: {{ section.settings.title_style }};
+      {% endif %}
+      {% if section.settings.tab_button_style == 'underline' %}
+        padding: 0.375rem 0;
+        border-bottom: 2px solid transparent;
+        opacity: 0.7;
+      {% else %}
+        padding: 0.625rem 0.875rem;
+        background: color-mix(in srgb, var(--color-heading) 10%, transparent);
+        {% if settings.edges_type == 'rounded_corners' %}
+          border-radius: 9999px;
+        {% endif %}
+      {% endif %}
+    }
+    #x-pr-{{ section.id }} .pr-tab:focus-visible {
+      outline: 2px solid var(--color-heading);
+      outline-offset: -2px;
+    }
+    #x-pr-{{ section.id }} .pr-tab:hover,
+    #x-pr-{{ section.id }} .pr-tab[aria-pressed="true"] {
+      {% if section.settings.tab_button_style == 'underline' %}
+        border-color: var(--color-heading);
+        opacity: 1;
+      {% else %}
+        background: var(--color-heading);
+        color: var(--color-background);
+      {% endif %}
+    }
+  {% endif %}
+  @media (max-width: 767px) {
+    #x-pr-{{ section.id }} .pr-tabs,
+    #x-pr-{{ section.id }} .pr-mobile-slider {
+      margin-left: -1.25rem;
+      margin-right: -1.25rem;
+    }
+    #x-pr-{{ section.id }} .pr-tabs,
+    #x-pr-{{ section.id }} .pr-mobile-slider .pr-track,
+    #x-pr-{{ section.id }} .pr-mobile-slider .pr-progress {
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+    #x-pr-{{ section.id }} .pr-mobile-slider .pr-list {
+      display: flex;
+      gap: 0;
+    }
+    #x-pr-{{ section.id }} .pr-mobile-slider .pr-slide {
+      flex-shrink: 0;
+      width: calc((100% - var(--pr-gap) * {{ columns_mobile }}) / {{ peek_columns }});
+      margin-right: var(--pr-gap);
+    }
+  }
+  @media (min-width: 768px) {
+    #x-pr-{{ section.id }} {
+      --pr-columns: {{ columns_tablet }};
+      --pr-gap: {{ section.settings.spacing }}px;
+    }
+    {% if tabs_alignment != 'left' %}
+      #x-pr-{{ section.id }} .pr-tabs::before{% if tabs_alignment == 'center' %},
+      #x-pr-{{ section.id }} .pr-tabs::after{% endif %} {
+        content: '';
+        flex: 1 0 0;
+      }
+    {% endif %}
+    #x-pr-{{ section.id }} .pr-desktop-slider .pr-list {
+      display: flex;
+      gap: 0;
+    }
+    #x-pr-{{ section.id }} .pr-desktop-slider .pr-slide {
+      flex-shrink: 0;
+      width: calc((100% + var(--pr-gap)) / var(--pr-columns) - var(--pr-gap));
+      margin-right: var(--pr-gap);
+    }
+  }
+  @media (min-width: 1024px) {
+    #x-pr-{{ section.id }} {
+      --pr-columns: {{ columns_desktop }};
+    }
+  }
+{%- endstyle -%}
+
+<div
+  id="x-pr-{{ section.id }}"
+  class="x-container-product-recommendations x-pgw page-width"
+  x-data="xProductRecommendationsSection({
+    sectionId: '{{ section.id }}',
+    productId: '{{ product.id }}',
+    url: '{{ recommendations_url }}',
+    limit: {{ products_to_show }},
+    showRecentlyViewed: {{ show_tabs }}
+  })"
+  x-intersect.once.margin.200px="load()"
+>
+  {%- if heading != blank -%}
+    <div class="text-{{ heading_alignment }}">
+      {%- assign heading_class = 'x-heading block p-break-words ' | append: section.settings.heading_style -%}
+      {% render 'heading-highlight',
+        headingId: section.id,
+        heading: heading,
+        heading_tag: section.settings.heading_style,
+        highlight_type: section.settings.highlight_type,
+        class: heading_class,
+        animation_heading: true
+      %}
+    </div>
+  {%- endif -%}
+
+  {%- if show_tabs -%}
+    <div class="pr-tabs hide-scrollbar{% if heading != blank %} mt-5{% endif %}">
+      <div
+        class="pr-tab h6"
+        role="button"
+        tabindex="0"
+        aria-pressed="true"
+        :aria-pressed="(currentTab === 'related').toString()"
+        x-show="!relatedHidden"
+        @click="select('related', $el)"
+        @keydown.enter.prevent="$el.click()"
+        @keydown.space.prevent="$el.click()"
+      >
+        Related products
+      </div>
+      <div
+        class="pr-tab h6"
+        role="button"
+        tabindex="0"
+        aria-pressed="false"
+        :aria-pressed="(currentTab === 'recent').toString()"
+        @click="select('recent', $el)"
+        @keydown.enter.prevent="$el.click()"
+        @keydown.space.prevent="$el.click()"
+      >
+        Recently viewed products
+      </div>
+    </div>
+  {%- endif -%}
+
+  <div class="{% if heading != blank or show_tabs %}mt-6 md:mt-8{% endif %}" x-show="currentTab === 'related'">
+    <div x-show="!relatedLoaded" aria-hidden="true">
+      {% render 'skeleton-product-recommendations',
+        products_to_show: products_to_show,
+        columns_desktop: columns_desktop,
+        columns_mobile: columns_mobile,
+        enable_desktop_slider: section.settings.enable_carousel_desktop,
+        swiper_on_mobile: section.settings.enable_swiper_mobile,
+        show_vendor: section.settings.show_vendor
+      %}
+    </div>
+    <div id="x-pr-related-{{ section.id }}" x-ref="related">
+      {%- if recommendations.performed and recommendations.products_count > 0 -%}
+        {% render 'product-recommendations-list', products: recommendations.products, list_id: 'related' %}
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- if show_tabs -%}
+    <div class="mt-6 md:mt-8" x-show="currentTab === 'recent'" x-cloak>
+      {%- if section.settings.enable_clear_history -%}
+        <div class="mb-5 text-right" x-show="recentLoaded">
+          <button type="button" class="effect-inline cursor-pointer underline" @click="clearRecent()">
+            {{ 'sections.product_recommendations.clear_history' | t }}
+          </button>
+        </div>
+      {%- endif -%}
+      <p class="text-center" x-show="!recentLoaded && !recentLoading">
+        {{ 'sections.product_recommendations.no_recently_viewed' | t }}
+      </p>
+      <div id="x-pr-recent-{{ section.id }}" x-ref="recent">
+        {%- if search.performed and search.results_count > 0 -%}
+          {% render 'product-recommendations-list', products: search.results, list_id: 'recent' %}
+        {%- endif -%}
+      </div>
+    </div>
+  {%- endif -%}
+</div>
+
+<script src="{{ 'product-cart.js' | asset_url }}" defer></script>
+{%- if settings.swatches_type != 'text' -%}
+  <script src="{{ 'preview-color-swatches.js' | asset_url }}" defer></script>
+{%- endif -%}
+{%- if settings.products_color_swatches_enable_on_collection_page -%}
+  <script src="{{ 'variant-select-card.js' | asset_url }}" defer></script>
+{%- endif -%}
+{%- if show_tabs -%}
+  <script src="{{ 'recently-viewed-tab.js' | asset_url }}" defer></script>
+{%- endif -%}
+<script src="{{ 'product-recommendations.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Product recommendations",
+  "class": "section section-product-recommendations x-section scheme-host section-padding",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "default": "You may also like",
+      "label": "Heading"
+    },
+    {
+      "type": "select",
+      "id": "highlight_type",
+      "default": "underline",
+      "label": "Marker",
+      "options": [
+        {
+          "value": "underline",
+          "label": "Underline"
+        },
+        {
+          "value": "font_highlight",
+          "label": "Font highlight"
+        },
+        {
+          "value": "heavy_squiggle",
+          "label": "Heavy squiggle"
+        },
+        {
+          "value": "circle",
+          "label": "Circle"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Heading 1",
+          "group": "Headings"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2",
+          "group": "Headings"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3",
+          "group": "Headings"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4",
+          "group": "Headings"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5",
+          "group": "Headings"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6",
+          "group": "Headings"
+        }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "default": "center",
+      "label": "Heading alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 4,
+      "label": "Maximum products to show"
+    },
+    {
+      "type": "header",
+      "content": "Recently viewed products"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_recently_viewed_tab",
+      "default": false,
+      "label": "Show recently viewed products tab"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_clear_history",
+      "default": true,
+      "label": "Enable clear history",
+      "visible_if": "{{ section.settings.show_recently_viewed_tab }}"
+    },
+    {
+      "type": "select",
+      "id": "tabs_desktop_alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center",
+      "label": "Tabs desktop alignment",
+      "visible_if": "{{ section.settings.show_recently_viewed_tab }}"
+    },
+    {
+      "type": "select",
+      "id": "title_style",
+      "options": [
+        {
+          "value": "none",
+          "label": "Default"
+        },
+        {
+          "value": "capitalize",
+          "label": "Capitalize"
+        },
+        {
+          "value": "uppercase",
+          "label": "Uppercase"
+        },
+        {
+          "value": "lowercase",
+          "label": "Lowercase"
+        }
+      ],
+      "default": "none",
+      "label": "Text style",
+      "visible_if": "{{ section.settings.show_recently_viewed_tab }}"
+    },
+    {
+      "type": "select",
+      "id": "tab_button_style",
+      "options": [
+        {
+          "value": "label",
+          "label": "Label"
+        },
+        {
+          "value": "underline",
+          "label": "Underline"
+        }
+      ],
+      "default": "label",
+      "label": "Tab style",
+      "visible_if": "{{ section.settings.show_recently_viewed_tab }}"
+    },
+    {
+      "type": "header",
+      "content": "Product cards"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "default": false,
+      "label": "Show vendor"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quickview",
+      "default": true,
+      "label": "Show Quick View button"
+    },
+    {
+      "type": "header",
+      "content": "Carousel"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_carousel_desktop",
+      "default": false,
+      "label": "Enable carousel on desktop"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_swiper_mobile",
+      "default": false,
+      "label": "Enable swipe on mobile"
+    },
+    {
+      "type": "header",
+      "content": "Desktop layout"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "default": 4,
+      "label": "Number of columns on desktop"
+    },
+    {
+      "type": "range",
+      "id": "spacing",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 28,
+      "label": "Block spacing"
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "default": "2",
+      "label": "Number of columns on mobile",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 column"
+        },
+        {
+          "value": "2",
+          "label": "2 columns"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "spacing_mobile",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 16,
+      "label": "Block spacing"
+    }
+  ]
+}
+{% endschema %}

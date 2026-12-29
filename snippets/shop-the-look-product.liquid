@@ -1,0 +1,69 @@
+{% doc %}
+  Compact product row of the Shop the look section: image, vendor, title, price and quick view button.
+
+  @param {object} [card_product] - Product to show, a placeholder is shown when it is blank
+  @param {string} option_id - Unique ID of the row, used by the quick view
+  @param {string} [image_ratio] - Aspect ratio of the image
+  @param {string} [info_alignment] - left, center or right
+  @param {boolean} [show_vendor] - Show the product vendor
+  @param {boolean} [show_quickview] - Show the quick view button
+
+  @example
+  {% render 'shop-the-look-product', card_product: product, option_id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign url_collection = collection
+  if settings.disable_collection_context_url
+    assign url_collection = nil
+  endif
+  assign product_url = card_product.url | within: url_collection
+  assign quick_view_url = product_url | split: '?' | first
+  assign rounded_class = ''
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_class = ' rounded-[10px]'
+  endif
+-%}
+<div class="flex items-center gap-3 md:gap-4">
+  <div class="relative shrink-0 w-21 overflow-hidden{{ rounded_class }}" style="aspect-ratio: {{ image_ratio | default: '1/1' }};">
+    {%- if card_product.featured_media != blank -%}
+      <a href="{{ product_url }}" class="block w-full h-full" tabindex="-1" aria-hidden="true">
+        {{
+          card_product.featured_media
+          | image_url: width: 336
+          | image_tag: widths: '84, 168, 252, 336', sizes: '84px', loading: 'lazy', class: 'w-full h-full object-cover'
+        }}
+      </a>
+    {%- else -%}
+      <div class="flex items-center justify-center w-full h-full bg-[#c9c9c9]">
+        {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
+      </div>
+    {%- endif -%}
+  </div>
+  <div class="grow min-w-0 text-{{ info_alignment | default: 'left' }}">
+    {%- if show_vendor and card_product.vendor != blank -%}
+      <p class="x-card-vendor mb-1.5 uppercase tracking-widest p-break-words">{{ card_product.vendor | escape }}</p>
+    {%- endif -%}
+    {%- if card_product != blank -%}
+      <a href="{{ product_url }}" class="x-card-title block mb-1.5 p-break-words text-(--color-heading) hover:text-(--color-link) duration-200">
+        {{- card_product.title | escape -}}
+      </a>
+    {%- else -%}
+      <p class="x-card-title mb-1.5 text-(--color-heading)">Product title</p>
+    {%- endif -%}
+    {% render 'price', product: card_product, price_id: option_id, mini_card: true %}
+  </div>
+  {%- if show_quickview and card_product != blank -%}
+    <template x-if="$store.xQuickView && $store.xQuickView.enabled">
+      <button
+        type="button"
+        class="button button-solid disable-action-btn-animation not-icon shrink-0 w-9 h-9 p-2.5 cursor-pointer{{ rounded_class }}"
+        aria-label="Quick view: {{ card_product.title | escape }}"
+        @mouseover="$store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
+        @focus="$store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
+        @click.prevent="$store.xQuickView.open()"
+      >
+        <span class="block w-4 h-4">{% render 'icon-alls', icon: 'icon-search-quickview' %}</span>
+      </button>
+    </template>
+  {%- endif -%}
+</div>

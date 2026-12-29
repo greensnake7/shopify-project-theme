@@ -1,0 +1,640 @@
+{%- liquid
+  assign item_count = section.blocks.size
+  assign gap_desktop = section.settings.spacing
+  assign gap_mobile = section.settings.spacing_mobile
+
+  comment
+    Auto columns: every logo keeps the original width of its image
+  endcomment
+  assign auto_desktop = false
+  assign columns_desktop = section.settings.columns_desktop
+  assign desktop_slider_min = columns_desktop
+  if columns_desktop == 0
+    assign auto_desktop = true
+    assign columns_desktop = 1
+    assign desktop_slider_min = 3
+  endif
+  assign columns_tablet = columns_desktop | at_most: 4
+
+  assign auto_mobile = false
+  if section.settings.columns_mobile == 'auto'
+    assign auto_mobile = true
+  endif
+  assign columns_mobile = section.settings.columns_mobile | plus: 0 | at_least: 1
+
+  assign desktop_slider = false
+  if section.settings.enable_carousel_on_desktop and item_count > desktop_slider_min
+    assign desktop_slider = true
+  endif
+  assign mobile_slider = false
+  if section.settings.layout_mobile == 'carousel' and item_count > columns_mobile
+    assign mobile_slider = true
+  endif
+  assign enable_slider = false
+  if desktop_slider or mobile_slider
+    assign enable_slider = true
+  endif
+
+  assign desktop_pagination = 'none'
+  if desktop_slider
+    assign desktop_pagination = settings.pagination_desktop
+  endif
+  assign mobile_pagination = 'none'
+  if mobile_slider
+    assign mobile_pagination = settings.pagination_mobile
+  endif
+
+  assign container_class = 'x-pgw page-width'
+  if section.settings.full_width
+    assign container_class = 'full-width'
+  endif
+-%}
+{%- style -%}
+  #x-logo-list-{{ section.id }} {
+    --ll-columns: {{ columns_mobile }};
+    --ll-gap: {{ gap_mobile }}px;
+    --ll-ratio: {{ section.settings.image_ratio }};
+    --ll-radius: {{ section.settings.corner_image }}px;
+  }
+  #x-logo-list-{{ section.id }} .ll-list {
+    display: flex;
+  }
+  #x-logo-list-{{ section.id }} .splide-progress-bar {
+    width: min(100%, calc(var(--ll-columns) * 100% / {{ item_count | at_least: 1 }}));
+  }
+  @media (max-width: 767px) {
+    {% if mobile_slider %}
+      #x-logo-list-{{ section.id }} {
+        margin-left: -1.25rem;
+        margin-right: -1.25rem;
+      }
+      #x-logo-list-{{ section.id }} .ll-track,
+      #x-logo-list-{{ section.id }} .ll-progress {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+      }
+      #x-logo-list-{{ section.id }} .ll-list {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 0;
+      }
+      #x-logo-list-{{ section.id }} .ll-item {
+        margin-right: var(--ll-gap);
+      }
+    {% endif %}
+    {% if auto_mobile %}
+      #x-logo-list-{{ section.id }} .ll-item {
+        width: min(100%, var(--ll-logo-width)) !important;
+      }
+      #x-logo-list-{{ section.id }} .ll-media {
+        aspect-ratio: var(--ll-logo-ratio);
+      }
+    {% endif %}
+  }
+  @media (min-width: 768px) {
+    #x-logo-list-{{ section.id }} {
+      --ll-columns: {{ columns_tablet }};
+      --ll-gap: {{ gap_desktop }}px;
+    }
+    {% if desktop_slider %}
+      #x-logo-list-{{ section.id }} .ll-list {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 0;
+      }
+      #x-logo-list-{{ section.id }} .ll-item {
+        margin-right: var(--ll-gap);
+      }
+    {% endif %}
+    {% if auto_desktop %}
+      #x-logo-list-{{ section.id }} .ll-item {
+        width: min(100%, var(--ll-logo-width)) !important;
+      }
+      #x-logo-list-{{ section.id }} .ll-media {
+        aspect-ratio: var(--ll-logo-ratio);
+      }
+    {% endif %}
+  }
+  @media (min-width: 1024px) {
+    #x-logo-list-{{ section.id }} {
+      --ll-columns: {{ columns_desktop }};
+    }
+  }
+{%- endstyle -%}
+
+<div class="x-container-logo-list {{ container_class }}">
+  {%- if section.settings.heading != blank or section.settings.subheading != blank or section.settings.text != blank -%}
+    <div class="x-block-header flex flex-col gap-3 mb-6 md:mb-8 text-{{ section.settings.heading_alignment }}">
+      {%- if section.settings.subheading != blank -%}
+        <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
+          <p class="x-subheading p-break-words anm-move-up">{{ section.settings.subheading | escape }}</p>
+        </div>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        {%- assign heading_class = 'x-heading block p-break-words ' | append: section.settings.heading_style -%}
+        {% render 'heading-highlight',
+          headingId: section.id,
+          heading: section.settings.heading,
+          heading_tag: 'h2',
+          highlight_type: section.settings.highlight_type,
+          class: heading_class,
+          animation_heading: true
+        %}
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="rte p-break-words">{{ section.settings.text }}</div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  {%- if item_count > 0 -%}
+    <div
+      id="x-logo-list-{{ section.id }}"
+      {% if enable_slider %}
+        class="x-splide splide visible overflow-hidden"
+        x-intersect.once.margin.200px='$store.xSplide.load($el, {
+          "type": "loop",
+          "speed": 1000,
+          "mediaQuery": "min",
+          "updateOnMove": true,
+          "progressBar": {{ item_count }},
+          {% if mobile_pagination == 'dots' or desktop_pagination == 'dots' %}
+            "paginationScroll": true,
+          {% endif %}
+          {% if section.settings.auto_switch_bar %}
+            "autoplay": true,
+            "interval": {{ section.settings.change_bar_every | times: 1000 }},
+          {% endif %}
+          "breakpoints": {
+            300: {
+              "destroy": {% if mobile_slider %}false{% else %}true{% endif %},
+              "autoWidth": {{ auto_mobile }},
+              "perPage": {{ columns_mobile }},
+              "perMove": {{ columns_mobile }},
+              "gap": "{{ gap_mobile }}px",
+              "padding": "1.25rem",
+              "drag": {% if mobile_pagination == 'arrows' %}false{% else %}true{% endif %},
+              "arrows": {% if mobile_pagination == 'arrows' %}true{% else %}false{% endif %},
+              "pagination": {% if mobile_pagination == 'dots' %}true{% else %}false{% endif %}
+            },
+            768: {
+              "destroy": {% if desktop_slider %}false{% else %}true{% endif %},
+              "autoWidth": {{ auto_desktop }},
+              "perPage": {{ columns_tablet }},
+              "perMove": {{ columns_tablet }},
+              "gap": "{{ gap_desktop }}px",
+              "padding": 0,
+              "drag": true,
+              "arrows": true,
+              "pagination": {% if desktop_pagination == 'dots' %}true{% else %}false{% endif %}
+            },
+            1024: {
+              "perPage": {{ columns_desktop }},
+              "perMove": {{ columns_desktop }}
+            }
+          }
+        })'
+      {% endif %}
+    >
+      <div class="relative">
+        <div class="ll-track{% if enable_slider %} splide__track{% endif %}{% if desktop_slider %} md:cursor-grab{% endif %}">
+          <div class="ll-list{% if enable_slider %} splide__list{% endif %}">
+            {%- for block in section.blocks -%}
+              {%- liquid
+                assign logo = block.settings.image_logo
+                assign logo_width = 150
+                assign logo_ratio = 1
+                if logo != blank
+                  assign logo_width = logo.width
+                  assign logo_ratio = logo.aspect_ratio
+                endif
+                assign item_width = logo_width
+                if section.settings.show_border
+                  assign item_width = logo_width | plus: 42
+                endif
+
+                assign loading = 'lazy'
+                assign fetchpriority = 'auto'
+                if section.index <= 2 and forloop.first
+                  assign loading = 'eager'
+                  assign fetchpriority = 'high'
+                endif
+
+                assign link_label = logo.alt
+                if link_label == blank
+                  assign link_label = 'accessibility.image_link' | t
+                endif
+              -%}
+              {%- capture sizes -%}
+                {%- if auto_desktop -%}
+                  (min-width: 768px) {{ logo_width }}px,
+                {%- else -%}
+                  {%- unless section.settings.full_width -%}
+                    (min-width: {{ settings.page_width | plus: 40 }}px) {{ settings.page_width | divided_by: columns_desktop }}px,
+                  {%- endunless -%}
+                  (min-width: 1024px) {{ 100 | divided_by: columns_desktop }}vw, (min-width: 768px) {{ 100 | divided_by: columns_tablet }}vw,
+                {%- endif -%}
+                {%- if auto_mobile %} {{ logo_width }}px{% else %} {{ 100 | divided_by: columns_mobile }}vw{% endif -%}
+              {%- endcapture -%}
+              <div
+                class="ll-item{% if enable_slider %} splide__slide x-splide-slide{% endif %}{% if section.settings.show_border %} border border-solid pt-4 pb-4 pl-5 pr-5{% endif %}"
+                style="--ll-logo-width: {{ item_width }}px; --ll-logo-ratio: {{ logo_ratio }};"
+                {% if request.design_mode and enable_slider %}
+                  @shopify:block:select="$el.closest('.splide.is-active')?.splide?.go({{ forloop.index0 }})"
+                {% endif %}
+                {{ block.shopify_attributes }}
+              >
+                {%- if block.settings.image_link != blank -%}
+                  <a
+                    href="{{ block.settings.image_link }}"
+                    class="block"
+                    aria-label="{{ link_label | escape }}"
+                    {% if block.settings.open_new_window %}
+                      target="_blank" rel="noopener"
+                    {% endif %}
+                  >
+                {%- endif -%}
+                <div class="ll-media">
+                  {%- if logo != blank -%}
+                    <div class="absolute inset-0{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+                      {{
+                        logo
+                        | image_url: width: 1500
+                        | image_tag:
+                          widths: '150, 250, 450, 750, 900, 1100, 1500',
+                          sizes: sizes,
+                          loading: loading,
+                          fetchpriority: fetchpriority,
+                          class: 'w-full h-full object-cover',
+                          onload: "this.parentElement.classList.add('active', 'lazy_active')"
+                      }}
+                    </div>
+                  {%- else -%}
+                    <div class="absolute inset-0 flex items-center justify-center bg-[#c9c9c9]">
+                      {% render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full' %}
+                    </div>
+                  {%- endif -%}
+                </div>
+                {%- if block.settings.image_link != blank -%}
+                  </a>
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+        {%- if desktop_slider or mobile_pagination == 'arrows' -%}
+          {%- liquid
+            assign show_mobile_arrows = false
+            if mobile_pagination == 'arrows'
+              assign show_mobile_arrows = true
+            endif
+          -%}
+          {% render 'carousel-arrows', show_desktop: desktop_slider, show_mobile: show_mobile_arrows %}
+        {%- endif -%}
+      </div>
+      {%- if desktop_pagination == 'dots' or mobile_pagination == 'dots' -%}
+        <ul class="splide__pagination pagination-dots static p-0 ml-auto mr-auto flex flex-nowrap mt-5 empty:hidden"></ul>
+      {%- endif -%}
+      {%- if desktop_pagination == 'line' or mobile_pagination == 'line' -%}
+        <div class="ll-progress mt-5 ml-auto mr-auto w-full md:w-3/4{% if mobile_pagination != 'line' %} hidden md:block{% elsif desktop_pagination != 'line' %} md:hidden{% endif %}">
+          <div class="splide-progress w-full h-1 rounded-full overflow-hidden cursor-pointer bg-(--color-border)">
+            <div class="splide-progress-bar h-full rounded-full bg-(--color-text) transition-all duration-300"></div>
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .ll-list {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ll-gap);
+  }
+  .ll-item {
+    flex-shrink: 0;
+    width: calc((100% + var(--ll-gap)) / var(--ll-columns) - var(--ll-gap));
+    overflow: hidden;
+    border-radius: var(--ll-radius);
+  }
+  .ll-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--ll-ratio);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Logo list",
+  "class": "section section-logo-list x-section section-padding",
+  "tag": "section",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "default": "Logo list",
+      "label": "Heading"
+    },
+    {
+      "type": "select",
+      "id": "highlight_type",
+      "default": "underline",
+      "label": "Marker",
+      "options": [
+        {
+          "value": "underline",
+          "label": "Underline"
+        },
+        {
+          "value": "font_highlight",
+          "label": "Font highlight"
+        },
+        {
+          "value": "heavy_squiggle",
+          "label": "Heavy squiggle"
+        },
+        {
+          "value": "circle",
+          "label": "Circle"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Heading 1",
+          "group": "Headings"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2",
+          "group": "Headings"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3",
+          "group": "Headings"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4",
+          "group": "Headings"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5",
+          "group": "Headings"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6",
+          "group": "Headings"
+        }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "default": "center",
+      "label": "Heading alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "range",
+      "id": "corner_image",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Corner radius",
+      "default": 0
+    },
+    {
+      "type": "checkbox",
+      "id": "show_border",
+      "label": "Show logo border",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "options": [
+        {
+          "value": "1/1",
+          "label": "Square (1:1)"
+        },
+        {
+          "value": "4/3",
+          "label": "Landscape (4:3)"
+        },
+        {
+          "value": "16/9",
+          "label": "Wide (16:9)"
+        },
+        {
+          "value": "3/4",
+          "label": "Standard (3:4)"
+        }
+      ],
+      "default": "1/1",
+      "label": "Image ratio",
+      "visible_if": "{{ section.settings.columns_desktop != 0 or section.settings.columns_mobile != 'auto' }}"
+    },
+    {
+      "type": "header",
+      "content": "Carousel"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_carousel_on_desktop",
+      "label": "Enable carousel on desktop",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_switch_bar",
+      "label": "Auto-switch logo",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "change_bar_every",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Change bar every",
+      "default": 5,
+      "visible_if": "{{ section.settings.auto_switch_bar }}"
+    },
+    {
+      "type": "header",
+      "content": "Desktop layout"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "min": 0,
+      "max": 9,
+      "step": 1,
+      "default": 6,
+      "label": "Maximum number of columns"
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "default": false,
+      "label": "Make section full width"
+    },
+    {
+      "type": "range",
+      "id": "spacing",
+      "min": 0,
+      "max": 40,
+      "unit": "px",
+      "step": 1,
+      "default": 16,
+      "label": "Spacing"
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "select",
+      "id": "layout_mobile",
+      "options": [
+        {
+          "value": "carousel",
+          "label": "Carousel"
+        },
+        {
+          "value": "stacked",
+          "label": "Stacked"
+        }
+      ],
+      "default": "carousel",
+      "label": "Mobile layout"
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "default": "2",
+      "label": "Number of columns",
+      "info": "If Auto is selected, the number of columns on each row is automatically adjusted based on the original width of the logo images.",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "1",
+          "label": "1 column"
+        },
+        {
+          "value": "2",
+          "label": "2 columns"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "spacing_mobile",
+      "min": 0,
+      "max": 40,
+      "unit": "px",
+      "step": 1,
+      "default": 16,
+      "label": "Spacing"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "logo",
+      "name": "Logo",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image_logo",
+          "label": "Logo"
+        },
+        {
+          "type": "url",
+          "id": "image_link",
+          "label": "Link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window",
+          "default": false,
+          "label": "Open this link in a new window"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Logo list",
+      "category": "Brand Trust",
+      "blocks": [
+        {
+          "type": "logo"
+        },
+        {
+          "type": "logo"
+        },
+        {
+          "type": "logo"
+        },
+        {
+          "type": "logo"
+        },
+        {
+          "type": "logo"
+        },
+        {
+          "type": "logo"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

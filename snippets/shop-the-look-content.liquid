@@ -1,0 +1,239 @@
+{% doc %}
+  Content of a Shop the look block. Rendered in the carousel and, with the layered layout, in the hotspot tooltip.
+
+  @param {object} block - Section block: look, media_with_text or collection_with_text
+  @param {number} index - Position of the block
+  @param {boolean} [in_tooltip] - Rendered inside a hotspot tooltip
+
+  @example
+  {% render 'shop-the-look-content', block: block, index: forloop.index %}
+{% enddoc %}
+{%- liquid
+  assign rounded_class = ''
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_class = ' rounded-[10px]'
+  endif
+  assign content_alignment = block.settings.content_alignment
+  assign image_ratio = section.settings.image_ratio
+  assign info_alignment = section.settings.info_alignment
+  assign show_vendor = section.settings.show_vendor
+  assign show_quickview = section.settings.show_quickview
+-%}
+{%- capture block_text -%}
+  {%- if block.settings.heading != blank or block.settings.text != blank -%}
+    <div class="flex flex-col gap-2 min-w-0 text-{{ content_alignment }}">
+      {%- if block.settings.heading != blank -%}
+        <p class="x-heading h4 p-break-words">{{ block.settings.heading | escape }}</p>
+      {%- endif -%}
+      {%- if block.settings.text != blank -%}
+        <div class="rte p-break-words">{{ block.settings.text }}</div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+{%- case block.type -%}
+  {%- when 'look' -%}
+    {%- assign products = block.settings.products -%}
+    <div class="flex flex-col gap-4 md:gap-5">
+      {{ block_text }}
+      {%- if products.count > 1 -%}
+        {%- liquid
+          assign has_variants = false
+          assign can_add_all = true
+          for product in products
+            if product.available == false
+              assign can_add_all = false
+            endif
+            if product.variants_count > 1
+              assign has_variants = true
+            endif
+          endfor
+        -%}
+        <div class="flex flex-col gap-4">
+          {%- for product in products -%}
+            {%- capture option_id -%}{{ section.id }}-{{ block.id }}-{{ product.id }}{% if in_tooltip %}-tooltip{% endif %}{%- endcapture -%}
+            {% render 'shop-the-look-product',
+              card_product: product,
+              option_id: option_id,
+              image_ratio: image_ratio,
+              info_alignment: info_alignment,
+              show_vendor: show_vendor,
+              show_quickview: show_quickview
+            %}
+          {%- endfor -%}
+        </div>
+        <div>
+          <button
+            type="button"
+            class="button button-solid w-full pt-3 pb-3 pl-6 pr-6 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60{% unless can_add_all %} disable-btn-animation{% endunless %}"
+            {% if can_add_all == false %}
+              disabled
+            {% elsif has_variants %}
+              aria-haspopup="dialog"
+              @click="openVariants('{{ block.id }}', $el)"
+            {% else %}
+              :disabled="loading"
+              @click="addAll('{{ block.id }}')"
+            {% endif %}
+          >
+            <span class="block" :class="loading && activeList == '{{ block.id }}' && 'invisible'">
+              {% render 'button-label', button_label: 'Add all to cart', show_button_style: 'primary' %}
+            </span>
+            <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5" x-show="loading && activeList == '{{ block.id }}'" x-cloak>
+              {% render 'icon-alls', icon: 'icon-loading' %}
+            </span>
+          </button>
+          {%- unless has_variants -%}
+            <p class="mt-2 text-(--color-error) p-break-words" role="alert" x-show="errorMessage && activeList == '{{ block.id }}'" x-text="errorMessage" x-cloak></p>
+          {%- endunless -%}
+        </div>
+      {%- else -%}
+        {%- assign card_product = products | first -%}
+        {%- if in_tooltip or card_product == blank -%}
+          {%- capture option_id -%}{{ section.id }}-{{ block.id }}{% if in_tooltip %}-tooltip{% endif %}{%- endcapture -%}
+          {% render 'shop-the-look-product',
+            card_product: card_product,
+            option_id: option_id,
+            image_ratio: image_ratio,
+            info_alignment: info_alignment,
+            show_vendor: show_vendor,
+            show_quickview: show_quickview
+          %}
+        {%- else -%}
+          {%- liquid
+            assign disable_quickview = true
+            if show_quickview
+              assign disable_quickview = false
+            endif
+            assign index_param = section.index | append: index
+          -%}
+          <div style="--cpd-image-ratio: {{ image_ratio }};">
+            {% render 'card-product',
+              card_product: card_product,
+              section_id: section.id,
+              block_id: block.id,
+              product_card_id: index,
+              index: index,
+              index_param: index_param,
+              columns_desktop: 3,
+              column_mobile: 1,
+              info_alignment: info_alignment,
+              show_vendor: show_vendor,
+              disable_quickview: disable_quickview,
+              show_price_range: true,
+              animation_loading: true
+            %}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+  {%- when 'media_with_text' -%}
+    {%- liquid
+      assign video_type = false
+      assign video_id = nil
+      if block.settings.video != blank
+        assign video_type = 'video_select'
+      elsif block.settings.video_url != blank
+        assign video_type = block.settings.video_url.type
+        assign video_id = block.settings.video_url.id
+      endif
+      assign video_autoplay = block.settings.enable_video_autoplay
+
+      assign is_icon = false
+      unless video_type or block.settings.image != blank
+        assign is_icon = true
+      endunless
+      assign is_inline = false
+      if is_icon and block.settings.icon_position == 'next'
+        assign is_inline = true
+      endif
+    -%}
+    <div class="flex {% if is_inline %}items-center gap-4{% else %}flex-col gap-4 md:gap-5{% endif %}">
+      {%- if video_type -%}
+        <div
+          class="external-video relative w-full overflow-hidden{{ rounded_class }}{% if video_autoplay %} video-hero{% endif %}{% if block.settings.media_layout == 'second' %} order-last{% endif %}"
+          style="aspect-ratio: {{ block.settings.media_ratio }};"
+          x-intersect:leave="$store.xVideo?.pause($el)"
+          {% if video_autoplay %}
+            {% if video_type == 'youtube' %}
+              x-intersect.once="$store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+            {% endif %}
+            x-intersect:enter="$store.xVideo?.play($el)"
+            @click.stop="$store.xVideo?.togglePlay($el, $event)"
+          {% elsif video_type == 'youtube' %}
+            @click.prevent="$store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+          {% else %}
+            @click.prevent="$store.xVideo?.mp4Thumbnail($el, $event)"
+          {% endif %}
+        >
+          {% render 'media-video',
+            enable_video_autoplay: video_autoplay,
+            video_type: video_type,
+            video_id: video_id,
+            video: block.settings.video,
+            cover_image: block.settings.image,
+            show_sound_control: block.settings.show_sound_control
+          %}
+        </div>
+      {%- elsif block.settings.image != blank -%}
+        <div
+          class="w-full overflow-hidden{{ rounded_class }}{% if block.settings.media_layout == 'second' %} order-last{% endif %}"
+          style="aspect-ratio: {{ block.settings.media_ratio }};"
+        >
+          {{
+            block.settings.image
+            | image_url: width: 1500
+            | image_tag:
+              widths: '375, 450, 750, 900, 1100, 1500',
+              sizes: '(min-width: 768px) 40vw, 100vw',
+              loading: 'lazy',
+              class: 'w-full h-full object-cover'
+          }}
+        </div>
+      {%- elsif block.settings.custom_image != blank or block.settings.custom_icon != blank -%}
+        <div class="shrink-0 {% if is_inline %}w-fit{% else %}w-full flex {% if content_alignment == 'left' %}justify-start{% elsif content_alignment == 'right' %}justify-end{% else %}justify-center{% endif %}{% endif %}">
+          <span class="stl-icon block overflow-hidden" style="--stl-icon-size: {{ block.settings.icon_size }}px;">
+            {%- if block.settings.custom_image != blank -%}
+              {%- assign icon_width = block.settings.icon_size | times: 2 -%}
+              {{ block.settings.custom_image | image_url: width: icon_width | image_tag: loading: 'lazy', class: 'w-full h-full object-contain' }}
+            {%- else -%}
+              {{ block.settings.custom_icon }}
+            {%- endif -%}
+          </span>
+        </div>
+      {%- endif -%}
+      {{ block_text }}
+    </div>
+  {%- when 'collection_with_text' -%}
+    <div class="flex flex-col gap-4 md:gap-5">
+      {{ block_text }}
+      <div>
+        {% render 'card-collection',
+          card_collection: block.settings.collection,
+          custom_image: block.settings.image,
+          image_ratio: block.settings.image_ratio,
+          title_style: block.settings.collection_title_style,
+          count_style: block.settings.collection_text_style,
+          text_overlay: block.settings.show_text_overlay,
+          content_alignment: content_alignment,
+          content_position: block.settings.collection_content_position,
+          image_overlay_opacity: block.settings.image_overlay_opacity,
+          show_item_count: block.settings.show_item_count,
+          columns_desktop: 3,
+          columns_tablet: 2,
+          columns_mobile: 1
+        %}
+      </div>
+    </div>
+{%- endcase -%}
+
+{% stylesheet %}
+  .stl-icon {
+    width: var(--stl-icon-size);
+    height: var(--stl-icon-size);
+  }
+  .stl-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+{% endstylesheet %}

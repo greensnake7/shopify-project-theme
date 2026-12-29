@@ -16,7 +16,7 @@ templates/404.json
 templates/article.json
 templates/blog.json
 templates/cart.json
-templates/collecti
+templates/collection.json
 templates/index.json
 templates/list-collections.json
 templates/page.json

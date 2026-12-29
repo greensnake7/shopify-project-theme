@@ -122,6 +122,12 @@
       "onboarding_title": "Your blog post title",
       "onboarding_date": "Publish date",
       "onboarding_content": "Select a blog to show its latest posts here."
+    },
+    "product_recommendations": {
+      "related_products": "Related products",
+      "recently_viewed_products": "Recently viewed products",
+      "clear_history": "Clear history",
+      "no_recently_viewed": "You haven't viewed any other products yet."
     }
   },
   "date_time": {

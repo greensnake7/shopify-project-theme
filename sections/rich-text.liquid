@@ -1,0 +1,600 @@
+{%- liquid
+  assign rounded_corners = false
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_corners = true
+  endif
+
+  case section.settings.content_alignment_mobile
+    when 'left'
+      assign text_class = 'text-left'
+      assign justify_class = 'justify-start'
+    when 'right'
+      assign text_class = 'text-right'
+      assign justify_class = 'justify-end'
+    else
+      assign text_class = 'text-center'
+      assign justify_class = 'justify-center'
+  endcase
+
+  case section.settings.content_alignment
+    when 'left'
+      assign text_class = text_class | append: ' md:text-left'
+      assign justify_class = justify_class | append: ' md:justify-start'
+    when 'right'
+      assign text_class = text_class | append: ' md:text-right'
+      assign justify_class = justify_class | append: ' md:justify-end'
+    else
+      assign text_class = text_class | append: ' md:text-center'
+      assign justify_class = justify_class | append: ' md:justify-center'
+  endcase
+
+  assign has_video = false
+  assign previous_kind = ''
+-%}
+<div class="x-pgw page-width">
+  <div class="x-container-rich-text w-full max-w-4xl mx-auto {{ text_class }}">
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign spacing_class = ''
+        if previous_kind == 'text'
+          assign spacing_class = ' mt-3'
+          if block.type == 'button' or block.type == 'media'
+            assign spacing_class = ' mt-6'
+          endif
+        elsif previous_kind != ''
+          assign spacing_class = ' mt-6'
+        endif
+      -%}
+      {%- case block.type -%}
+        {%- when 'heading' -%}
+          {%- if block.settings.heading != blank -%}
+            {%- assign heading_class = 'x-heading block p-break-words ' | append: block.settings.heading_style -%}
+            <div class="x-rich-text-header{{ spacing_class }}" {{ block.shopify_attributes }}>
+              {% render 'heading-highlight',
+                headingId: block.id,
+                heading: block.settings.heading,
+                heading_tag: 'h2',
+                highlight_type: block.settings.highlight_type,
+                class: heading_class,
+                animation_heading: true
+              %}
+            </div>
+            {%- assign previous_kind = 'text' -%}
+          {%- endif -%}
+        {%- when 'caption' -%}
+          {%- if block.settings.caption != blank -%}
+            <p
+              class="x-block-caption p-break-words {{ block.settings.caption_style }}{% if block.settings.text_style == 'uppercase' %} uppercase tracking-widest{% endif %}{{ spacing_class }}"
+              {{ block.shopify_attributes }}
+            >
+              {{ block.settings.caption | escape }}
+            </p>
+            {%- assign previous_kind = 'text' -%}
+          {%- endif -%}
+        {%- when 'text' -%}
+          {%- if block.settings.text != blank -%}
+            <div class="x-block-text p-break-words{{ spacing_class }}" {{ block.shopify_attributes }}>
+              {%- render 'truncate-text',
+                number_of_lines_shown: block.settings.number_of_lines_shown,
+                blockID: block.id,
+                content: block.settings.text,
+                read_more_label: block.settings.read_more_label,
+                see_less_label: block.settings.see_less_label
+              -%}
+            </div>
+            {%- assign previous_kind = 'text' -%}
+          {%- endif -%}
+        {%- when 'button' -%}
+          {%- if block.settings.button_label != blank or block.settings.button_label_2 != blank -%}
+            {%- liquid
+              assign button_link = block.settings.button_link
+              assign button_style = block.settings.show_button_style_1
+              assign button_link_2 = block.settings.button_link_2
+              assign button_style_2 = block.settings.show_button_style_2
+            -%}
+            <div class="x-block-button flex flex-wrap items-center gap-2 {{ justify_class }}{{ spacing_class }}" {{ block.shopify_attributes }}>
+              {%- if block.settings.button_label != blank -%}
+                <a
+                  {% if button_link != blank %}
+                    href="{{ button_link }}"
+                    {% if block.settings.open_new_window_button %}target="_blank"{% endif %}
+                  {% else %}
+                    role="link" aria-disabled="true"
+                  {% endif %}
+                  class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} text-center p-break-words pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+                >
+                  {% render 'button-label', button_label: block.settings.button_label, show_button_style: button_style %}
+                </a>
+              {%- endif -%}
+              {%- if block.settings.button_label_2 != blank -%}
+                <a
+                  {% if button_link_2 != blank %}
+                    href="{{ button_link_2 }}"
+                    {% if block.settings.open_new_window_button_2 %}target="_blank"{% endif %}
+                  {% else %}
+                    role="link" aria-disabled="true"
+                  {% endif %}
+                  class="button{% if button_style_2 == 'secondary' %} button-outline{% elsif button_style_2 == 'text-link' %} button-text-link{% else %} button-solid{% endif %} text-center p-break-words pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% if button_link_2 == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+                >
+                  {% render 'button-label', button_label: block.settings.button_label_2, show_button_style: button_style_2 %}
+                </a>
+              {%- endif -%}
+            </div>
+            {%- assign previous_kind = 'button' -%}
+          {%- endif -%}
+        {%- when 'media' -%}
+          {%- liquid
+            assign video_type = ''
+            assign video_id = ''
+            assign video_ratio = '16 / 9'
+            assign video_autoplay = block.settings.enable_video_autoplay
+            if block.settings.video != blank
+              assign video_type = 'video_select'
+              assign video_ratio = block.settings.video.aspect_ratio | default: video_ratio
+            elsif block.settings.video_url != blank
+              assign video_type = 'youtube'
+              assign video_id = block.settings.video_url.id
+            endif
+          -%}
+          {%- if video_type != '' or block.settings.image != blank -%}
+            {%- style -%}
+              @media (min-width: 768px) {
+                #x-rich-text-media-{{ block.id }} {
+                  width: {{ block.settings.media_size }}%;
+                }
+              }
+            {%- endstyle -%}
+            <div class="x-block-media flex {{ justify_class }}{{ spacing_class }}" {{ block.shopify_attributes }}>
+              <div id="x-rich-text-media-{{ block.id }}" class="w-full overflow-hidden{% if rounded_corners %} rounded-[10px]{% endif %}">
+                {%- if video_type != '' -%}
+                  {%- assign has_video = true -%}
+                  <div
+                    class="external-video relative w-full overflow-hidden{% if rounded_corners %} rounded-[10px]{% endif %}{% if video_autoplay %} video-hero{% endif %}"
+                    style="aspect-ratio: {{ video_ratio }};"
+                    x-intersect:leave="$store.xVideo?.pause($el)"
+                    {% if video_autoplay %}
+                      {% if video_type == 'youtube' %}
+                        x-intersect.once="$store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+                      {% endif %}
+                      x-intersect:enter="$store.xVideo?.play($el)"
+                      @click.stop="$store.xVideo?.togglePlay($el, $event)"
+                    {% elsif video_type == 'youtube' %}
+                      @click.prevent="$store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+                    {% else %}
+                      @click.prevent="$store.xVideo?.mp4Thumbnail($el, $event)"
+                    {% endif %}
+                  >
+                    {% render 'media-video',
+                      enable_video_autoplay: video_autoplay,
+                      video_type: video_type,
+                      video_id: video_id,
+                      video: block.settings.video,
+                      cover_image: block.settings.image,
+                      show_sound_control: block.settings.show_sound_control
+                    %}
+                  </div>
+                {%- else -%}
+                  {%- liquid
+                    assign image_width = settings.page_width | at_most: 896 | times: block.settings.media_size | divided_by: 100.0 | ceil
+                    assign loading = 'lazy'
+                    assign fetchpriority = 'auto'
+                    if section.index == 1 and forloop.first
+                      assign loading = 'eager'
+                      assign fetchpriority = 'high'
+                    endif
+                  -%}
+                  {%- capture sizes -%}
+                    (min-width: 936px) {{ image_width }}px, (min-width: 768px) {{ block.settings.media_size }}vw, 100vw
+                  {%- endcapture -%}
+                  {{
+                    block.settings.image
+                    | image_url: width: 1780
+                    | image_tag:
+                      widths: '375, 450, 750, 900, 1100, 1500, 1780',
+                      sizes: sizes,
+                      loading: loading,
+                      fetchpriority: fetchpriority,
+                      class: 'w-full h-auto'
+                  }}
+                {%- endif -%}
+              </div>
+            </div>
+            {%- assign previous_kind = 'media' -%}
+          {%- endif -%}
+      {%- endcase -%}
+    {%- endfor -%}
+  </div>
+</div>
+{%- if has_video -%}
+  <script src="{{ 'video.js' | asset_url }}" defer></script>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Rich text",
+  "tag": "section",
+  "class": "section section-rich-text x-section section-padding",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "select",
+      "id": "content_alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center",
+      "label": "Desktop content alignment"
+    },
+    {
+      "type": "select",
+      "id": "content_alignment_mobile",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center",
+      "label": "Mobile content alignment"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "name": "Heading",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "default": "Talk about your brand",
+          "label": "Heading"
+        },
+        {
+          "type": "select",
+          "id": "highlight_type",
+          "default": "underline",
+          "label": "Marker",
+          "options": [
+            {
+              "value": "underline",
+              "label": "Underline"
+            },
+            {
+              "value": "font_highlight",
+              "label": "Font highlight"
+            },
+            {
+              "value": "heavy_squiggle",
+              "label": "Heavy squiggle"
+            },
+            {
+              "value": "circle",
+              "label": "Circle"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "heading_style",
+          "label": "Heading style",
+          "options": [
+            {
+              "value": "h1",
+              "label": "Heading 1",
+              "group": "Headings"
+            },
+            {
+              "value": "h2",
+              "label": "Heading 2",
+              "group": "Headings"
+            },
+            {
+              "value": "h3",
+              "label": "Heading 3",
+              "group": "Headings"
+            },
+            {
+              "value": "h4",
+              "label": "Heading 4",
+              "group": "Headings"
+            },
+            {
+              "value": "h5",
+              "label": "Heading 5",
+              "group": "Headings"
+            },
+            {
+              "value": "h6",
+              "label": "Heading 6",
+              "group": "Headings"
+            }
+          ],
+          "default": "h2"
+        }
+      ]
+    },
+    {
+      "type": "caption",
+      "name": "Caption",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "text",
+          "id": "caption",
+          "default": "Add a tagline",
+          "label": "Text"
+        },
+        {
+          "type": "select",
+          "id": "text_style",
+          "options": [
+            {
+              "value": "subtitle",
+              "label": "Subtitle"
+            },
+            {
+              "value": "uppercase",
+              "label": "Uppercase"
+            }
+          ],
+          "default": "uppercase",
+          "label": "Style"
+        },
+        {
+          "type": "select",
+          "id": "caption_style",
+          "label": "Text style",
+          "options": [
+            {
+              "value": "p3",
+              "label": "Paragraph 3",
+              "group": "Paragraph"
+            },
+            {
+              "value": "p2",
+              "label": "Paragraph 2",
+              "group": "Paragraph"
+            },
+            {
+              "value": "p1",
+              "label": "Paragraph 1",
+              "group": "Paragraph"
+            }
+          ],
+          "default": "p1"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "Text",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "text",
+          "default": "<p>Share information about your brand with your customers. Describe a product, make announcements, or welcome customers to your store.</p>",
+          "label": "Description"
+        },
+        {
+          "type": "select",
+          "id": "number_of_lines_shown",
+          "label": "Default content height",
+          "default": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": "Show full content"
+            },
+            {
+              "value": "small",
+              "label": "Small"
+            },
+            {
+              "value": "medium",
+              "label": "Medium"
+            },
+            {
+              "value": "large",
+              "label": "Large"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "read_more_label",
+          "default": "Read more",
+          "label": "\"Read more\" label",
+          "visible_if": "{{ block.settings.number_of_lines_shown != 'none' }}"
+        },
+        {
+          "type": "text",
+          "id": "see_less_label",
+          "default": "See less",
+          "label": "\"See less\" label",
+          "visible_if": "{{ block.settings.number_of_lines_shown != 'none' }}"
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "name": "Buttons",
+      "limit": 2,
+      "settings": [
+        {
+          "type": "text",
+          "id": "button_label",
+          "default": "Button label",
+          "label": "First button label"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "First button link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window_button",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "select",
+          "id": "show_button_style_1",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "text-link",
+              "label": "Text link"
+            }
+          ],
+          "label": "First button style",
+          "default": "primary"
+        },
+        {
+          "type": "text",
+          "id": "button_label_2",
+          "label": "Second button label"
+        },
+        {
+          "type": "url",
+          "id": "button_link_2",
+          "label": "Second button link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window_button_2",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "select",
+          "id": "show_button_style_2",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "text-link",
+              "label": "Text link"
+            }
+          ],
+          "label": "Button style",
+          "default": "primary"
+        },
+        {
+          "type": "header",
+          "content": "Second button style"
+        }
+      ]
+    },
+    {
+      "type": "media",
+      "name": "Media",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "video",
+          "id": "video",
+          "label": "Video"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_sound_control",
+          "label": "Show sound control",
+          "default": false
+        },
+        {
+          "type": "header",
+          "content": "Or embed video from URL"
+        },
+        {
+          "type": "video_url",
+          "id": "video_url",
+          "accept": [
+            "youtube"
+          ],
+          "label": "URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_video_autoplay",
+          "default": true,
+          "label": "Enable video autoplay"
+        },
+        {
+          "type": "range",
+          "id": "media_size",
+          "min": 1,
+          "max": 100,
+          "unit": "%",
+          "step": 1,
+          "default": 50,
+          "label": "Media size"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Rich text",
+      "category": "Storytelling",
+      "blocks": [
+        {
+          "type": "heading"
+        },
+        {
+          "type": "text"
+        },
+        {
+          "type": "button"
+        },
+        {
+          "type": "caption"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

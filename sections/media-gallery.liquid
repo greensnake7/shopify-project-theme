@@ -30,13 +30,17 @@
 
   assign has_video = false
   assign has_product = false
+  assign has_product_block = false
   for block in section.blocks
     if block.type == 'media'
       if block.settings.video != blank or block.settings.video_url != blank
         assign has_video = true
       endif
-    elsif block.type == 'product' and block.settings.product != blank
-      assign has_product = true
+    elsif block.type == 'product'
+      assign has_product_block = true
+      if block.settings.product != blank
+        assign has_product = true
+      endif
     endif
   endfor
 -%}
@@ -46,6 +50,9 @@
     --mg-gap: {{ gap_mobile }}px;
     --mg-row: {{ section.settings.height_mobile }}px;
     --mg-radius: {{ radius_mobile }};
+    {% if has_product_block and mobile_slider == false %}
+      --mg-template-rows: {% render 'media-gallery-rows', blocks: section.blocks, columns: columns_mobile %};
+    {% endif %}
   }
   @media (max-width: 767px) {
     {% if mobile_slider %}
@@ -56,7 +63,9 @@
       #x-media-gallery-{{ section.id }} .mg-item {
         flex-shrink: 0;
         width: calc((100% - {{ mobile_gaps }}px) / {{ columns_mobile }});
-        min-height: var(--mg-row);
+        {% unless has_product_block %}
+          min-height: var(--mg-row);
+        {% endunless %}
         margin-right: var(--mg-gap);
       }
     {% endif %}
@@ -67,6 +76,9 @@
       --mg-gap: {{ section.settings.spacing }}px;
       --mg-row: {{ section.settings.height_desktop }}px;
       --mg-radius: {{ radius }};
+      {% if has_product_block %}
+        --mg-template-rows: {% render 'media-gallery-rows', blocks: section.blocks, columns: max_columns %};
+      {% endif %}
     }
   }
 {%- endstyle -%}
@@ -288,6 +300,7 @@
   .mg-list {
     display: grid;
     grid-template-columns: repeat(var(--mg-columns), minmax(0, 1fr));
+    grid-template-rows: var(--mg-template-rows, none);
     grid-auto-rows: minmax(var(--mg-row), auto);
     gap: var(--mg-gap);
   }
@@ -384,20 +397,24 @@
   .mg-product,
   .mg-collection,
   .mg-product .card-product,
-  .mg-product .card-product > :first-child,
   .mg-collection .card-collection {
     display: flex;
     flex-direction: column;
     flex: 1 0 auto;
   }
-  .mg-product .link-product-variant,
+  .mg-product .x-labels-data,
   .mg-product__placeholder,
   .mg-collection .card-collection__media {
     position: relative;
-    flex: 1 0 calc(var(--mg-row) / 2);
-    aspect-ratio: auto;
     overflow: hidden;
     border-radius: var(--mg-radius);
+  }
+  .mg-product__placeholder {
+    aspect-ratio: var(--cpd-image-ratio);
+  }
+  .mg-collection .card-collection__media {
+    flex: 1 0 calc(var(--mg-row) / 2);
+    aspect-ratio: auto;
   }
   .mg-product__placeholder svg,
   .mg-collection .card-collection__media > :first-child {
@@ -580,7 +597,8 @@
       "step": 10,
       "unit": "px",
       "default": 300,
-      "label": "Row height"
+      "label": "Row height",
+      "info": "Does not apply to rows that contain a product. These rows follow the product image ratio in theme settings."
     },
     {
       "type": "checkbox",
@@ -641,7 +659,8 @@
       "step": 10,
       "unit": "px",
       "default": 250,
-      "label": "Row height"
+      "label": "Row height",
+      "info": "Does not apply to rows that contain a product. These rows follow the product image ratio in theme settings."
     },
     {
       "type": "select",
@@ -1082,8 +1101,7 @@
           "max": 3,
           "step": 1,
           "default": 1,
-          "label": "Number of rows tall",
-          "info": "Not applicable when 'Use theme setting' is selected."
+          "label": "Number of rows tall"
         }
       ]
     },

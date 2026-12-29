@@ -121,14 +121,73 @@ if (!window.XTheme.loadedScript.has('product-recommendations.js')) {
             .catch(e => {
               console.error(e);
               this.loading = false;
-            })
-            .finally(() => {
-              requestAnimationFrame(() => {
-                window.yotpoWidgetsContainer?.initWidgets?.();
-              });
             });
         }
-      })
+      });
+
+      Alpine.data('xProductRecommendationsSection', ({ sectionId, productId, url, limit, showRecentlyViewed }) => ({
+        currentTab: 'related',
+        relatedLoaded: false,
+        relatedHidden: false,
+        recentLoaded: false,
+        recentLoading: showRecentlyViewed,
+        async load() {
+          await Promise.all([this.loadRelated(), this.loadRecent()]);
+          if (this.relatedLoaded) return;
+
+          if (this.recentLoaded) {
+            this.relatedHidden = true;
+            this.currentTab = 'recent';
+          } else {
+            this.hideSection();
+          }
+        },
+        async loadRelated() {
+          if (!url) return;
+          try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+            this.relatedLoaded = this.renderList(this.$refs.related, html.getElementById(`x-pr-related-${sectionId}`));
+          } catch (error) {
+            console.error('Product recommendations:', error);
+          }
+        },
+        async loadRecent() {
+          if (!showRecentlyViewed) return;
+          try {
+            const list = await Alpine.store('xProductRecentlyTab').getProductRecently(sectionId, productId, limit);
+            this.recentLoaded = this.renderList(this.$refs.recent, list);
+          } catch (error) {
+            console.error('Recently viewed products:', error);
+          } finally {
+            this.recentLoading = false;
+          }
+        },
+        renderList(target, source) {
+          if (!source?.querySelector('.x-pr-item')) return false;
+          target.innerHTML = source.innerHTML;
+          return true;
+        },
+        select(tab, tabEl) {
+          this.currentTab = tab;
+          const list = tabEl.parentElement;
+          if (list.scrollWidth <= list.clientWidth) return;
+          const offset = tabEl.getBoundingClientRect().left - list.getBoundingClientRect().left;
+          list.scrollBy({ left: offset - (list.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
+        },
+        clearRecent() {
+          if (!Alpine.store('xProductRecentlyTab').clearStory()) return;
+          this.recentLoaded = false;
+          this.$refs.recent.innerHTML = '';
+          if (this.relatedHidden) this.hideSection();
+        },
+        hideSection() {
+          if (window.Shopify?.designMode) return;
+          const wrapper = document.getElementById(`shopify-section-${sectionId}`);
+          if (wrapper) wrapper.style.display = 'none';
+        }
+      }));
     });
   });
 }

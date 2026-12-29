@@ -572,7 +572,7 @@ requestAnimationFrame(() => {
           }
           if (configs.cardHover) {
             let cardImage = document.getElementById(configs.cardHover);
-            if (window.xViewport.innerWidth > 1024) {
+            if (window.xViewport.innerWidth >= 1024) {
               cardImage.addEventListener('mousemove', function (e) {
                 let left = e.offsetX;
                 let width = cardImage.getBoundingClientRect().width;
@@ -665,7 +665,7 @@ requestAnimationFrame(() => {
             })
           }
 
-          if (configs.playOnHover && window.innerWidth > 1024) {
+          if (configs.playOnHover && window.innerWidth >= 1024) {
             splide.Components.Autoplay.pause();
             el.onmouseover = function() {
               splide.Components.Autoplay.play();

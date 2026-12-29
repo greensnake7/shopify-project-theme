@@ -623,14 +623,36 @@ a.effect-inline, button.effect-inline {
   .group:hover .lg\:group-hover\:opacity-100{opacity:1}
   .image-first-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
   .image-hover{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1);will-change:transform}
-  .group:hover .image-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
+  .group:hover .image-hover{transform:scale(var(--image-zoom))}
   .image-second-hover{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;transition-duration:var(--transition-image-hover);transition-timing-function:cubic-bezier(0, 0, 0.2, 1)}
   .image-first-slide-anm{position:absolute;top:0px;right:0px}
+  .image-first-hover-slide-anm{transition:all var(--transition-image-hover) cubic-bezier(0, 0, 0.2, 1);will-change:right}
   .group:hover .image-first-hover{opacity:0}
-  .image-hover:hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
-  .group:hover .image-second-hover{--tw-scale-x:var(--image-zoom);--tw-scale-y:var(--image-zoom);transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));opacity:1}
+  .image-hover:hover{transform:scale(var(--image-zoom))}
+  .group:hover .image-second-hover{transform:scale(var(--image-zoom));opacity:1}
   .group:hover .image-first-hover-slide-anm{right:0px}
+  .disable-label-hover:hover .pagination-card{display:grid;z-index:10}
 }
+.x-splide.disable-effect-hover:not(.is-initialized) .media-slide:not(:first-child){visibility:hidden}
+.pagination-card{bottom:auto;grid-auto-flow:column;grid-auto-columns:minmax(0, 1fr)}
+.pagination-card li{width:100%;pointer-events:none}
+.btn-pagination{background:color-mix(in srgb, var(--color-text) 10%, transparent)}
+.btn-pagination.is-active{background:var(--color-text)}
+.paginate-dots-card-product{position:relative;margin-left:-6px}
+.paginate-dots-card-product::after{
+  content:'';
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:8px;
+  height:8px;
+  border-radius:9999px;
+  background:var(--color-text);
+  opacity:.5;
+  transform:translate(-50%, -50%);
+  transition:opacity 200ms;
+}
+.paginate-dots-card-product.is-active::after{opacity:1}
 .group:hover .group-hover\:link-active {color: var(--color-link);}
 .group:hover .group-hover\:bottom-3{bottom:0.75rem}
 .group:hover .group-hover\:translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}
@@ -845,6 +867,16 @@ a.effect-inline, button.effect-inline {
 .skeleton-image{
   background-color: #c9c9c9;
   z-index: -1;
+}
+@keyframes Xpulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+.animate-Xpulse {
+  animation: Xpulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.animate-Xpulse-fast {
+  animation: Xpulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 .animate_transition_card__image {
   transform: scale(1.1);

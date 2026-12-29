@@ -1,0 +1,47 @@
+{% doc %}
+  Hidden product form that "Add all to cart" of the Shop the look section reads its line item from.
+
+  @param {object} product - Product to add
+  @param {string} form_id - Unique ID of the form, must start with "product-form-"
+
+  @example
+  {% render 'shop-the-look-form', product: product, form_id: 'product-form-1' %}
+{% enddoc %}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+
+  assign can_show_preorder = false
+  if settings.preorder_show == 'on_backordered' and variant.inventory_policy == 'continue' and variant.inventory_quantity < 1 and variant.inventory_management != nil
+    assign preorder_products = settings.applied_products_preorder | map: 'id'
+    assign preorder_collections = settings.applied_collections_preorder | map: 'id'
+    if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
+      assign can_show_preorder = true
+    elsif preorder_products contains product.id
+      assign can_show_preorder = true
+    else
+      for product_collection in product.collections
+        if preorder_collections contains product_collection.id
+          assign can_show_preorder = true
+          break
+        endif
+      endfor
+    endif
+  endif
+
+  assign disable_cart_edt = false
+  if product.gift_card?
+    assign disable_cart_edt = true
+  elsif can_show_preorder and settings.hide_when_pre_order
+    assign disable_cart_edt = true
+  endif
+  assign message_preorder = settings.message_preorder | default: 'This product is pre-ordered'
+-%}
+{%- form 'product', product, id: form_id, class: 'hidden', novalidate: 'novalidate' -%}
+  <input type="hidden" name="id" value="{{ variant.id }}">
+  {%- if settings.show_in_cart_items != 'none' -%}
+    {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+  {%- endif -%}
+  {%- if can_show_preorder -%}
+    <input type="hidden" name="properties[Preorder]" value="{{ message_preorder | escape }}">
+  {%- endif -%}
+{%- endform -%}

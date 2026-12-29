@@ -354,14 +354,104 @@ document.addEventListener('alpine:init', () => {
         .catch(e => {
           console.error(e);
           this.loading = false;
-        })
-        .finally(() => {
-          requestAnimationFrame(() => {
-            window.yotpoWidgetsContainer?.initWidgets?.();
-          });
         });
     }
-  })
+  });
+
+  Alpine.data('xProductRecommendationsSection', ({ sectionId, productId, url, limit, showRecentlyViewed }) => ({
+    currentTab: 'related',
+    relatedLoaded: false,
+    relatedHidden: false,
+    recentLoaded: false,
+    recentLoading: showRecentlyViewed,
+    async load() {
+      await Promise.all([this.loadRelated(), this.loadRecent()]);
+      if (this.relatedLoaded) return;
+
+      if (this.recentLoaded) {
+        this.relatedHidden = true;
+        this.currentTab = 'recent';
+      } else {
+        this.hideSection();
+      }
+    },
+    async loadRelated() {
+      if (!url) return;
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        this.relatedLoaded = this.renderList(this.$refs.related, html.getElementById(`x-pr-related-${sectionId}`));
+      } catch (error) {
+        console.error('Product recommendations:', error);
+      }
+    },
+    async loadRecent() {
+      if (!showRecentlyViewed) return;
+      try {
+        const list = await Alpine.store('xProductRecentlyTab').getProductRecently(sectionId, productId, limit);
+        this.recentLoaded = this.renderList(this.$refs.recent, list);
+      } catch (error) {
+        console.error('Recently viewed products:', error);
+      } finally {
+        this.recentLoading = false;
+      }
+    },
+    renderList(target, source) {
+      if (!source?.querySelector('.x-pr-item')) return false;
+      target.innerHTML = source.innerHTML;
+      return true;
+    },
+    select(tab, tabEl) {
+      this.currentTab = tab;
+      const list = tabEl.parentElement;
+      if (list.scrollWidth <= list.clientWidth) return;
+      const offset = tabEl.getBoundingClientRect().left - list.getBoundingClientRect().left;
+      list.scrollBy({ left: offset - (list.clientWidth - tabEl.offsetWidth) / 2, behavior: 'smooth' });
+    },
+    clearRecent() {
+      if (!Alpine.store('xProductRecentlyTab').clearStory()) return;
+      this.recentLoaded = false;
+      this.$refs.recent.innerHTML = '';
+      if (this.relatedHidden) this.hideSection();
+    },
+    hideSection() {
+      if (window.Shopify?.designMode) return;
+      const wrapper = document.getElementById(`shopify-section-${sectionId}`);
+      if (wrapper) wrapper.style.display = 'none';
+    }
+  }));
+
+  Alpine.store('xProductRecentlyTab', {
+    getProductIds() {
+      try {
+        const ids = JSON.parse(localStorage.getItem('recently-viewed'));
+        return Array.isArray(ids) ? ids : [];
+      } catch (error) {
+        return [];
+      }
+    },
+    async getProductRecently(sectionId, productId, limit) {
+      const ids = this.getProductIds().filter((id) => id && id !== productId).slice(0, limit);
+      if (!ids.length) return null;
+
+      const params = new URLSearchParams({
+        section_id: sectionId,
+        type: 'product',
+        q: ids.map((id) => `id:${id}`).join(' OR ')
+      });
+      const response = await fetch(`${Shopify.routes.root}search?${params}`);
+      if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+
+      const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+      return html.getElementById(`x-pr-recent-${sectionId}`);
+    },
+    clearStory() {
+      if (!confirm('Are you sure you want to clear your recently viewed products?')) return false;
+      localStorage.removeItem('recently-viewed');
+      return true;
+    }
+  });
 
   Alpine.store('xShopifyPaymentBtn', {
     load(e) {
@@ -3286,6 +3376,191 @@ document.addEventListener('alpine:init', () => {
       this.fillObserver?.disconnect();
       this.fillObserver = null;
       this.teardown();
+    }
+  }));
+
+  Alpine.data('xProductsList', () => ({
+    loading: false,
+    errorMessage: '',
+    showModal: false,
+    activeList: '',
+    // Variant cards of the open list: card id => the selected variant can be added
+    readyCards: {},
+    trigger: null,
+    openVariants(listId, trigger) {
+      this.activeList = listId;
+      this.errorMessage = '';
+      this.trigger = trigger;
+      this.showModal = true;
+      Alpine.store('xOverlay').open();
+      this.$nextTick(() => this.$refs.closeModal?.focus());
+    },
+    closeVariants() {
+      if (!this.showModal) return;
+      this.showModal = false;
+      if (!Alpine.store('xMiniCart').open) Alpine.store('xOverlay').close();
+      this.trigger?.focus({ preventScroll: true });
+    },
+    canAddAll() {
+      const cards = Object.values(this.readyCards);
+      return cards.length > 0 && cards.every(Boolean);
+    },
+    getItems(listId) {
+      const forms = document.querySelectorAll(`[data-product-list="${listId}"] form`);
+      return Array.from(forms).map((form) => {
+        const item = { id: '', quantity: 1, properties: {} };
+        for (const [name, value] of new FormData(form).entries()) {
+          const property = name.match(/^properties\[(.+)\]$/);
+          if (name === 'id') item.id = value;
+          if (property && value !== '') {
+            item.properties[property[1]] = value.replace('time_to_cut_off', Alpine.store('xEstimateDelivery').noti);
+          }
+        }
+        return item;
+      }).filter((item) => item.id);
+    },
+    showError(message) {
+      this.errorMessage = message || window.XTheme.cart_error;
+      document.dispatchEvent(new CustomEvent('product:add-failed', {
+        detail: { errorMessage: this.errorMessage }
+      }));
+    },
+    async addAll(listId) {
+      if (this.loading) return;
+      const items = this.getItems(listId);
+      if (!items.length) return;
+
+      this.activeList = listId;
+      this.errorMessage = '';
+      this.loading = true;
+
+      const cartHelper = Alpine.store('xCartHelper');
+      try {
+        await cartHelper.withCartLock(async () => {
+          const request = await fetch(window.Shopify.routes.root + 'cart/add.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              items: items,
+              sections: cartHelper.getSectionsToRender().map((section) => section.id),
+              sections_url: window.location.pathname
+            })
+          });
+          const response = await cartHelper.cartJson(request);
+          if (response.status) {
+            this.showError(response.description || response.message);
+            return;
+          }
+
+          this.closeVariants();
+          await cartHelper.reRenderSections(response.sections);
+          const cartNoti = Alpine.store('xCartNoti');
+          if (cartNoti && cartNoti.enable) {
+            cartNoti.setItem(response);
+          } else {
+            Alpine.store('xMiniCart').openCart();
+          }
+          cartHelper.currentItemCount = parseInt(document.getElementById('cart-icon-bubble')?.innerHTML) || 0;
+          document.dispatchEvent(new CustomEvent('cart:items-changed'));
+          document.dispatchEvent(new CustomEvent('cart:redirect'));
+          document.dispatchEvent(new CustomEvent('product:added', {
+            detail: { product: response.items }
+          }));
+        });
+      } catch (error) {
+        console.error('Error:', error);
+        this.showError();
+      } finally {
+        this.loading = false;
+      }
+    }
+  }));
+
+  // One product of the variant popup. Must be rendered inside xProductsList and wrap xVariantSelectCard
+  Alpine.data('xProductsListCard', (cardId, productUrl) => ({
+    updating: false,
+    onUpdated: null,
+    init() {
+      this.readyCards[cardId] = false;
+      this.onUpdated = (event) => {
+        this.updating = false;
+        this.readyCards[cardId] = !!event.detail.currentVariant?.available;
+      };
+      document.addEventListener(`product-card-variant-select:updated:${cardId}:${productUrl}`, this.onUpdated);
+    },
+    destroy() {
+      document.removeEventListener(`product-card-variant-select:updated:${cardId}:${productUrl}`, this.onUpdated);
+      delete this.readyCards[cardId];
+    },
+    // The form still holds the previous variant until the new one is loaded
+    onSelect(canLoad) {
+      this.readyCards[cardId] = false;
+      this.updating = canLoad;
+    }
+  }));
+
+  Alpine.data('xTooltips', () => ({
+    flipDown: false,
+    _scrollHandler: null,
+    _resizeHandler: null,
+    _scrollTicking: false,
+    _visibilityObserver: null,
+    _anchorVisible: false,
+    _content: null,
+    _flipInit: false,
+    _viewportMiddle: 0,
+    handleTooltipsPosition() {
+      const anchor = this.$el.parentElement;
+
+      this._scrollHandler = () => {
+        if (!this._anchorVisible || this._scrollTicking) return;
+        this._scrollTicking = true;
+        requestAnimationFrame(() => {
+          this._updateFlip();
+          this._scrollTicking = false;
+        });
+      };
+
+      this._resizeHandler = () => {
+        this._viewportMiddle = window.innerHeight / 2;
+        this._scrollHandler();
+      };
+
+      this._visibilityObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          this._anchorVisible = entry.isIntersecting;
+          if (this._anchorVisible) {
+            this._viewportMiddle = window.innerHeight / 2;
+            this._updateFlip();
+            window.addEventListener('scroll', this._scrollHandler, { passive: true });
+            window.addEventListener('resize', this._resizeHandler, { passive: true });
+          } else {
+            window.removeEventListener('scroll', this._scrollHandler);
+            window.removeEventListener('resize', this._resizeHandler);
+          }
+        });
+      });
+      this._visibilityObserver.observe(anchor);
+    },
+    _updateFlip() {
+      const anchor = this.$el.parentElement;
+      const anchorRect = anchor.getBoundingClientRect();
+      const anchorCenter = anchorRect.top + anchorRect.height / 2;
+      const flipDown = anchorCenter < this._viewportMiddle;
+
+      if (this._flipInit && flipDown === this.flipDown) return;
+      this._flipInit = true;
+      this.flipDown = flipDown;
+
+      this._content ??= this.$el.querySelector('.tooltip-content');
+      this._content?.classList.toggle('tooltips-flip-down', flipDown);
+      this._content?.classList.toggle('tooltips-flip-up', !flipDown);
+    },
+
+    destroy() {
+      this._visibilityObserver?.disconnect();
+      window.removeEventListener('scroll', this._scrollHandler);
+      window.removeEventListener('resize', this._resizeHandler);
     }
   }));
 })

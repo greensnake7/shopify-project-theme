@@ -1,0 +1,97 @@
+{% doc %}
+  Outputs the `grid-template-rows` value of the media gallery.
+  Follows the auto-placement of the CSS grid to find the rows that hold a product:
+  they fit their content, the other rows keep the configured row height.
+
+  @param {object} blocks - The blocks of the section
+  @param {number} columns - The number of columns of the grid
+
+  @example
+  {% render 'media-gallery-rows', blocks: section.blocks, columns: 3 %}
+{% enddoc %}
+
+{%- liquid
+  assign last_column = columns | minus: 1
+  assign row = 0
+  assign column = 0
+  assign row_count = 0
+  assign product_rows = ','
+
+  comment
+    First free row of each column
+  endcomment
+  assign free_rows = ''
+  for i in (0..last_column)
+    assign free_rows = free_rows | append: '0,'
+  endfor
+  assign free_rows = free_rows | split: ','
+
+  for block in blocks
+    assign column_span = block.settings.number_of_columns | at_most: columns
+    assign row_span = block.settings.number_of_row
+    assign last_start = columns | minus: column_span
+
+    comment
+      A block is 3 rows tall at most, so a free cell is always found within the next 3 rows
+    endcomment
+    assign placed = false
+    for step in (0..3)
+      if column <= last_start
+        for start in (column..last_start)
+          assign end = start | plus: column_span | minus: 1
+          assign fits = true
+          for i in (start..end)
+            assign free_row = free_rows[i] | plus: 0
+            if free_row > row
+              assign fits = false
+            endif
+          endfor
+          if fits
+            assign placed = true
+            assign column = start
+            break
+          endif
+        endfor
+      endif
+      if placed
+        break
+      endif
+      assign row = row | plus: 1
+      assign column = 0
+    endfor
+
+    assign row_end = row | plus: row_span
+    assign row_count = row_count | at_least: row_end
+    assign column_end = column | plus: column_span
+    assign next_free_rows = ''
+    for i in (0..last_column)
+      if i >= column and i < column_end
+        assign next_free_rows = next_free_rows | append: row_end | append: ','
+      else
+        assign next_free_rows = next_free_rows | append: free_rows[i] | append: ','
+      endif
+    endfor
+    assign free_rows = next_free_rows | split: ','
+
+    if block.type == 'product'
+      assign last_row = row_end | minus: 1
+      for i in (row..last_row)
+        assign product_rows = product_rows | append: i | append: ','
+      endfor
+    endif
+  endfor
+
+  if row_count == 0
+    echo 'none'
+  else
+    assign last_row = row_count | minus: 1
+    for i in (0..last_row)
+      assign row_key = ',' | append: i | append: ','
+      if product_rows contains row_key
+        echo 'auto '
+      else
+        echo 'minmax(var(--mg-row), auto) '
+      endif
+    endfor
+  endif
+-%}

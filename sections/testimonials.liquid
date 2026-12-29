@@ -1,0 +1,594 @@
+{%- liquid
+  assign block_count = section.blocks.size
+  assign slider_id = 'x-testimonials-' | append: section.id
+  assign heading_alignment = section.settings.heading_alignment
+
+  assign enable_slider = false
+  assign desktop_slider = false
+  if block_count > 1
+    assign enable_slider = true
+  endif
+  if block_count > 2
+    assign desktop_slider = true
+  endif
+
+  assign desktop_pagination = 'none'
+  assign mobile_pagination = 'none'
+  if enable_slider
+    assign desktop_pagination = settings.pagination_desktop
+    assign mobile_pagination = settings.pagination_mobile
+  endif
+
+  comment
+    Two cards fit side by side from 1024px, the carousel is only used below
+  endcomment
+  assign controls_class = ''
+  if desktop_slider == false
+    assign controls_class = 'lg:hidden'
+  endif
+
+  assign slide_class = 'w-full lg:w-1/2'
+  assign image_width_percent = 25
+  if block_count == 1
+    assign slide_class = 'w-full lg:w-2/3 ml-auto mr-auto'
+    assign image_width_percent = 34
+  endif
+
+  assign rounded_class = ''
+  assign image_rounded_class = ''
+  assign content_rounded_class = ''
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_class = ' rounded-[10px]'
+    assign image_rounded_class = ' rounded-t-[10px] md:rounded-[10px]'
+    assign content_rounded_class = ' rounded-b-[10px] md:rounded-[10px]'
+  endif
+
+  assign author_image_class = rounded_class
+  if section.settings.image_ratio == 'round'
+    assign author_image_class = ' rounded-full'
+  endif
+
+  assign has_text = false
+  if section.settings.subheading != blank or section.settings.heading != blank or section.settings.text != blank
+    assign has_text = true
+  endif
+-%}
+{%- capture sizes -%}
+  (min-width: {{ settings.page_width | plus: 40 }}px) {{ settings.page_width | times: image_width_percent | divided_by: 100 }}px, (min-width: 1024px) {{ image_width_percent }}vw, (min-width: 768px) 50vw, calc(100vw - 40px)
+{%- endcapture -%}
+
+<div class="x-container-testimonials x-pgw page-width" x-data="{ currentIndex: 0 }">
+  {%- if has_text or desktop_slider -%}
+    <div class="x-block-header flex gap-3 mb-6 md:mb-4{% if heading_alignment == 'center' %} flex-col items-center{% elsif heading_alignment == 'right' %} flex-row-reverse items-end justify-between{% else %} items-end justify-between{% endif %}">
+      {%- if has_text -%}
+        <div class="flex flex-col grow gap-3 min-w-0 text-{{ heading_alignment }}">
+          {%- if section.settings.subheading != blank -%}
+            <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
+              <p class="x-subheading p-break-words anm-move-up">{{ section.settings.subheading | escape }}</p>
+            </div>
+          {%- endif -%}
+          {%- if section.settings.heading != blank -%}
+            {%- assign heading_class = 'x-heading block p-break-words ' | append: section.settings.heading_style -%}
+            {% render 'heading-highlight',
+              headingId: section.id,
+              heading: section.settings.heading,
+              heading_tag: 'h2',
+              highlight_type: section.settings.highlight_type,
+              class: heading_class,
+              animation_heading: true
+            %}
+          {%- endif -%}
+          {%- if section.settings.text != blank -%}
+            <div class="rte p-break-words">{{ section.settings.text }}</div>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+      {%- if desktop_slider -%}
+        <div class="hidden md:flex items-center gap-3 shrink-0 h-12{% unless has_text %} ml-auto{% endunless %}">
+          <span x-text="currentIndex + 1">1</span>
+          <span class="block w-5 border-t border-solid border-(--color-text)" aria-hidden="true"></span>
+          <span>{{ block_count }}</span>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  {%- if block_count > 0 -%}
+    {%- comment -%} From 768px the slides are padded so that the shadow of the active card is not cut off {%- endcomment -%}
+    <div
+      id="{{ slider_id }}"
+      class="md:-ml-4 md:-mr-4{% if enable_slider %} x-splide splide visible overflow-hidden{% endif %}"
+      {% if enable_slider %}
+        x-intersect.once.margin.200px='$store.xSplide.load($el, {
+          "type": "loop",
+          "mediaQuery": "min",
+          "speed": 800,
+          "perPage": 1,
+          "perMove": 1,
+          "gap": 16,
+          "updateOnMove": true,
+          "pauseOnFocus": false,
+          "progressBar": {{ block_count }},
+          {% if mobile_pagination == 'dots' or desktop_pagination == 'dots' %}
+            "paginationScroll": true,
+          {% endif %}
+          {% if section.settings.auto_play %}
+            "autoplay": true,
+            "interval": {{ section.settings.change_slides_speed | times: 1000 }},
+          {% endif %}
+          "arrows": {% if mobile_pagination == 'arrows' %}true{% else %}false{% endif %},
+          "pagination": {% if mobile_pagination == 'dots' %}true{% else %}false{% endif %},
+          "breakpoints": {
+            768: {
+              "gap": 0,
+              "arrows": true,
+              "pagination": {% if desktop_pagination == 'dots' %}true{% else %}false{% endif %}
+            },
+            1024: {
+              {% if desktop_slider %}
+                "perPage": 2
+              {% else %}
+                "destroy": true
+              {% endif %}
+            }
+          },
+          "events": [
+            {
+              "event": "move",
+              "callback": (index) => { currentIndex = index; }
+            }
+          ]
+        })'
+      {% endif %}
+    >
+      <div class="relative">
+        <div class="{% if enable_slider %}splide__track{% endif %}{% if desktop_slider %} md:cursor-grab{% endif %}">
+          <div class="{% if enable_slider %}splide__list {% endif %}flex">
+            {%- for block in section.blocks -%}
+              {%- liquid
+                assign loading = 'lazy'
+                assign fetchpriority = 'auto'
+                if section.index <= 2 and forloop.first
+                  assign loading = 'eager'
+                  assign fetchpriority = 'high'
+                endif
+
+                assign has_image = false
+                assign panel_rounded_class = rounded_class
+                if block.settings.cards_image != blank
+                  assign has_image = true
+                  assign panel_rounded_class = content_rounded_class
+                endif
+
+                assign has_author = false
+                if block.settings.show_author_image or block.settings.author != blank or block.settings.author_note != blank
+                  assign has_author = true
+                endif
+
+                assign product = block.settings.product
+              -%}
+              <div
+                class="testimonial-slide{% if enable_slider %} splide__slide x-splide-slide{% endif %} shrink-0 flex flex-col md:flex-row md:gap-2 md:p-4 {{ slide_class }}"
+                x-slide-index="{{ forloop.index0 }}"
+                {% if request.design_mode and enable_slider %}
+                  @shopify:block:select="$el.closest('.splide').splide?.go({{ forloop.index0 }})"
+                {% endif %}
+                {{ block.shopify_attributes }}
+              >
+                {%- if has_image -%}
+                  <div
+                    class="testimonial-panel relative shrink-0 w-full md:w-[calc(50%-4px)] overflow-hidden{{ image_rounded_class }}"
+                    style="aspect-ratio: {{ section.settings.image_ratio_mobile }};"
+                  >
+                    <div class="absolute inset-0{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+                      {{
+                        block.settings.cards_image
+                        | image_url: width: 1500
+                        | image_tag:
+                          widths: '375, 450, 750, 900, 1100, 1500',
+                          sizes: sizes,
+                          loading: loading,
+                          fetchpriority: fetchpriority,
+                          class: 'w-full h-full object-cover image-hover',
+                          onload: "this.parentElement.classList.add('active', 'lazy_active')"
+                      }}
+                    </div>
+                  </div>
+                {%- endif -%}
+                <div class="testimonial-panel flex flex-col justify-between gap-6 grow min-w-0 p-6 border border-solid bg-(--color-background){% if has_image %} border-t-0 md:border-t{% endif %}{{ panel_rounded_class }}">
+                  <div>
+                    {%- if has_author -%}
+                      <div class="flex items-center gap-4 pb-4 mb-4 md:pb-5 md:mb-5 border-b border-solid">
+                        {%- if block.settings.show_author_image -%}
+                          <div class="flex items-center justify-center shrink-0 w-16 h-16 overflow-hidden bg-[#c9c9c9]{{ author_image_class }}">
+                            {%- if block.settings.author_image != blank -%}
+                              {{
+                                block.settings.author_image
+                                | image_url: width: 192
+                                | image_tag: widths: '64, 128, 192', sizes: '64px', loading: loading, class: 'w-full h-full object-cover'
+                              }}
+                            {%- else -%}
+                              {% render 'icon-placeholder', icon: 'icon-image-account' %}
+                            {%- endif -%}
+                          </div>
+                        {%- endif -%}
+                        {%- if block.settings.author != blank or block.settings.author_note != blank -%}
+                          <div class="flex flex-col gap-1 min-w-0">
+                            {%- if block.settings.author != blank -%}
+                              <div class="flex items-center gap-1">
+                                <p class="min-w-0 font-bold p-break-words">{{ block.settings.author | escape }}</p>
+                                {%- if block.settings.trust_badge -%}
+                                  <span class="w-4 h-4 shrink-0" aria-hidden="true">{% render 'icon-alls', icon: 'icon-check-circle' %}</span>
+                                {%- endif -%}
+                              </div>
+                            {%- endif -%}
+                            {%- if block.settings.author_note != blank -%}
+                              <div class="rte p-break-words">{{ block.settings.author_note }}</div>
+                            {%- endif -%}
+                          </div>
+                        {%- endif -%}
+                      </div>
+                    {%- endif -%}
+                    {%- if block.settings.custom_icon != blank -%}
+                      <div class="testimonial-icon flex mb-4 md:mb-5">{{ block.settings.custom_icon }}</div>
+                    {%- endif -%}
+                    {%- if block.settings.title != blank -%}
+                      <h3 class="x-heading h5 mb-1 md:mb-2 p-break-words">{{ block.settings.title | escape }}</h3>
+                    {%- endif -%}
+                    {%- if block.settings.text != blank -%}
+                      <div class="rte p-break-words overflow-y-auto scrollbar-body max-h-20 md:max-h-60 pr-2">{{ block.settings.text }}</div>
+                    {%- endif -%}
+                  </div>
+                  {%- if product != blank -%}
+                    {%- liquid
+                      assign quick_view_url = product.url | split: '?' | first
+                      assign option_id = section.id | append: '-' | append: product.id | append: '-' | append: block.id
+                      assign price_id = 'price-' | append: option_id
+                    -%}
+                    <div class="group flex items-center gap-3 p-3 bg-(--color-background-secondary){{ rounded_class }}">
+                      <a href="{{ product.url }}" class="block shrink-0 w-12 aspect-(--cpd-image-ratio) overflow-hidden{{ rounded_class }}" tabindex="-1" aria-hidden="true">
+                        {%- if product.featured_media != blank -%}
+                          {{
+                            product.featured_media
+                            | image_url: width: 144
+                            | image_tag: widths: '48, 96, 144', sizes: '48px', loading: 'lazy', class: 'w-full h-full object-cover image-hover'
+                          }}
+                        {%- else -%}
+                          <span class="flex items-center justify-center w-full h-full bg-[#c9c9c9]">
+                            {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
+                          </span>
+                        {%- endif -%}
+                      </a>
+                      <div class="flex flex-col gap-2 grow min-w-0">
+                        <a href="{{ product.url }}" class="x-card-title hover-text-link line-clamp-2 p-break-words text-(--color-heading)">{{ product.title | escape }}</a>
+                        {% render 'price', product: product, price_id: price_id, mini_card: true, price_class: 'flex flex-wrap' %}
+                      </div>
+                      {%- if section.settings.show_quickview -%}
+                        {%- comment -%} The card is too narrow for the button between 1024px and 1280px {%- endcomment -%}
+                        <div class="shrink-0 lg:max-xl:hidden">
+                          <button
+                            type="button"
+                            class="button button-solid button-disable-effect disable-action-btn-animation not-icon block w-9 h-9 p-2.5 cursor-pointer"
+                            aria-label="Quick view: {{ product.title | escape }}"
+                            x-show="$store.xQuickView && $store.xQuickView.enabled"
+                            x-cloak
+                            @click.prevent="$store.xQuickView && $store.xQuickView.open()"
+                            @mouseover="$store.xQuickView && $store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
+                            @focus="$store.xQuickView && $store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
+                          >
+                            <span class="block w-4 h-4">{% render 'icon-alls', icon: 'icon-search-quickview' %}</span>
+                          </button>
+                        </div>
+                      {%- endif -%}
+                    </div>
+                  {%- endif -%}
+                </div>
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+        {%- if enable_slider -%}
+          {%- liquid
+            assign show_mobile_arrows = false
+            if mobile_pagination == 'arrows'
+              assign show_mobile_arrows = true
+            endif
+          -%}
+          {% render 'carousel-arrows', show_desktop: true, show_mobile: show_mobile_arrows, class: controls_class %}
+        {%- endif -%}
+      </div>
+      {%- if mobile_pagination == 'dots' or desktop_pagination == 'dots' -%}
+        <div class="{% if mobile_pagination != 'dots' %}hidden md:block{% elsif desktop_pagination != 'dots' %}md:hidden{% endif %} {{ controls_class }}">
+          <ul class="splide__pagination pagination-dots static p-0 ml-auto mr-auto flex flex-nowrap mt-5 empty:hidden"></ul>
+        </div>
+      {%- endif -%}
+      {%- if mobile_pagination == 'line' or desktop_pagination == 'line' -%}
+        <div class="mt-5 ml-auto mr-auto md:w-3/4{% if mobile_pagination != 'line' %} hidden md:block{% elsif desktop_pagination != 'line' %} md:hidden{% endif %} {{ controls_class }}">
+          <div class="splide-progress w-full h-1 rounded-full overflow-hidden cursor-pointer bg-(--color-border)">
+            <div class="splide-progress-bar h-full rounded-full bg-(--color-text) transition-all duration-300" style="width: {{ 100.0 | divided_by: block_count }}%;"></div>
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .testimonial-icon > svg {
+    max-width: 100%;
+  }
+  @media (min-width: 768px) {
+    .testimonial-panel {
+      transition: box-shadow 0.3s ease-in-out;
+    }
+    .testimonial-slide.is-active .testimonial-panel {
+      box-shadow: 0 0 16px 0 color-mix(in srgb, var(--color-text) 16%, transparent);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Testimonials",
+  "tag": "section",
+  "class": "section section-testimonial x-section scheme-host section-padding",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "default": "Testimonials",
+      "label": "Heading"
+    },
+    {
+      "type": "select",
+      "id": "highlight_type",
+      "default": "underline",
+      "label": "Marker",
+      "options": [
+        {
+            "value": "underline",
+            "label": "Underline"
+        },
+        {
+            "value": "font_highlight",
+            "label": "Font highlight"
+        },
+        {
+            "value": "heavy_squiggle",
+            "label": "Heavy squiggle"
+        },
+        {
+            "value": "circle",
+            "label": "Circle"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "default": "left",
+      "label": "Heading alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Heading 1",
+          "group": "Headings"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2",
+          "group": "Headings"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3",
+          "group": "Headings"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4",
+          "group": "Headings"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5",
+          "group": "Headings"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6",
+          "group": "Headings"
+        }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_play",
+      "label": "Enable auto-play",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "change_slides_speed",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Change slides every",
+      "default": 5,
+      "visible_if": "{{ section.settings.auto_play }}"
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "options": [
+        {
+          "value": "100",
+          "label": "Square"
+        },
+        {
+          "value": "round",
+          "label": "Rounded"
+        }
+      ],
+      "default": "round",
+      "label": "Image style"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quickview",
+      "default": false,
+      "label": "Show Quick View button"
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "select",
+      "id": "image_ratio_mobile",
+      "label": "Card image ratio on mobile",
+      "options": [
+        {
+          "value": "1/1",
+          "label": "Square (1:1)"
+        },
+        {
+          "value": "4/3",
+          "label": "Landscape (4:3)"
+        },
+        {
+          "value": "2/3",
+          "label": "Portrait (2:3)"
+        },
+        {
+          "value": "16/9",
+          "label": "Wide (16:9)"
+        },
+        {
+          "value": "3/4",
+          "label": "Standard (3:4)"
+        }
+      ],
+      "default": "1/1"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "testimonial",
+      "name": "Testimonial",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "cards_image",
+          "label": "Card image"
+        },
+        {
+          "type": "html",
+          "id": "custom_icon",
+          "label": "Custom icon (SVG code)"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "default": "Testimonials",
+          "label": "Title"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "default": "<p>Add customer reviews and testimonials to showcase your store's happy customers</p>",
+          "label": "Text"
+        },
+        {
+          "type": "image_picker",
+          "id": "author_image",
+          "label": "Author image"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_author_image",
+          "label": "Show image",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "trust_badge",
+          "default": false,
+          "label": "Trust badge"
+        },
+        {
+          "type": "text",
+          "id": "author",
+          "default": "Add a caption",
+          "label": "Caption"
+        },
+        {
+          "type": "richtext",
+          "id": "author_note",
+          "label": "Additional text"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Testimonials",
+      "category": "Brand Trust",
+      "blocks": [
+        {
+          "type": "testimonial"
+        },
+        {
+          "type": "testimonial"
+        },
+        {
+          "type": "testimonial"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

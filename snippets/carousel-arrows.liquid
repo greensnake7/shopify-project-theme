@@ -1,0 +1,29 @@
+{%- liquid
+  assign container_class = 'hidden'
+  if show_desktop and show_mobile
+    assign container_class = 'block'
+  elsif show_desktop
+    assign container_class = 'hidden md:block'
+  elsif show_mobile
+    assign container_class = 'md:hidden'
+  endif
+  assign arrow_class = 'button-arrow md:absolute z-20 md:top-1/2 md:-translate-y-1/2 rounded-full w-10 h-10 p-3 max-lg:text-(--color-text)! max-lg:bg-(--color-background)! disabled:cursor-not-allowed disabled:opacity-30 relative'
+-%}
+<div class="{{ container_class }}{% if class != blank %} {{ class }}{% endif %}">
+  <div class="splide__arrows carousel-arrows md:mt-0!">
+    <button
+      type="button"
+      class="splide__arrow splide__arrow--prev {{ arrow_class }} left-0 md:-translate-x-full md:duration-200 md:ease-in-out"
+      aria-label="{{ 'accessibility.previous_slide' | t }}"
+    >
+      {% render 'icon-alls', icon: 'chevron-right' %}
+    </button>
+    <button
+      type="button"
+      class="splide__arrow splide__arrow--next {{ arrow_class }} right-0 md:translate-x-full md:duration-200 md:ease-in-out"
+      aria-label="{{ 'accessibility.next_slide' | t }}"
+    >
+      {% render 'icon-alls', icon: 'chevron-right' %}
+    </button>
+  </div>
+</div>

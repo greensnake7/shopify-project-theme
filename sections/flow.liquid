@@ -1,9 +1,3 @@
-{%- comment -%}
-  Animations of the original section that the theme does not have yet:
-  - animate_transition_slide__image: image reveal when the active step changes. Steps switch instantly for now;
-    images only use the theme's animate_transition_card__image zoom when they load.
-  - animate-Xpulse: pulsing skeleton while media loads. media-video.liquid sets the class, but no CSS defines it.
-{%- endcomment -%}
 {%- liquid
   assign step_count = section.blocks.size
   assign show_steps = section.settings.show_steps
@@ -77,6 +71,25 @@
       height: {{ section.settings.desktop_height }};
     }
   }
+  #x-flow-{{ section.id }} .animate_transition_slide__image {
+    transform: scale(1.2);
+    transition: transform var(--transition-slideshow) ease-in;
+  }
+  #x-flow-{{ section.id }} .active.animate_transition_slide__image {
+    transform: scale(1);
+  }
+  {%- comment -%} Steps are toggled with display, so the zoom needs a starting style to replay on each change {%- endcomment -%}
+  @starting-style {
+    #x-flow-{{ section.id }}.is-changed .active.animate_transition_slide__image {
+      transform: scale(1.2);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #x-flow-{{ section.id }} .animate_transition_slide__image {
+      transform: none;
+      transition: none;
+    }
+  }
   {%- if auto_play -%}
     #x-flow-{{ section.id }} .x-flow-progress > span {
       transform: scaleX(0);
@@ -95,7 +108,7 @@
 {%- capture flow_heading -%}
   {%- if section.settings.subheading != blank -%}
     <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
-      <p class="x-subheading break-words anm-move-up">{{ section.settings.subheading | escape }}</p>
+      <p class="x-subheading wrap-break-word anm-move-up">{{ section.settings.subheading | escape }}</p>
     </div>
   {%- endif -%}
   {%- if section.settings.heading != blank -%}
@@ -110,7 +123,7 @@
     %}
   {%- endif -%}
   {%- if section.settings.text != blank -%}
-    <div class="rte break-words">{{ section.settings.text }}</div>
+    <div class="rte wrap-break-word">{{ section.settings.text }}</div>
   {%- endif -%}
 {%- endcapture -%}
 
@@ -127,6 +140,7 @@
       class="md:grid md:grid-cols-5{{ rounded_class }}"
       x-data="{
         active: {% if section.settings.open_first_tab %}1{% else %}0{% endif %},
+        changed: false,
         playing: false,
         visible: false,
         hovered: false,
@@ -161,6 +175,8 @@
           clearTimeout(this.timer);
         }
       }"
+      x-init="$watch('active', () => changed = true)"
+      :class="changed && 'is-changed'"
       {% if auto_play %}
         x-intersect:enter="visible = true; run()"
         x-intersect:leave="visible = false; run()"
@@ -248,7 +264,7 @@
                 {% endif %}
               >
                 {%- if block.settings.subheading != blank -%}
-                  <p class="x-subheading break-words mb-1.5{% if show_steps %} col-start-2{% endif %}">{{ block.settings.subheading | escape }}</p>
+                  <p class="x-subheading wrap-break-word mb-1.5{% if show_steps %} col-start-2{% endif %}">{{ block.settings.subheading | escape }}</p>
                 {%- endif -%}
                 {%- if show_steps -%}
                   <span class="col-start-1 p1 text-(--color-heading)" aria-hidden="true">
@@ -256,7 +272,7 @@
                   </span>
                 {%- endif -%}
                 <div class="flex items-center gap-4{% if show_steps %} col-start-2{% endif %}{% if content_alignment == 'right' %} flex-row-reverse{% endif %}">
-                  <h3 class="x-heading h4 grow min-w-0 break-words">{{ step_heading | escape }}</h3>
+                  <h3 class="x-heading h4 grow min-w-0 wrap-break-word">{{ step_heading | escape }}</h3>
                   {%- if block.settings.image_heading != blank -%}
                     <span
                       class="block h-11 shrink-0 overflow-hidden{% if block.settings.image_style_heading == 'rounded' %} rounded-full{% else %}{{ rounded_class }}{% endif %}"
@@ -280,7 +296,7 @@
               >
                 <div class="flex flex-col gap-4 md:gap-6{% if block.settings.description != blank or block.settings.button_text != blank %} pt-4 md:pt-6{% endif %}">
                   {%- if block.settings.description != blank -%}
-                    <div class="break-words">
+                    <div class="wrap-break-word">
                       {% render 'truncate-text',
                         number_of_lines_shown: lines_shown,
                         blockID: block.id,
@@ -300,7 +316,7 @@
                         {% else %}
                           role="link" aria-disabled="true"
                         {% endif %}
-                        class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} inline-block pl-4 pr-4 lg:pl-6 lg:pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3 cursor-pointer break-words{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+                        class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} inline-block pl-4 pr-4 lg:pl-6 lg:pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3 cursor-pointer wrap-break-word{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
                       >
                         {% render 'button-label', button_label: block.settings.button_text, show_button_style: button_style %}
                       </a>
@@ -326,7 +342,7 @@
       </div>
 
       <div class="hidden md:block {{ media_col_class }}">
-        <div class="x-flow-media md:sticky md:top-[var(--height-header,0px)]">
+        <div class="x-flow-media md:sticky md:top-(--height-header,0px)">
           {%- for block in section.blocks -%}
             {%- liquid
               assign loading = 'lazy'
