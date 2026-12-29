@@ -12,7 +12,10 @@ requestAnimationFrame(() => {
       currentVariant: '',
       cachedResults: [],
       cachedfetch: [],
-      loadingUrls: [],
+      activeUrl: '',
+      chooseOptionRequests: {},
+      activeChooseOptionUrl: '',
+      listenersAdded: false,
       loadedChooseOptions: [],
       loadedChooseOptionsID: [],
       selected: false,
@@ -68,6 +71,8 @@ requestAnimationFrame(() => {
         });
       },
       addListener() {
+        if (this.listenersAdded) return;
+        this.listenersAdded = true;
         document.addEventListener('cart:items-changed', () => {
           this.cachedResults = [];
         });
@@ -82,48 +87,60 @@ requestAnimationFrame(() => {
       },
       load(url, el, optionId) {
         this.loading = true;
+        if (!this.show) this.buttonQuickView = el;
 
         requestAnimationFrame(() => {
-          setTimeout(() => { 
-            if (this.buttonQuickView == '') {
-              this.buttonQuickView = el;
-            }
-            let variant = document.getElementById('current-variant-' + optionId)?.innerText;
-            let productUrl = variant?`${url}?variant=${variant}&section_id=${this.sectionId}`:`${url}?section_id=${this.sectionId}`;
+          setTimeout(() => {
+            const variant = document.getElementById('current-variant-' + optionId)?.innerText;
+            let productUrl = variant ? `${url}?variant=${variant}&section_id=${this.sectionId}` : `${url}?section_id=${this.sectionId}`;
             productUrl = productUrl.replace(/\s+/g, '');
-            
+            this.activeUrl = productUrl;
+
             if (this.cachedResults[productUrl]) {
-              document.getElementById('quickview-product-content').innerHTML = this.cachedResults[productUrl];
-              this.loading = false;
-              this.applyBundleLabel();
-              return true;
+              this.renderQuickView(url, this.cachedResults[productUrl]);
+              return;
             }
-            if (this.cachedfetch[productUrl]) return true;
+            if (this.cachedfetch[productUrl]) return;
             this.cachedfetch[productUrl] = true;
             fetch(productUrl)
-              .then(reponse => {
-                return reponse.text();
+              .then((response) => {
+                if (!response.ok) throw new Error(`Quick view request failed: ${response.status}`);
+                return response.text();
               })
               .then((response) => {
-                const parser = new DOMParser();
-                const content = parser.parseFromString(response,'text/html').getElementById("quickview-product-content").innerHTML;
-                document.getElementById('quickview-product-content').innerHTML = content;
+                const content = new DOMParser().parseFromString(response, 'text/html').getElementById('quickview-product-content')?.innerHTML;
+                if (!content) throw new Error('Quick view content not found');
                 this.cachedResults[productUrl] = content;
-                this.applyBundleLabel();
-                document.dispatchEvent(new CustomEvent("quickview:loaded", {
-                  detail: {
-                    productUrl: url
-                  }
-                }));
+                // Another product may have been requested while this one was loading
+                if (this.activeUrl === productUrl) this.renderQuickView(url, content);
+              })
+              .catch((error) => {
+                console.error(error);
+                if (this.activeUrl !== productUrl) return;
+                if (this.show) {
+                  window.location.href = url;
+                  return;
+                }
+                const container = document.getElementById('quickview-product-content');
+                if (container) container.innerHTML = '';
+                this.loading = false;
               })
               .finally(() => {
-                this.loading = false;
                 this.cachedfetch[productUrl] = false;
-              })
-
-            return true;
+              });
           }, 0)
         });
+      },
+      renderQuickView(url, content) {
+        const container = document.getElementById('quickview-product-content');
+        if (container) container.innerHTML = content;
+        this.loading = false;
+        this.applyBundleLabel();
+        document.dispatchEvent(new CustomEvent("quickview:loaded", {
+          detail: {
+            productUrl: url
+          }
+        }));
       },
       getChooseOptionsPanel(el, optionId) {
         const id = 'choose-options-' + optionId;
@@ -139,108 +156,83 @@ requestAnimationFrame(() => {
         card.insertBefore(panel, anchor || null);
         return panel;
       },
-      async loadChooseOptions(url, el, optionId, index) {
-        setTimeout(async () => {
-          let urlProduct = `${url}?section_id=choose-option&page=${index}`;
-
-          const panel = this.getChooseOptionsPanel(el, optionId);
-          let destinationElm = panel?.querySelector('.choose-options');
-          let destinationElmMobile = document.getElementById('choose-options-mobile');
-          let loadingEl = panel?.querySelector('.icon-loading');
-
-          if (this.loadedChooseOptions[urlProduct]) {
-            if (window.xViewport.innerWidth > 767) {
-              if (!panel?.querySelector('.choose-options-content')) {
-                destinationElm && (destinationElm.innerHTML = this.loadedChooseOptions[urlProduct]);
-                destinationElmMobile && (destinationElmMobile.innerHTML = '');  
-              }
-              if (destinationElm) {
-                if (destinationElm.querySelector(".add_to_cart_button")) {
-                  destinationElm.querySelector(".add_to_cart_button").style.display="block";
-                }
-                if (destinationElm.querySelector(".label-btn-quickview")) {
-                  destinationElm.querySelector(".label-btn-quickview").style.display="none";
-                }
-              }
-            } else {
-              if (!el.closest('.card-product').querySelector('#choose-options-mobile')) {
-                destinationElmMobile && (destinationElmMobile.innerHTML = this.loadedChooseOptions[urlProduct]);
-                destinationElm && (destinationElm.innerHTML = '');
-              }
-              if (destinationElmMobile) {
-                if (destinationElmMobile.querySelector(".add_to_cart_button")) {
-                  destinationElmMobile.querySelector(".add_to_cart_button").style.display="block";
-                }
-                if (destinationElmMobile.querySelector(".label-btn-quickview")) {
-                  destinationElmMobile.querySelector(".label-btn-quickview").style.display="none";
-                }
-              }
-            }
-            requestAnimationFrame(() => {
-              this.syncChooseOptionSelection(el.closest('.card-product'), window.xViewport.innerWidth > 767 ? destinationElm : destinationElmMobile);
+      fetchChooseOptions(urlProduct) {
+        if (this.loadedChooseOptions[urlProduct]) return Promise.resolve(this.loadedChooseOptions[urlProduct]);
+        if (!this.chooseOptionRequests[urlProduct]) {
+          this.chooseOptionRequests[urlProduct] = fetch(urlProduct)
+            .then((response) => {
+              if (!response.ok) throw new Error(`Choose options request failed: ${response.status}`);
+              return response.text();
+            })
+            .then((text) => {
+              const content = new DOMParser().parseFromString(text, 'text/html').getElementById('choose-options-content')?.innerHTML;
+              if (!content) throw new Error('Choose options content not found');
+              this.loadedChooseOptions[urlProduct] = content;
+              return content;
+            })
+            .finally(() => {
+              delete this.chooseOptionRequests[urlProduct];
             });
-            return true;
-          }
-          
-          try {
-            if (loadingEl) {
-              loadingEl.classList.remove('hidden');
-            }
+        }
+        return this.chooseOptionRequests[urlProduct];
+      },
+      showChooseOptionButton(container) {
+        const addToCartBtn = container?.querySelector('.add_to_cart_button');
+        const iconBtn = container?.querySelector('.label-btn-quickview');
+        if (addToCartBtn) addToCartBtn.style.display = 'block';
+        if (iconBtn) iconBtn.style.display = 'none';
+      },
+      loadChooseOptions(url, el, optionId, index) {
+        setTimeout(async () => {
+          const urlProduct = `${url}?section_id=choose-option&page=${index}`;
+          const panel = this.getChooseOptionsPanel(el, optionId);
+          const destinationElm = panel?.querySelector('.choose-options');
+          const destinationElmMobile = document.getElementById('choose-options-mobile');
+          const loadingEl = panel?.querySelector('.icon-loading');
+          const isCached = !!this.loadedChooseOptions[urlProduct];
+          this.activeChooseOptionUrl = urlProduct;
+
+          if (!isCached) {
+            loadingEl?.classList.remove('hidden');
             this.loadingChooseOption = true;
-            if (!this.loadingUrls.includes(urlProduct)) {
-              this.loadingUrls.push(urlProduct);
-              await fetch(urlProduct).then((response) => response.text()).then((content) => {
-                const parser = new DOMParser();
-                const parsedContent = parser.parseFromString(content, 'text/html').getElementById("choose-options-content").innerHTML;
-                
-                if (parsedContent) {
-                  if (window.xViewport.innerWidth > 767) {
-                    destinationElmMobile && (destinationElmMobile.innerHTML = '');
-                    destinationElm && (destinationElm.innerHTML = parsedContent);
-                  } else {
-                    destinationElmMobile && (destinationElmMobile.innerHTML = parsedContent);
-                    destinationElm && (destinationElm.innerHTML = '');
-                  }
-                  this.loadedChooseOptions[urlProduct] = parsedContent;
-                }
-                if (loadingEl) {
-                  loadingEl.classList.add('hidden');
-                }  
-              }).finally(() => {
-                const index = this.loadingUrls.indexOf(urlProduct);
-                if (index !== -1) this.loadingUrls.splice(index, 1);  
-                if (window.xViewport.innerWidth > 767) {
-                  if (destinationElm) {
-                    if (destinationElm.querySelector(".add_to_cart_button")) {
-                      destinationElm.querySelector(".add_to_cart_button").style.display="block";
-                    }
-                    if (destinationElm.querySelector(".label-btn-quickview")) {
-                      destinationElm.querySelector(".label-btn-quickview").style.display="none";
-                    }
-                  }
-                } else {
-                  if (destinationElmMobile) {
-                    if (destinationElmMobile.querySelector(".add_to_cart_button")) {
-                      destinationElmMobile.querySelector(".add_to_cart_button").style.display="block";
-                    }
-                    if (destinationElmMobile.querySelector(".label-btn-quickview")) {
-                      destinationElmMobile.querySelector(".label-btn-quickview").style.display="none";
-                    }
-                  }
-                }
-                requestAnimationFrame(() => {
-                  this.syncChooseOptionSelection(el.closest('.card-product'), window.xViewport.innerWidth > 767 ? destinationElm : destinationElmMobile);
-                });
-                document.dispatchEvent(new CustomEvent("quickview:loaded", {
-                  detail: {
-                    productUrl: url
-                  }
-                }));  
-              });
+          }
+
+          try {
+            const content = await this.fetchChooseOptions(urlProduct);
+            const isDesktop = window.xViewport.innerWidth > 767;
+            const destination = isDesktop ? destinationElm : destinationElmMobile;
+            // The mobile popup is shared by every card, only the last requested product may fill it
+            if (!destination || (!isDesktop && this.activeChooseOptionUrl !== urlProduct)) return;
+
+            const isRendered = isDesktop
+              ? destination.querySelector('.choose-options-content')
+              : this.openPopupMobile && destination.dataset.url === urlProduct && destination.querySelector('.choose-options-content');
+            if (!isRendered) {
+              const other = isDesktop ? destinationElmMobile : destinationElm;
+              if (other) other.innerHTML = '';
+              destination.innerHTML = content;
+              destination.dataset.url = urlProduct;
             }
-            this.loadingChooseOption = false;
+            this.showChooseOptionButton(destination);
+            requestAnimationFrame(() => {
+              this.syncChooseOptionSelection(el.closest('.card-product'), destination);
+            });
+            if (!isCached) {
+              document.dispatchEvent(new CustomEvent("quickview:loaded", {
+                detail: {
+                  productUrl: url
+                }
+              }));
+            }
           } catch (error) {
-            console.log(error);
+            console.error(error);
+            // Nothing to show in an opened popup, fall back to the product page
+            if (this.activeChooseOptionUrl === urlProduct && (this.openPopupMobile || panel?.offsetParent)) {
+              window.location.href = url;
+            }
+          } finally {
+            loadingEl?.classList.add('hidden');
+            if (this.activeChooseOptionUrl === urlProduct) this.loadingChooseOption = false;
           }
         }, 0)
       },
@@ -293,32 +285,19 @@ requestAnimationFrame(() => {
       },
       showChooseOption(id, el) {
         const isDesktop = window.xViewport.innerWidth > 767;
-        this.chooseOptionTrigger = el;
-        this.openPopupMobile = true;
         const product = el.closest(".card-product");
+        this.chooseOptionTrigger = el;
+        this.openPopupMobile = !isDesktop;
         this.chooseOptionCard = product;
-        const destinationElm = this.getChooseOptionsPanel(el, id)?.querySelector('.choose-options') || product.querySelector('.choose-options');
-        const destinationElmMobile = document.getElementById('choose-options-mobile');
-        const addToCartBtn = destinationElm?.querySelector('.add_to_cart_button');
-        const iconAddToCartBtn = destinationElm?.querySelector('.label-btn-quickview');
-        const addToCartBtnMobile = destinationElmMobile?.querySelector('.add_to_cart_button');
-        const iconAddToCartBtnMobile = destinationElmMobile?.querySelector('.label-btn-quickview');
+        const destinationElm = this.getChooseOptionsPanel(el, id)?.querySelector('.choose-options') || product?.querySelector('.choose-options');
+        const destination = isDesktop ? destinationElm : document.getElementById('choose-options-mobile');
 
-        if(addToCartBtn && iconAddToCartBtn && isDesktop){
-          addToCartBtn.style.display="block"
-          iconAddToCartBtn.style.display="none"
-        }else if(addToCartBtnMobile && iconAddToCartBtnMobile){
-          addToCartBtnMobile.style.display="block"
-          iconAddToCartBtnMobile.style.display="none"
-        }
+        this.showChooseOptionButton(destination);
         requestAnimationFrame(() => {
-          this.syncChooseOptionSelection(product, isDesktop ? destinationElm : destinationElmMobile);
+          this.syncChooseOptionSelection(product, destination);
         });
         const panel = isDesktop && destinationElm ? destinationElm.closest('[id^="choose-options-"]') : null;
-        if (panel) {
-          this.chooseOptionPanel = panel.id;
-        } else if (!isDesktop) {
-        }
+        if (panel) this.chooseOptionPanel = panel.id;
         document.dispatchEvent(new CustomEvent("quickview:open"));
       },
       syncChooseOptionSelection(cardEl, destinationEl) {
@@ -393,8 +372,7 @@ requestAnimationFrame(() => {
       clickInsideQuickView(evt, $el) {
         if(this.isMiniCart) {
           evt.stopPropagation();
-          this.show = false;
-          Alpine.store('xOverlay').close();
+          this.close();
         }
       },
       clickInsideContentQuickView(evt) {

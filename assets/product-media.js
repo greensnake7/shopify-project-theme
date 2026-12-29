@@ -103,7 +103,7 @@ if (!window.XTheme.loadedScript.has('product-media.js')) {
         },
         zoomClose() {
           this.zoomIsOpen = false;
-          Alpine.store('xOverlay').close();
+          if (!Alpine.store('xQuickView')?.show) Alpine.store('xOverlay').close();
         },
         
         videoHandleIntersect() {

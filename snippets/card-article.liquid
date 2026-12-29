@@ -1,0 +1,118 @@
+{%- liquid
+  assign content_alignment = content_alignment | default: settings.info_alignment_card_product
+  assign show_image = show_image | default: true, allow_false: true
+  assign show_excerpt = show_excerpt | default: true, allow_false: true
+  assign columns_desktop = columns_desktop | default: 4
+  assign column_mobile = column_mobile | default: 1
+  assign is_article = false
+  if item.object_type == 'article' or blog != blank
+    assign is_article = true
+  endif
+  assign card_image = nil
+  if is_article
+    assign card_image = item.image
+    assign card_excerpt = item.excerpt_or_content
+  else
+    assign card_excerpt = item.content
+  endif
+  assign card_excerpt = card_excerpt | strip_html | strip | truncatewords: 25
+  assign has_author = false
+  if show_author and is_article and item.author != blank
+    assign has_author = true
+  endif
+  assign has_date = false
+  if show_date and is_article
+    assign has_date = true
+  endif
+  assign has_name = false
+  if show_name and blog != blank
+    assign has_name = true
+  endif
+  assign has_comments = false
+  if show_comment_counts and item.comments_count > 0 and blog.comments_enabled?
+    assign has_comments = true
+  endif
+  assign has_meta = false
+  if has_date or has_author or has_name
+    assign has_meta = true
+  endif
+-%}
+<div class="card-product card flex flex-col relative h-full{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
+  {%- if show_badge -%}
+    <p class="{% if settings.edges_type == 'rounded_corners' %}rounded {% endif %}absolute top-2 left-2 z-10 px-2 text-normal py-1 uppercase bg-(--color-label-background) text-(--color-label-text)">Blog</p>
+  {% endif %}
+  {%- if show_image -%}
+    <a
+      href="{{ item.url }}"
+      class="group block relative overflow-hidden disable-effect{% if image_ratio == blank %} aspect-(--cpd-image-ratio){% endif %} shadow-[0px_0px_12px_0px_color-mix(in_srgb,var(--color-border)_50%,transparent)]{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %} {% if blog %}rounded-b-none{% endif %}"
+      {% if image_ratio != blank %}style="aspect-ratio: {{ image_ratio }};"{% endif %}
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      {%- if card_image != blank -%}
+        {%- capture sizes -%}
+          (min-width: 1024px) calc(100vw / {{ columns_desktop }}), (min-width: 768px) 50vw, calc(100vw / {{ column_mobile }})
+        {%- endcapture -%}
+        {{
+          card_image
+          | image_url: width: 1100
+          | image_tag:
+            widths: '250, 350, 450, 750, 900, 1100',
+            sizes: sizes,
+            loading: 'lazy',
+            alt: '',
+            class: 'w-full h-full object-cover image-hover'
+        }}
+      {%- else -%}
+        <div class="bg-[#c9c9c9] w-full h-full flex items-center justify-center">
+          {%- render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full' -%}
+        </div>
+      {%- endif -%}
+    </a>
+  {%- endif -%}
+  <div class="grow pt-7 {% if blog %}px-7 pb-7 bg-[color-mix(in_srgb,var(--color-background-secondary)_50%,transparent)] {% if settings.edges_type == 'rounded_corners' %}{% if show_image %}rounded-b-[10px]{% else %}rounded-[10px]{% endif %}{% endif %}{% endif %} text-{{ content_alignment }}">
+    {%- if has_name -%}
+      <p class="line-clamp-1">{{ blog.title | escape }}</p>
+    {%- endif -%}
+    <p class="card__heading h5 mb-2.5">
+      <a href="{{ item.url }}" class="text-(--color-heading) hover:text-(--color-link) cursor-pointer duration-200 p-break-words">
+        {{- item.title | escape -}}
+      </a>
+    </p>
+    {%- if has_meta or has_comments -%}
+      <p class="mb-2.5 p-break-words">
+        {%- if has_author -%}
+          <span class="mr-2">by <span class="font-bold">{{ item.author | escape }}</span></span>
+        {%- endif -%}
+        {%- if has_date -%}
+          <span>on {{ item.published_at | time_tag: format: 'date' }}</span>
+        {%- endif -%}
+        {%- if has_comments -%}
+          <span class="inline-flex items-center align-middle{% if has_meta %} border-l border-solid pl-2{% endif %}{% if has_date %} ml-2{% endif %}">
+            <span class="w-4 h-4">{% render 'icon-alls', icon: 'icon-comment' %}</span>
+            <span class="text-normal pl-1">{{ item.comments_count }}</span>
+          </span>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
+    {%- if show_excerpt and card_excerpt != blank -%}
+      <p class="{% if blog %}line-clamp-4{% else %}line-clamp-2{% endif %} p-break-words">{{ card_excerpt }}</p>
+    {%- endif -%}
+    {%- if show_tag and blog != blank and item.tags.size > 0 -%}
+      <p class="text-normal border-t border-solid mt-4 pt-4 p-break-words">
+        {%- for tag in item.tags -%}
+          <a href="{{ blog.url }}/tagged/{{ tag | handle }}" class="inline-block hover:text-(--color-link) duration-200{% unless forloop.last %} mr-2{% endunless %}">
+            {{- tag | escape -}}
+          </a>
+        {%- endfor -%}
+      </p>
+    {%- endif -%}
+    {%- if show_read_more and read_more_label != blank -%}
+      <div class="mt-4">
+        <a href="{{ item.url }}" class="button button-text-link" aria-label="{{ read_more_label | escape }}: {{ item.title | escape }}">
+          {% render 'button-label', button_label: read_more_label, show_button_style: 'text-link' %}
+        </a>
+      </div>
+    {%- endif -%}
+  </div>
+</div>

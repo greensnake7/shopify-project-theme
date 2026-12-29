@@ -131,6 +131,7 @@ requestAnimationFrame(() => {
       productTypeSelected: productTypeSelected,
       showSuggest: false,
       loading: false,
+      activeQuery: '',
       open(refName) {
         this.$refs[refName]?.classList.remove("popup-hidden");
         const input_search = document.getElementById('search-in-modal');
@@ -153,6 +154,8 @@ requestAnimationFrame(() => {
             } else {
               this.showSuggest = true;
               this.result = "";
+              this.activeQuery = '';
+              this.loading = false;
             }
           }, 300);
         };
@@ -164,7 +167,10 @@ requestAnimationFrame(() => {
 
         const queryKey = q.replace(" ", "-").toLowerCase() + '_' + limit;
 
+        this.activeQuery = queryKey;
+
         if (this.cachedResults[queryKey]) {
+          this.loading = false;
           this.result = this.cachedResults[queryKey];
           return;
         }
@@ -173,18 +179,23 @@ requestAnimationFrame(() => {
         const field = "author,body,product_type,tag,title,variants.barcode,variants.sku,variants.title,vendor"
         fetch(`${Shopify.routes.root}search/suggest?q=${encodeURIComponent(q)}&${encodeURIComponent('resources[type]')}=${encodeURIComponent(type)}&${encodeURIComponent('resources[options][fields]')}=${encodeURIComponent(field)}&${encodeURIComponent('resources[limit]')}=${encodeURIComponent(limit)}&section_id=predictive-search`)
           .then((response) => {
+            if (!response.ok) throw new Error(`Search request failed: ${response.status}`);
             return response.text();
           })
           .then((response) => {
             const parser = new DOMParser();
             const text = parser.parseFromString(response, 'text/html');
-            this.result = text.getElementById("shopify-section-predictive-search").innerHTML;
-            this.cachedResults[queryKey] = this.result;
+            const result = text.getElementById("shopify-section-predictive-search")?.innerHTML || '';
+            this.cachedResults[queryKey] = result;
+            // A newer keyword may have been searched while this one was loading
+            if (this.activeQuery === queryKey) this.result = result;
           })
           .catch((error) => {
-            throw error;
+            console.error(error);
+          })
+          .finally(() => {
+            if (this.activeQuery === queryKey) this.loading = false;
           });
-        this.loading = false;
       },
       setProductType(value, input) {
         this.productTypeSelected = value;
@@ -241,7 +252,7 @@ requestAnimationFrame(() => {
           case 'amount_no_decimals_with_comma_separator':
             value = this.formatWithDelimiters(amount, 0, '.', ',');
             break;
-          case 'amount_with_apostrophe_separator ':
+          case 'amount_with_apostrophe_separator':
             value = this.formatWithDelimiters(amount, 2, "'", '.');
             break;
           case 'amount_no_decimals_with_space_separator':
@@ -779,16 +790,16 @@ requestAnimationFrame(() => {
       customFieldInitOpened: false,
       updateItemQty(itemId, line, inventory_policy, track_inventory, maxQty, willRemoveInsurance) {
         let qty = parseInt(document.getElementById(`cart-qty-${itemId}`).value);
+        if (willRemoveInsurance && qty <= 0) {
+          this.clearCart(itemId);
+          return;
+        }
         if (this.validateQty(qty)) {
           if (track_inventory || inventory_policy !== "continue") {
             this._postUpdateItem(itemId, line, qty, maxQty);
           } else {
             this._postUpdateItem(itemId, line, qty, qty);
           }
-        }
-        if (willRemoveInsurance && qty <= 0) {
-          this.clearCart(itemId);
-          return;
         }
       },
       minusItemQty(itemId, line, inventory_policy, track_inventory, maxQty, willRemoveInsurance) {
@@ -798,16 +809,16 @@ requestAnimationFrame(() => {
             qty -= 1;
             document.getElementById(`cart-qty-${itemId}`).value = qty;
           }
+          if (willRemoveInsurance && qty <= 0) {
+            this.clearCart(itemId);
+            return;
+          }
 
           if (track_inventory || inventory_policy !== "continue") {
             this._postUpdateItem(itemId, line, qty, maxQty);
           } else {
             this._postUpdateItem(itemId, line, qty, qty);
           }
-        }
-        if (willRemoveInsurance && qty <= 0) {
-          this.clearCart(itemId);
-          return;
         }
       },
       plusItemQty(itemId, line, inventory_policy, track_inventory, maxQty) {
@@ -838,12 +849,21 @@ requestAnimationFrame(() => {
         if (isShippingInsurance) {
           Alpine.store('xPopupInsurance').loading = true;
         };
-        clearTimeout(this.t);
+        // Only the previous update of the same item is replaced, other items keep theirs
+        pendingLineUpdates.forEach((pending) => {
+          if (pending.itemId !== itemId) return;
+          clearTimeout(pending.timer);
+          pendingLineUpdates.delete(pending);
+        });
+        const update = { itemId: itemId, line: Number(line), timer: null };
+        pendingLineUpdates.add(update);
 
         const func = async () => {
           this.loading = true;
 
           return Alpine.store('xCartHelper').withCartLock(() => {
+            if (!pendingLineUpdates.delete(update)) return;
+            line = update.line;
             let removeEl = document.getElementById(`remove-${itemId}`);
             if(removeEl){
               removeEl.style.display = 'none';
@@ -874,8 +894,19 @@ requestAnimationFrame(() => {
                 this.updateCart(line, itemId);
               } else {
                 parsedState.items.forEach(item => { productIds.push(item.product_id); });
+                if (Number(qty) === 0) {
+                  // The lines below the removed one move up
+                  pendingLineUpdates.forEach((pending) => {
+                    if (pending.line > line) pending.line -= 1;
+                  });
+                }
                 this.updateCartUI(parsedState, itemId, line, qty);
               }
+            })
+            .catch((error) => {
+              console.error('Error:', error);
+              this._addErrorMessage(itemId, window.XTheme.cart_error);
+              this.updateCart(line, itemId);
             })
             .finally(() => {
               productIds.forEach(id => { document.dispatchEvent(new CustomEvent(`product-card:clear:${id}`)); });
@@ -886,7 +917,7 @@ requestAnimationFrame(() => {
           });
         }
 
-        this.t = setTimeout(() => {
+        update.timer = setTimeout(() => {
           func();
         }, wait);
       },
@@ -894,6 +925,7 @@ requestAnimationFrame(() => {
         const items = document.querySelectorAll('.cart-item');
         if (parsedState.errors) {
           this._addErrorMessage(itemId, parsedState.errors);
+          this._resetItemLoading(itemId);
           return;
         }
         Alpine.store('xCartHelper').reRenderSections(parsedState.sections);
@@ -919,14 +951,12 @@ requestAnimationFrame(() => {
           }
           this._addErrorMessage(itemId, message);
         }
-        const loadingEl = document.getElementById(`loading-${itemId}`);
+        this._resetItemLoading(itemId);
+      },
+      _resetItemLoading(itemId) {
         const removeEl = document.getElementById(`remove-${itemId}`);
-        if(removeEl){
-          removeEl.style.display = 'block';
-        }
-        if (loadingEl) {
-          loadingEl.classList.add('hidden');
-        }
+        if (removeEl) removeEl.style.display = 'block';
+        document.getElementById(`loading-${itemId}`)?.classList.add('hidden');
         this.loading = false;
       },
       updateCart(line, itemId) {
@@ -969,20 +999,15 @@ requestAnimationFrame(() => {
           if (cartIcon && rpCartIcon) {
             cartIcon.innerHTML = rpCartIcon.innerHTML;
           }
+        }).catch((error) => {
+          console.error('Error:', error);
         }).finally(() => {
-          const loadingEl = document.getElementById(`loading-${itemId}`);
-          if (loadingEl) {
-            loadingEl.classList.add('hidden');
-          }
-          
-          const removeEl = document.getElementById(`remove-${itemId}`);
-          if(removeEl){
-            removeEl.style.display = 'block';
-          }
-          this.loading = false;
+          this._resetItemLoading(itemId);
         });
       },
       clearCart(itemId) {
+        pendingLineUpdates.forEach((pending) => clearTimeout(pending.timer));
+        pendingLineUpdates.clear();
         let removeEl = document.getElementById(`remove-${itemId}`);
         if(removeEl){
           removeEl.style.display = 'none';
@@ -998,6 +1023,7 @@ requestAnimationFrame(() => {
         }).then((response) => {
           return Alpine.store('xCartHelper').cartJson(response);
         }).then((response) => {
+          document.cookie = `xtheme_insurance=; path=/`;
           return new Promise((resolve) => {
             requestAnimationFrame(() => {
               setTimeout(() => {
@@ -1011,8 +1037,7 @@ requestAnimationFrame(() => {
         })
         .catch((error) => {
           console.error('Error:', error);
-        }).finally(() => {
-          document.cookie = `xtheme_insurance=; path=/`;
+          this._resetItemLoading(itemId);
         }));
       },
       async addShippingInsurance(productId) {
@@ -1031,10 +1056,14 @@ requestAnimationFrame(() => {
         }).then((response) => {
           return Alpine.store('xCartHelper').cartJson(response);
         }).then((response) => {
+          if (response.status == '422') throw new Error(response.description || response.message);
+          document.cookie = `xtheme_insurance=${productId}; path=/`;
+          Alpine.store('xPopupInsurance').openInsuranceNotification();
           Alpine.store('xCartHelper').reRenderSections(response.sections);
           document.dispatchEvent(new CustomEvent("product:added", {
             detail: {
-              product: response.items
+              product: response.items,
+              isInsurance: true
             }
           }));
           Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
@@ -1046,11 +1075,11 @@ requestAnimationFrame(() => {
               errorMessage: error
             }
           }));
+          const checkbox = document.getElementById('checkbox_shipping_insurance');
+          if (checkbox) checkbox.checked = false;
           console.error('Error:', error);
         }).finally(() => {
-          document.cookie = `xtheme_insurance=${productId}; path=/`;
           Alpine.store('xPopupInsurance').loading = false;
-          Alpine.store('xPopupInsurance').openInsuranceNotification()
         }));
       },
       updateEstimateShippingAll(el) {
@@ -1129,6 +1158,7 @@ requestAnimationFrame(() => {
     }));
 
     let cartQueue = Promise.resolve();
+    const pendingLineUpdates = new Set();
 
     Alpine.store('xCartHelper', {
       currentItemCount: 0,
@@ -1218,19 +1248,10 @@ requestAnimationFrame(() => {
       getSectionsToRender() {
         const cartItemEl = document.getElementById('main-cart-items');
         if (cartItemEl) {
-          const templateId = cartItemEl.closest('.shopify-section').id.replace('cart-items', '').replace('shopify-section-', '');
           return [
             {
-              id: templateId + 'cart-items',
+              id: cartItemEl.closest('.shopify-section').id.replace('shopify-section-', ''),
               selector: '#main-cart-items'
-            },
-            {
-              id: templateId + 'cart-footer',
-              selector: '#main-cart-footer'
-            },
-            {
-              id: templateId + 'cart-upsell',
-              selector: '#main-cart-upsell'
             },
             {
               id: "cart-icon-bubble",
@@ -1356,9 +1377,14 @@ requestAnimationFrame(() => {
       openCart() {
         const cartPath = window.Shopify.routes.root + 'cart';
         if (window.location.pathname != cartPath && window.location.pathname != cartPath + '/') {
+          if (window.XTheme.cart_type == 'page') {
+            window.location.href = cartPath;
+            return;
+          }
+
           requestAnimationFrame(() => {
             if (Alpine.store('xQuickView') && Alpine.store('xQuickView').show) {
-              Alpine.store('xQuickView').show = false;
+              Alpine.store('xQuickView').close();
             }
           });
 

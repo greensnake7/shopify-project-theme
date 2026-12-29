@@ -1,0 +1,95 @@
+{% doc %}
+  Renders the scroll to top button, configured in Theme settings > Scroll to top.
+
+  @example
+  {% render 'scroll-to-top' %}
+{% enddoc %}
+
+{%- liquid
+  assign has_custom_icon = false
+  if settings.svg_code_scroll_top != blank
+    assign has_custom_icon = true
+  endif
+  assign show_on_scroll_up = false
+  if settings.scroll_top_visibility == 'scroll_up'
+    assign show_on_scroll_up = true
+  endif
+-%}
+<div
+  x-data="xScrollTop({{ show_on_scroll_up }})"
+  @init-run.window="scrollFunction()"
+  @scroll.window.passive="scrollFunction()"
+  class="scroll-to-top{% unless settings.enable_scroll_top_mobile %} hidden{% endunless %}{% if settings.enable_scroll_top_desktop %} md:block{% else %} md:hidden{% endif %}"
+>
+  {% style %}
+    .scroll_top {
+      bottom: calc(10px + (100% - 2.75rem - 20px) * {{ settings.position_scroll_mobile | default: 0 }} / 100);
+    }
+    @media (min-width: 768px) {
+      .scroll_top {
+        bottom: calc(10px + (100% - 3.5rem - 20px) * {{ settings.position_scroll | default: 0 }} / 100);
+      }
+    }
+    .scroll_top .scroll_top__button--no-background {
+      color: var(--color-text);
+      background: transparent;
+      box-shadow: inset 0 0 0 1px var(--color-text);
+    }
+    .scroll_top__icon svg {
+      width: 100%;
+      height: 100%;
+    }
+  {% endstyle %}
+  <div
+    class="scroll_top fixed z-50 w-11 h-11 md:w-14 md:h-14{% if settings.position_scroll_top == 'left' %} left-5{% else %} right-5{% endif %}"
+    x-show="show"
+    x-cloak
+    x-transition:enter="transition-all ease-in-out duration-500"
+    x-transition:enter-start="opacity-0 transform translate-y-1/3"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    x-transition:leave="transition-all ease-in-out duration-500"
+    x-transition:leave-end="opacity-0 transform translate-y-1/3"
+  >
+    <button
+      type="button"
+      @click="scrollTop()"
+      class="block w-full h-full pl-3 pr-3 pb-3 pt-3 md:pl-4 md:pt-4 md:pr-4 md:pb-4 border-0 rounded-full cursor-pointer{% if settings.show_background_scroll_top %} button button-action{% else %} scroll_top__button--no-background{% endif %}"
+      aria-label="{{ 'accessibility.scroll_to_top' | t }}"
+    >
+      <span class="scroll_top__icon block w-full h-full{% unless has_custom_icon %} -rotate-90{% endunless %}">
+        {%- if has_custom_icon -%}
+          {{ settings.svg_code_scroll_top }}
+        {%- else -%}
+          {% render 'icon-alls', icon: 'icon-arrow' %}
+        {%- endif -%}
+      </span>
+    </button>
+  </div>
+  <script>
+    requestAnimationFrame(() => {
+      document.addEventListener('alpine:init', () => {
+        Alpine.data('xScrollTop', (onScrollUp) => ({
+          show: false,
+          lastScrollY: 0,
+          scrollTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          },
+          scrollFunction() {
+            const position = window.xViewport.innerWidth < 1025 ? 300 : 900;
+            const scrollY = window.scrollY;
+            if (scrollY <= position) {
+              this.show = false;
+            } else if (!onScrollUp) {
+              this.show = true;
+            } else if (Math.abs(scrollY - this.lastScrollY) < 5) {
+              return;
+            } else {
+              this.show = scrollY < this.lastScrollY;
+            }
+            this.lastScrollY = scrollY;
+          }
+        }));
+      });
+    });
+  </script>
+</div>

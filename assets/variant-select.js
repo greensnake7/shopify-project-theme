@@ -21,6 +21,8 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
         mediaOption: "",
         handleSticky: '',
         initfirstMedia: false,
+        onCartItemsChanged: null,
+        onStickyVariantUpdated: null,
         init() {
           Array.from(element.querySelectorAll('input')).forEach(input => {
             input.addEventListener('change', (e) => {
@@ -290,7 +292,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           productForms.forEach((productForm) => {
             const input = productForm.querySelector('input[name="id"]');
             if (input) {
-              input.value = this.currentVariant?.id;
+              input.value = this.currentVariant?.id ?? '';
               input.dispatchEvent(new Event('change', { bubbles: true }));
             }
           });
@@ -421,7 +423,8 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           }
         },
         _setUnavailable() {
-          const selectors = ['price-sticky-', 'block-inventory-', 'x-badges-', 'pickup-', 'sku-', 'back_in_stock_alert-'];
+          document.querySelectorAll(`.price-sticky-${sectionId}`).forEach((element) => element.classList.add('hidden'));
+          const selectors = ['block-inventory-', 'x-badges-', 'pickup-', 'sku-', 'back_in_stock_alert-'];
           for (let selector of selectors) {
             const element = document.getElementById(selector + sectionId);
             if (element) element.classList.add('hidden');
@@ -435,6 +438,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           this._setBuyButtonUnavailable();
         },
         _setAvailable() {
+          document.querySelectorAll(`.price-sticky-${sectionId}`).forEach((element) => element.classList.remove('hidden'));
           const selectors = ['block-inventory-', 'x-badges-', 'pickup-', 'sku-', 'back_in_stock_alert-'];
           for (let selector of selectors) {
             const element = document.getElementById(selector + sectionId);
@@ -453,11 +457,23 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
             if (addButtonText) addButtonText.textContent = unavailableText;
           });
         },
+        destroy() {
+          if (this.onCartItemsChanged) {
+            document.removeEventListener('cart:items-changed', this.onCartItemsChanged);
+            this.onCartItemsChanged = null;
+          }
+          if (this.onStickyVariantUpdated) {
+            document.removeEventListener(`product-page-variant-select-sticky:updated:${sectionId}`, this.onStickyVariantUpdated);
+            this.onStickyVariantUpdated = null;
+          }
+        },
         initEventSticky() {
-          document.addEventListener(`product-page-variant-select-sticky:updated:${sectionId}`, (e) => {
+          if (this.onStickyVariantUpdated) return;
+          this.onStickyVariantUpdated = (e) => {
             this.handleSticky = e.detail.variantElSticky;
             this.updateVariantSelector(-1, e.detail.targetUrl);
-          });
+          };
+          document.addEventListener(`product-page-variant-select-sticky:updated:${sectionId}`, this.onStickyVariantUpdated);
         },
         _getCurrentVariant(html) {
           this.currentVariant = JSON.parse(html.querySelector(`.variant-selects-main script[type="application/json"][data-selected-variant]`).textContent);
@@ -490,7 +506,6 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
               this._updateURL(targetUrl);
               this._updateProductForms();
               this._handleUpdateProductInfo(html);
-              this._updateOptionValues(html);
               this._updateMedia(html);
               this._handleAvailable(html);
             }
@@ -501,6 +516,7 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           let link = "";
           const selectedOptionValues = this._getSelectedOptionValues();
           if (selectedOptionValues.length < optionNum) {
+            this.handleSticky = '';
             return;
           }
           let params = isProductPage?`option_values=${selectedOptionValues.join(',')}`:`option_values=${selectedOptionValues.join(',')}&page=25000`;
@@ -526,7 +542,6 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
                 this.cachedResults[link] = html;
               })
               .catch(err => {
-                if (productSelect) productSelect.reject(err);
                 if (err.name !== 'AbortError') {
                   console.error(err);
                 }
@@ -579,11 +594,13 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
         },
         initFirstAvailableVariant(el) {
           this.currentVariant = JSON.parse(el.querySelector(`script[type="application/json"][data-selected-variant]`).textContent);
-          document.addEventListener('cart:items-changed', () => {
+          if (this.onCartItemsChanged) return;
+          this.onCartItemsChanged = () => {
             this.cachedResults = [];
             Alpine.store('xUpdateVariantQuanity').cachedResults = [];
             Alpine.store('xUpdateVariantQuanity').updateQuantity(sectionId, productUrl, this.currentVariant?.id);
-          });
+          };
+          document.addEventListener('cart:items-changed', this.onCartItemsChanged);
         },
         _handleAvailable(html) {
           const selectedVariant = html.querySelector('.variant-selects-main [data-selected-variant]')?.innerHTML;
@@ -684,8 +701,13 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
           const container = document.getElementsByClassName('pick-up-'+ id)[0];
           if (!container) return;
 
-          const link = window.Shopify.routes.root + `variants/${variantId}/?section_id=pickup-availability`;
           Alpine.store('xHelper').cancelRequest('pickup_availability_request');
+          if (!variantId) {
+            container.innerHTML = '';
+            return;
+          }
+
+          const link = window.Shopify.routes.root + `variants/${variantId}/?section_id=pickup-availability`;
           if (this.cachedResults[link]) {
             container.innerHTML = this.cachedResults[link].innerHTML;
           } else {
@@ -696,13 +718,17 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
             .then(text => {
               const pickupAvailabilityHTML = new DOMParser()
                 .parseFromString(text, 'text/html')
-                .querySelector('.shopify-section');  
+                .querySelector('.shopify-section');
+              if (!pickupAvailabilityHTML) {
+                container.innerHTML = '';
+                return;
+              }
               this.cachedResults[link] = pickupAvailabilityHTML;
               container.innerHTML = pickupAvailabilityHTML.innerHTML;
             })
             .catch(e => {
-              console.error(e);
-            }); 
+              if (e.name !== 'AbortError') console.error(e);
+            });
           }
         }
       });
@@ -731,6 +757,9 @@ if (!window.XTheme.loadedScript.has('variant-select.js')) {
                 let html = new DOMParser().parseFromString(responseText, 'text/html');
                 this.cachedResults[url] = html;
                 this.render(html, sectionId);
+              })
+              .catch((e) => {
+                if (e.name !== 'AbortError') console.error(e);
               });
           }
         },

@@ -1,0 +1,490 @@
+{%- liquid
+  assign rounded = false
+  if settings.edges_type == 'rounded_corners'
+    assign rounded = true
+  endif
+
+  assign heading_alignment = section.settings.heading_alignment
+  assign inline_tabs = true
+  if heading_alignment == 'center'
+    assign inline_tabs = false
+  endif
+
+  assign has_text = false
+  if section.settings.title != blank or section.settings.subheading != blank or section.settings.text != blank
+    assign has_text = true
+  endif
+  assign has_tabs = false
+  if section.blocks.size > 1
+    assign has_tabs = true
+  endif
+
+  assign container_class = 'x-pgw page-width mr-auto ml-auto'
+  if section.settings.full_width
+    assign container_class = 'full-width'
+  endif
+
+  assign columns_desktop = section.settings.columns_desktop
+  assign columns_tablet = columns_desktop | at_most: 4
+  assign columns_mobile = section.settings.columns_mobile | plus: 0
+  assign gap_desktop = section.settings.spacing
+  assign gap_mobile = section.settings.spacing_mobile
+  assign products_limit = section.settings.products_count
+
+  assign show_icon_atc = false
+  if columns_desktop > 3
+    assign show_icon_atc = true
+  endif
+
+  assign has_video = false
+  for item in section.blocks
+    if item.settings.show_promotion
+      if item.settings.video != blank or item.settings.video_url != blank
+        assign has_video = true
+      endif
+    endif
+  endfor
+-%}
+
+{%- capture view_all -%}
+  {%- if section.settings.show_view_all -%}
+    {%- assign view_all_label = 'sections.featured_blog.view_all' | t -%}
+    {%- for item in section.blocks -%}
+      {%- if item.settings.collection != blank -%}
+        <div class="flex justify-center mt-6 md:mt-8" x-show="currentTab === {{ forloop.index }}"{% unless forloop.first %} x-cloak{% endunless %}>
+          {%- if section.settings.view_all_button_style == 'text-link' -%}
+            <a href="{{ item.settings.collection.url }}" class="nav-link effect-inline hover-text-link relative inline-flex items-center shrink-0">
+              {{ view_all_label }}
+              <span class="w-2 h-2 inline-block ml-1.5 mt-0.5" aria-hidden="true">{% render 'icon-alls', icon: 'icon-double-arrow' %}</span>
+            </a>
+          {%- else -%}
+            <a
+              href="{{ item.settings.collection.url }}"
+              class="button {% if section.settings.view_all_button_style == 'secondary' %}button-outline{% else %}button-solid{% endif %} inline-block text-center p-break-words cursor-pointer pl-6 pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3"
+            >
+              {% render 'button-label', button_label: view_all_label, show_button_style: section.settings.view_all_button_style %}
+            </a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- paginate pages by 1 -%}
+  {%- liquid
+    assign tab_index = paginate.current_page
+    if tab_index > section.blocks.size
+      assign tab_index = 1
+    endif
+    assign block_index = tab_index | minus: 1
+    assign block = section.blocks[block_index]
+    assign collection = block.settings.collection
+  -%}
+  <div
+    id="x-fc-{{ section.id }}"
+    class="x-container-featured-collection {{ container_class }}"
+    x-data='xFeaturedCollection("{{ section.id }}", "{{ paginate.page_param }}", {{ tab_index }})'
+  >
+    {%- if has_text or has_tabs -%}
+      <div class="x-block-header flex flex-col gap-5{% if inline_tabs %} md:items-end md:justify-between {% if heading_alignment == 'right' %}md:flex-row-reverse{% else %}md:flex-row{% endif %}{% endif %}">
+        {%- if has_text -%}
+          <div class="flex flex-col gap-3 min-w-0 text-{{ heading_alignment }}">
+            {%- if section.settings.subheading != blank -%}
+              <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
+                <p class="x-subheading p-break-words anm-move-up">{{ section.settings.subheading | escape }}</p>
+              </div>
+            {%- endif -%}
+            {%- if section.settings.title != blank -%}
+              {%- assign heading_class = 'x-heading block p-break-words ' | append: section.settings.heading_style -%}
+              {% render 'heading-highlight',
+                headingId: section.id,
+                heading: section.settings.title,
+                heading_tag: section.settings.heading_style,
+                highlight_type: section.settings.highlight_type,
+                class: heading_class,
+                animation_heading: true
+              %}
+            {%- endif -%}
+            {%- if section.settings.text != blank -%}
+              <div class="rte">{{ section.settings.text }}</div>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+        {%- if has_tabs -%}
+          <div class="fc-tabs hide-scrollbar{% unless inline_tabs %} fc-tabs--center{% endunless %}">
+            {%- for item in section.blocks -%}
+              <div
+                class="fc-tab h6"
+                role="button"
+                tabindex="0"
+                aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+                :aria-pressed="(currentTab === {{ forloop.index }}).toString()"
+                @click="select({{ forloop.index }}, $el)"
+                @keydown.enter.prevent="$el.click()"
+                @keydown.space.prevent="$el.click()"
+                x-intersect.once="loadData({{ forloop.index }})"
+                {{ item.shopify_attributes }}
+              >
+                {%- if item.settings.collection != blank -%}
+                  {{ item.settings.collection.title | escape }}
+                {%- else -%}
+                  Collection title
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if section.settings.view_all_position == 'top' -%}
+      {{ view_all }}
+    {%- endif -%}
+
+    {%- for item in section.blocks -%}
+      {%- if item.settings.show_description -%}
+        {%- assign description = item.settings.description | default: item.settings.collection.description -%}
+        {%- if description != blank -%}
+          <div class="mt-5 text-{{ heading_alignment }}" x-show="currentTab === {{ forloop.index }}"{% unless forloop.first %} x-cloak{% endunless %}>
+            {% render 'truncate-text',
+              number_of_lines_shown: item.settings.number_of_lines_shown,
+              blockID: item.id,
+              content: description,
+              read_more_label: item.settings.read_more_label,
+              see_less_label: item.settings.see_less_label
+            %}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- if has_tabs -%}
+      <div class="fc-list mt-6 md:mt-8" x-show="pending.includes(currentTab)" x-cloak role="status" aria-label="{{ 'accessibility.loading' | t }}">
+        {%- for i in (1..columns_desktop) -%}
+          <div class="fc-skeleton{% if rounded %} rounded-[10px]{% endif %}{% if forloop.index > columns_mobile %} hidden md:block{% endif %}"></div>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    <div x-ref="panels">
+      {%- liquid
+        assign item_count = products_limit
+        if collection != blank and collection.products_count > 0
+          assign item_count = collection.products_count | at_most: products_limit
+        endif
+
+        assign show_promotion = block.settings.show_promotion
+        assign mobile_count = item_count
+        if show_promotion
+          assign mobile_count = item_count | plus: 1
+        endif
+
+        assign desktop_slider = false
+        if section.settings.enable_desktop_slider and item_count > columns_desktop
+          assign desktop_slider = true
+        endif
+        assign mobile_slider = false
+        if section.settings.swiper_on_mobile and mobile_count > columns_mobile
+          assign mobile_slider = true
+        endif
+        assign enable_slider = false
+        if desktop_slider or mobile_slider
+          assign enable_slider = true
+        endif
+
+        assign desktop_pagination = 'none'
+        if desktop_slider
+          assign desktop_pagination = settings.pagination_desktop
+        endif
+        assign mobile_pagination = 'none'
+        if mobile_slider
+          assign mobile_pagination = settings.pagination_mobile
+        endif
+
+        assign disable_quickview = true
+        if block.settings.show_quickview
+          assign disable_quickview = false
+        endif
+
+        assign eager_media = false
+        if section.index <= 2 and tab_index == 1
+          assign eager_media = true
+        endif
+        assign peek_columns = columns_mobile | plus: 0.2
+        assign mobile_gaps = gap_mobile | times: columns_mobile
+      -%}
+
+      {%- capture promotion -%}
+        {%- if show_promotion -%}
+          {%- liquid
+            assign video_type = ''
+            if block.settings.video != blank
+              assign video_type = 'video_select'
+            elsif block.settings.video_url != blank
+              assign video_type = block.settings.video_url.type
+            endif
+            assign text_overlay = block.settings.enable_text_overlay
+            assign content_position = 'center'
+            if block.settings.content_position == 'top'
+              assign content_position = 'start'
+            elsif block.settings.content_position == 'bottom'
+              assign content_position = 'end'
+            endif
+          -%}
+          <div class="relative">
+            <div class="relative overflow-hidden bg-(--color-background-secondary){% if rounded %} rounded-[10px]{% endif %}" style="aspect-ratio: {{ block.settings.image_ratio }};">
+              {%- if video_type != '' -%}
+                <div
+                  class="external-video absolute top-0 left-0 w-full h-full overflow-hidden{% if rounded %} rounded-[10px]{% endif %}{% if block.settings.enable_video_autoplay %} video-hero{% endif %}"
+                  x-intersect:leave="$store.xVideo?.pause($el)"
+                  {% if block.settings.enable_video_autoplay %}
+                    {% if video_type == 'youtube' %}
+                      x-intersect.once="$store.xVideo?.externalLoad($el, 'youtube', '{{ block.settings.video_url.id }}', false)"
+                    {% endif %}
+                    x-intersect:enter="$store.xVideo?.play($el)"
+                    @click.stop="$store.xVideo?.togglePlay($el, $event)"
+                  {% elsif video_type == 'youtube' %}
+                    @click.prevent="$store.xVideo?.externalLoad($el, 'youtube', '{{ block.settings.video_url.id }}', false)"
+                  {% else %}
+                    @click.prevent="$store.xVideo?.mp4Thumbnail($el, $event)"
+                  {% endif %}
+                >
+                  {% render 'media-video',
+                    enable_video_autoplay: block.settings.enable_video_autoplay,
+                    video_type: video_type,
+                    video_id: block.settings.video_url.id,
+                    video: block.settings.video,
+                    cover_image: block.settings.image,
+                    show_sound_control: block.settings.show_sound_control
+                  %}
+                </div>
+              {%- elsif block.settings.image != blank -%}
+                {%- liquid
+                  assign image_loading = 'lazy'
+                  if eager_media
+                    assign image_loading = 'eager'
+                  endif
+                  assign image_position = 'object-position: ' | append: block.settings.image.presentation.focal_point | append: ';'
+                -%}
+                {{ block.settings.image
+                  | image_url: width: 1500
+                  | image_tag:
+                    widths: '375, 550, 750, 1100, 1500',
+                    sizes: '(min-width: 768px) 50vw, 100vw',
+                    loading: image_loading,
+                    class: 'absolute top-0 left-0 w-full h-full object-cover',
+                    style: image_position
+                }}
+              {%- else -%}
+                {% render 'icon-placeholder', icon: 'icon-image', class: 'absolute top-0 left-0 w-full h-full' %}
+              {%- endif -%}
+              {%- if text_overlay -%}
+                <span class="image-treatment-overlay pointer-events-none absolute top-0 left-0 w-full h-full z-10" style="opacity: {{ block.settings.overlay_opacity | times: 0.01 }};"></span>
+              {%- endif -%}
+            </div>
+            {%- if block.settings.heading != blank or block.settings.content != blank or block.settings.button_label != blank -%}
+              <div class="fc-promotion-content text-{{ block.settings.content_alignment }}{% if text_overlay %} absolute top-0 left-0 w-full h-full z-20 p-5 overflow-hidden pointer-events-none{% else %} pt-5{% endif %}"{% if text_overlay %} style="justify-content: {{ content_position }};"{% endif %}>
+                {%- if block.settings.heading != blank -%}
+                  {%- assign promotion_heading_class = 'x-heading block p-break-words ' | append: block.settings.heading_style -%}
+                  <div>
+                    {% render 'heading-highlight',
+                      headingId: block.id,
+                      heading: block.settings.heading,
+                      heading_tag: block.settings.heading_style,
+                      highlight_type: block.settings.highlight_type,
+                      class: promotion_heading_class
+                    %}
+                  </div>
+                {%- endif -%}
+                {%- if block.settings.content != blank -%}
+                  <div class="fc-promotion-text rte p-break-words {{ block.settings.text_style }}">{{ block.settings.content }}</div>
+                {%- endif -%}
+                {%- if block.settings.button_label != blank -%}
+                  <div>
+                    <a
+                      {% if block.settings.button_link != blank %}
+                        href="{{ block.settings.button_link }}"
+                        {% if block.settings.open_new_window_button %}target="_blank" rel="noopener"{% endif %}
+                      {% else %}
+                        role="link" aria-disabled="true"
+                      {% endif %}
+                      class="button {% if block.settings.show_button_style == 'secondary' %}button-outline{% elsif block.settings.show_button_style == 'text-link' %}button-text-link{% else %}button-solid{% endif %} pointer-events-auto inline-block p-break-words pl-4 pr-4 lg:pl-6 lg:pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% if block.settings.button_link == blank %} cursor-not-allowed disable-btn-animation opacity-70{% else %} cursor-pointer{% endif %}"
+                    >
+                      {% render 'button-label', button_label: block.settings.button_label, show_button_style: block.settings.show_button_style %}
+                    </a>
+                  </div>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      {%- endcapture -%}
+
+      <div
+        id="x-fc-{{ section.id }}-{{ tab_index }}"
+        class="fc-panel mt-6 md:mt-8{% if show_promotion %} fc-panel--promotion-{{ block.settings.promotion_position | default: 'left' }}{% endif %}"
+        x-show="currentTab === {{ tab_index }}"
+        {% unless has_tabs %}{{ block.shopify_attributes }}{% endunless %}
+      >
+        {%- if show_promotion -%}
+          <div class="fc-promotion{% if mobile_slider %} hidden md:block{% endif %}{% if block.settings.enable_sticky and desktop_slider == false %} fc-promotion--sticky{% endif %}">
+            {{ promotion }}
+          </div>
+        {%- endif -%}
+        <div
+          id="x-collection-{{ section.id }}-{{ block.id }}"
+          class="fc-products{% if enable_slider %} x-splide splide visible overflow-hidden{% endif %}{% if desktop_slider %} fc-desktop-slider{% endif %}{% if mobile_slider %} fc-mobile-slider{% endif %}"
+          style="--fc-count: {{ item_count }};"
+          {% if enable_slider %}
+            x-intersect.once.margin.200px='$store.xSplide.load($el, {
+              "speed": 1000,
+              "mediaQuery": "min",
+              "updateOnMove": true,
+              "pauseOnHover": true,
+              "pauseOnFocus": true,
+              "progressBar": {{ item_count }},
+              "progressBarHeader": true,
+              {% if mobile_pagination == 'dots' or desktop_pagination == 'dots' %}
+                "paginationScroll": true,
+              {% endif %}
+              {% if section.settings.auto_play %}
+                "rewind": true,
+                "autoplay": true,
+                "interval": {{ section.settings.change_slides_speed | times: 1000 }},
+              {% endif %}
+              "breakpoints": {
+                300: {
+                  "destroy": {% if mobile_slider %}false{% else %}true{% endif %},
+                  "perPage": {{ columns_mobile }},
+                  "perMove": {{ columns_mobile }},
+                  "fixedWidth": "calc((100% - {{ mobile_gaps }}px) / {{ peek_columns }})",
+                  "gap": "{{ gap_mobile }}px",
+                  "padding": "1.25rem",
+                  "drag": {% if mobile_pagination == 'arrows' %}false{% else %}true{% endif %},
+                  "arrows": {% if mobile_pagination == 'arrows' %}true{% else %}false{% endif %},
+                  "pagination": {% if mobile_pagination == 'dots' %}true{% else %}false{% endif %}
+                },
+                768: {
+                  "destroy": {% if desktop_slider %}false{% else %}true{% endif %},
+                  "perPage": {{ columns_tablet }},
+                  "perMove": {{ columns_tablet }},
+                  "fixedWidth": false,
+                  "gap": "{{ gap_desktop }}px",
+                  "padding": 0,
+                  "drag": true,
+                  "arrows": true,
+                  "pagination": {% if desktop_pagination == 'dots' %}true{% else %}false{% endif %}
+                },
+                1024: {
+                  "perPage": {{ columns_desktop }},
+                  "perMove": {{ columns_desktop }}
+                }
+              }
+            })'
+          {% endif %}
+        >
+          {%- if desktop_pagination == 'dots' or mobile_pagination == 'dots' -%}
+            <ul class="fc-pagination splide__pagination pagination-dots static p-0 ml-auto mr-auto flex flex-nowrap mt-5 empty:hidden"></ul>
+          {%- endif -%}
+          <div class="relative">
+            <div class="fc-track{% if enable_slider %} splide__track{% endif %}">
+              <div class="fc-list{% if enable_slider %} splide__list{% endif %}">
+                {%- if show_promotion and mobile_slider -%}
+                  <div class="fc-slide md:hidden" x-data="xFeaturedCollectionPromotionSlide" :class="{ 'splide__slide x-splide-slide': isMobile }">
+                    {{ promotion }}
+                  </div>
+                {%- endif -%}
+                {%- for product in collection.products limit: products_limit -%}
+                  {%- liquid
+                    assign product_card_id = tab_index | append: '-' | append: forloop.index
+                    assign index_param = section.index | append: tab_index | append: forloop.index
+                    assign card_loading = 'lazy'
+                    if eager_media and forloop.first and show_promotion == false
+                      assign card_loading = 'eager'
+                    endif
+                  -%}
+                  <div class="fc-slide flex flex-col{% if enable_slider %} splide__slide x-splide-slide{% endif %}">
+                    {% render 'card-product',
+                      card_product: product,
+                      class_slide: 'grow',
+                      collection: collection,
+                      section_id: section.id,
+                      block_id: block.id,
+                      product_card_id: product_card_id,
+                      index: forloop.index,
+                      index_param: index_param,
+                      columns_desktop: columns_desktop,
+                      column_mobile: columns_mobile,
+                      spacing_mobile: gap_mobile,
+                      enable_desktop_slider: desktop_slider,
+                      swiper_on_mobile: mobile_slider,
+                      show_vendor: block.settings.show_vendor,
+                      disable_quickview: disable_quickview,
+                      show_icon_atc: show_icon_atc,
+                      show_price_range: true,
+                      animation_loading: true,
+                      loading: card_loading
+                    %}
+                  </div>
+                {%- else -%}
+                  {%- for i in (1..products_limit) -%}
+                    <div class="fc-slide{% if enable_slider %} splide__slide x-splide-slide{% endif %}">
+                      <div class="w-full overflow-hidden bg-[#c9c9c9] aspect-(--cpd-image-ratio){% if rounded %} rounded-[10px]{% endif %}">
+                        {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
+                      </div>
+                      <div class="pt-5 pb-5 text-{{ settings.info_alignment_card_product }}">
+                        <p class="x-card-title h5 mb-2.5">Product title</p>
+                        <p class="x-card-price">
+                          {%- if settings.currency_code_enable -%}
+                            {{ 3000 | money_with_currency }}
+                          {%- else -%}
+                            {{ 3000 | money }}
+                          {%- endif -%}
+                        </p>
+                      </div>
+                    </div>
+                  {%- endfor -%}
+                {%- endfor -%}
+              </div>
+            </div>
+            {%- if desktop_slider or mobile_pagination == 'arrows' -%}
+              {%- liquid
+                assign arrows_class = 'block'
+                if mobile_pagination != 'arrows'
+                  assign arrows_class = 'hidden md:block'
+                elsif desktop_slider == false
+                  assign arrows_class = 'block md:hidden'
+                endif
+                assign arrow_class = 'button-arrow md:absolute z-20 md:top-1/2 md:-translate-y-1/2 rounded-full w-10 h-10 p-3 max-lg:text-(--color-text)! max-lg:bg-(--color-background)! disabled:cursor-not-allowed disabled:opacity-30 relative'
+              -%}
+              <div class="splide__arrows {{ arrows_class }} carousel-arrows">
+                <button type="button" class="splide__arrow splide__arrow--prev {{ arrow_class }} left-0 md:-translate-x-full md:duration-200 md:ease-in-out" aria-label="{{ 'accessibility.previous_slide' | t }}">
+                  {% render 'icon-alls', icon: 'chevron-right' %}
+                </button>
+                <button type="button" class="splide__arrow splide__arrow--next {{ arrow_class }} right-0 md:translate-x-full md:duration-200 md:ease-in-out" aria-label="{{ 'accessibility.next_slide' | t }}">
+                  {% render 'icon-alls', icon: 'chevron-right' %}
+                </button>
+              </div>
+            {%- endif -%}
+          </div>
+          {%- if desktop_pagination == 'line' or mobile_pagination == 'line' -%}
+            <div class="fc-progress mt-5 ml-auto mr-auto w-full md:w-3/4{% if mobile_pagination != 'line' %} hidden md:block{% elsif desktop_pagination != 'line' %} md:hidden{% endif %}">
+              <div class="splide-progress w-full h-1 rounded-full overflow-hidden cursor-pointer bg-(--color-border)">
+                <div class="splide-progress-bar h-full rounded-full bg-(--color-text) transition-all duration-300"></div>
+              </div>
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+    </div>
+
+    {%- if section.settings.view_all_position == 'bottom' -%}
+      {{ view_all }}
+    {%- endif -%}
+  </div>
+{%- endpaginate -%}
+
+{%- if has_video -%}
+  <script src="{{ 'video.js' | asset_url }}" defer></script>
+{%- endif -%}

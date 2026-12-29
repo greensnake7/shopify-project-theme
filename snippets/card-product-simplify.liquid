@@ -1,0 +1,196 @@
+{%- assign theme_edges_type = settings.edges_type -%}
+{%- liquid
+  assign url_collection = collection
+  if settings.disable_collection_context_url
+    assign url_collection = nil
+  endif
+-%}
+{%- liquid
+  assign show_quick_add = false
+  if show_quick_add and quick_add_insurance_product_id != blank and product.id == quick_add_insurance_product_id
+    assign show_quick_add = false
+  endif
+  assign quick_add_single = false
+  if show_quick_add and product.available and product.variants.size == 1
+    assign quick_add_single = true
+  endif
+  assign card_tag = 'a'
+  assign media_tag = 'div'
+  if show_quick_add
+    assign card_tag = 'div'
+    assign media_tag = 'a'
+  endif
+-%}
+<{{ card_tag }}
+  {%- unless show_quick_add %}
+  href="{{ product.url | within: url_collection }}"
+  {% if open_new_window %} target="_blank"{% endif %}
+  {%- endunless %}
+  class="card-product-slideshow bg-(--color-background-secondary){% unless show_quick_add %} group{% endunless %} z-10 flex gap-x-4 md:gap-x-4 pl-3 pr-3 pb-3 pt-3{% if theme_edges_type == 'rounded_corners' %} rounded-[10px]{% endif -%}
+  {%- unless sideBar %} max-w-82.5{% if product_count == 1 %} w-full{% else %} w-1/2{% if index == 1 %} mr-2.5{% endif %}{% endif %}{% if max_width %} min-w-62.5 lg:min-w-75{% else %} min-w-62.5{% endif %}{% endunless %}"
+>
+  <{{ media_tag }} class="min-w-fit{% if show_quick_add %} group{% endif %}"{% if show_quick_add %} href="{{ product.url | within: url_collection }}" tabindex="-1" aria-hidden="true"{% if open_new_window %} target="_blank"{% endif %}{% endif %}>
+    <div class="w-20 aspect-(--cpd-image-ratio) relative overflow-hidden{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}">
+      {%- if product.featured_media -%}
+        {% # theme-check-disable ImgLazyLoading %}
+        <img 
+          class="w-full h-full object-cover image-hover animate-Xpulse skeleton-image"
+          src="{{ product.featured_media | image_url: width: 80 }}"
+          width="{{ product.featured_media.width }}"
+          height="{{ product.featured_media.height }}"
+          alt="{{ product.featured_media.alt | escape }}"
+          loading="lazy"
+          onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
+        />
+        {% # theme-check-enable ImgLazyLoading %}
+      {%- else -%} 
+        <div class='bg-[#c9c9c9] flex justify-center w-full h-full items-center'>
+          {%- render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
+        </div>
+      {%- endif -%}
+    </div>
+  </{{ media_tag }}>
+  <div {% if show_quick_add %}class="grow min-w-0"{% endif %}{% if quick_add_single %} x-data="xProductCart"{% endif %}>
+    {%- if show_quick_add -%}
+      <a href="{{ product.url | within: url_collection }}" class="block"{% if open_new_window %} target="_blank"{% endif %}>
+        <p id="side-bar-quick-add-title-{{ product.id }}" class="text-card-product-slideshow-{{ block.id }} hover-text-link x-card-title text-left p-break-words line-clamp-2">{{ product.title | escape }}</p>
+      </a>
+    {%- else -%}
+      <p class="text-card-product-slideshow-{{ block.id }} hover-text-link x-card-title text-left p-break-words line-clamp-2">{{ product.title | escape }}</p>
+    {%- endif -%}
+    <div class="mt-2 text-left{% if show_quick_add %} flex items-center justify-between gap-2{% endif %}">
+      {% render 'price', product: product, align_left: true, mini_card: true, price_class: 'x-card-price' %}
+      {%- if show_quick_add -%}
+        {%- liquid
+          assign quick_add_variant = product.selected_or_first_available_variant
+          assign quick_add_id = 'side-bar-quick-add-' | append: product.id
+          assign quick_add_url = product.url | split: '?' | first
+          assign quick_add_label = 'Add to cart'
+          assign quick_add_button_class = 'relative button button-solid disable-action-btn-animation not-icon w-[36px] inline-block pt-2.5 pb-2.5 pr-2.5 pl-2.5 disabled:opacity-60 disabled:cursor-not-allowed'
+          if theme_edges_type == 'rounded_corners'
+            assign quick_add_button_class = quick_add_button_class | append: ' rounded-[10px]'
+          else
+            assign quick_add_button_class = quick_add_button_class | append: ' rounded-none'
+          endif
+
+          assign quick_add_variant_can_preorder = false
+          if settings.preorder_show == 'on_backordered' and quick_add_variant.inventory_policy == 'continue' and quick_add_variant.inventory_quantity < 1 and quick_add_variant.inventory_management != nil
+            if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
+              assign quick_add_variant_can_preorder = true
+            else
+              assign list_product = settings.applied_products_preorder | map: 'id'
+              if list_product contains product.id
+                assign quick_add_variant_can_preorder = true
+              endif
+              unless quick_add_variant_can_preorder
+                assign list_collection = settings.applied_collections_preorder | map: 'id'
+                for collection in product.collections
+                  if list_collection contains collection.id
+                    assign quick_add_variant_can_preorder = true
+                    break
+                  endif
+                endfor
+              endunless
+            endif
+          endif
+          assign message_preorder = ''
+          if quick_add_variant_can_preorder
+            assign message_preorder = 'This product is pre-ordered'
+            if settings.message_preorder != blank
+              assign message_preorder = settings.message_preorder
+            endif
+          endif
+          if message_preorder != blank
+            assign quick_add_label = 'Pre-order'
+            if settings.card_button_preorder != blank
+              assign quick_add_label = settings.card_button_preorder
+            endif
+          endif
+
+          assign quick_add_disable_edt = false
+          if product.gift_card? or quick_add_variant_can_preorder and settings.hide_when_pre_order
+            assign quick_add_disable_edt = true
+          endif
+        -%}
+        <div class="card-product-slideshow__quick-add shrink-0" x-show="$store.xQuickView && $store.xQuickView.show_atc_button" x-cloak>
+          {%- if product.available == false -%}
+            <button
+              type="button"
+              class="{{ quick_add_button_class }}"
+              aria-describedby="side-bar-quick-add-title-{{ product.id }}"
+              disabled
+            >
+              <span class="block">{% render 'icon-alls', icon: 'icon-add-complementary' %}</span>
+            </button>
+          {%- elsif product.variants.size == 1 -%}
+            {%- form 'product', product, id: quick_add_id, class: 'form', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
+              <input type="hidden" name="id" value="{{ quick_add_variant.id }}">
+              {%- if settings.show_in_cart_items != 'none' -%}
+                {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, disable_cart_edt: quick_add_disable_edt %}
+              {%- endif -%}
+              {%- if message_preorder != blank -%}
+                <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
+              {%- endif -%}
+              <button
+                type="submit"
+                name="add"
+                class="{{ quick_add_button_class }}"
+                :class="loading && 'pointer-events-none'"
+                aria-label="{{ quick_add_label }}"
+                aria-describedby="side-bar-quick-add-title-{{ product.id }}"
+                {%- if quick_add_insurance %}
+                  x-init="loadInsurance('{{ quick_add_insurance }}')"
+                {%- endif %}
+                @click.prevent="errorMessage == false && addToCart($event)"
+              >
+                <span :class="loading && 'opacity-0'" class="block">{% render 'icon-alls', icon: 'icon-add-complementary' %}</span>
+                <span class="absolute inset-0 flex items-center justify-center" x-show="loading" x-cloak>
+                  <span class="inline-block w-5 h-5">{% render 'icon-alls', icon: 'icon-loading' %}</span>
+                </span>
+              </button>
+            {%- endform -%}
+          {%- else -%}
+          {%- capture quick_add_event_data -%}
+            {"product":{"title":"{{ product.title | escape }}","listName":"{{ collection.title | escape }}","sku":"{{ product.id }}","currencyCode":"{{ cart.currency.iso_code }}","price":{{ product.price }},"vendor":"{{ product.vendor | escape }}"}}
+          {%- endcapture -%}
+            <div
+              class="card-product"
+              x-data="{
+                showOptions: false,
+                toggleOptions() {
+                  this.showOptions = !this.showOptions;
+                }
+              }"
+            >
+              <button
+                type="button"
+                class="{{ quick_add_button_class }}"
+                aria-describedby="side-bar-quick-add-title-{{ product.id }}"
+                x-customer-event-data="{{ quick_add_event_data | escape }}"
+                @mouseover.once="$store.xArticleStickyBarState.preloadOptions('{{ quick_add_url }}', $el, '{{ quick_add_id }}', true)"
+                @focus.once="$store.xArticleStickyBarState.preloadOptions('{{ quick_add_url }}', $el, '{{ quick_add_id }}', true)"
+                @click.prevent="$store.xArticleStickyBarState.chooseOptions('{{ quick_add_url }}', $el, '{{ quick_add_id }}', () => toggleOptions(), true)"
+              >
+                <span class="block">{% render 'icon-alls', icon: 'icon-add-complementary' %}</span>
+              </button>
+            </div>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+    {%- if quick_add_single -%}
+      <p class="mt-2 text-normal text-left p-break-words text-(--color-error)" role="alert" x-show="errorMessage" x-cloak x-ref="error_message"></p>
+    {%- endif -%}
+    <div id="x-availability-notice-{{ section.id }}" class="mt-2 flex items-center text-left flex-wrap gap-1 justify-left" x-show="$store.xStoreSelector?.canShow('{{ card_product.id }}', [{{ card_product.collections | map: 'id' | join: ', ' }}])">
+      {%- liquid 
+        assign availabilities = product.selected_or_first_available_variant.store_availabilities
+        assign locations = availabilities | map: 'location' | map: 'name' | json
+      -%}
+      {%- if locations != blank -%}
+        {% assign pickup_locations = availabilities | where: 'pick_up_enabled', true | map: 'location' | map: 'name' | json %}
+        {% assign pickup_availabilites = availabilities | where: 'pick_up_enabled', true | map: 'available' | json %}
+        {%- render 'availability-notice', locations: locations, pickup_locations: pickup_locations, pickup_availabilites: pickup_availabilites -%}
+      {%- endif -%}
+    </div>
+  </div>
+</{{ card_tag }}>

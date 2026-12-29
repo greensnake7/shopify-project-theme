@@ -2,6 +2,11 @@ if (!window.XTheme.loadedScript.has('cart-countdown-timer.js')) {
   window.XTheme.loadedScript.add('cart-countdown-timer.js');
 
   requestAnimationFrame(() => {
+    // Also covers pages where no timer is rendered: the next one starts from the full time
+    document.addEventListener('product:added', (event) => {
+      if (!event.detail?.isInsurance) localStorage.removeItem('cartCountdown');
+    });
+
     document.addEventListener('alpine:init', () => {
       Alpine.data('xCartCountdownTimer', (messageTemplate, minutes) => ({
         timeLeft: null,
@@ -14,6 +19,12 @@ if (!window.XTheme.loadedScript.has('cart-countdown-timer.js')) {
         errorMessage: false,
         clearSuccess: false,
         minutesText: '',
+        onProductAdded: null,
+        destroy() {
+          this.clearInterval();
+          document.removeEventListener('product:added', this.onProductAdded);
+        },
+
         initCountdown(minutesText) {
           this.minutesText = minutesText;
           const savedState = this.loadState();
@@ -23,6 +34,16 @@ if (!window.XTheme.loadedScript.has('cart-countdown-timer.js')) {
           this.handleCountdown();
           this.clearInterval();
           this.startCountdown();
+
+          document.removeEventListener('product:added', this.onProductAdded);
+          this.onProductAdded = (event) => {
+            if (event.detail?.isInsurance) return;
+            this.reset(this.countdownTime);
+            this.handleCountdown();
+            this.clearInterval();
+            this.startCountdown();
+          };
+          document.addEventListener('product:added', this.onProductAdded);
         },
 
         sync(countdownTime) {
@@ -88,25 +109,33 @@ if (!window.XTheme.loadedScript.has('cart-countdown-timer.js')) {
         clearCart() {
           this.loadingClearCart = true;
           this.errorMessage = false;
-          return Alpine.store('xCartHelper').withCartLock(() => fetch(window.Shopify.routes.root + 'cart/clear.js', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ "sections": Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id) })
-          })
-            .then((response) => Alpine.store('xCartHelper').cartJson(response))
-            .then((response) => {
-              this.clearSuccess = true;
-              Alpine.store('xCartHelper').reRenderSections(response.sections);
-              Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
-              document.dispatchEvent(new CustomEvent("cart:items-changed"));
-            })
-            .catch((error) => {
-              console.error('Error:', error);
-            }).finally(() => {
+          return Alpine.store('xCartHelper').withCartLock(() => {
+            // A product was added while waiting for the lock
+            if (this.timeLeft > 0) {
               this.loadingClearCart = false;
-            }));
+              return;
+            }
+            return fetch(window.Shopify.routes.root + 'cart/clear.js', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ "sections": Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id) })
+            })
+              .then((response) => Alpine.store('xCartHelper').cartJson(response))
+              .then((response) => {
+                this.clearSuccess = true;
+                this.clearLocalStorage();
+                Alpine.store('xCartHelper').reRenderSections(response.sections);
+                Alpine.store('xCartHelper').currentItemCount = parseInt(document.getElementById('cart-icon-bubble').innerHTML);
+                document.dispatchEvent(new CustomEvent("cart:items-changed"));
+              })
+              .catch((error) => {
+                console.error('Error:', error);
+              }).finally(() => {
+                this.loadingClearCart = false;
+              });
+          });
         }
       }));
     });

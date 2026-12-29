@@ -37,7 +37,7 @@ document.addEventListener('alpine:init', () => {
       }
       window.addEventListener('popstate', onHistoryChange);
 
-      installMediaQueryWatcher('(min-width: 768px)', this._initLayout);
+      installMediaQueryWatcher('(min-width: 768px)', () => this._initLayout());
     },
     removeFilter(url) {
       this._reloadFilter(url);
@@ -59,7 +59,7 @@ document.addEventListener('alpine:init', () => {
         this.cachedResults = [];
         const searchParams = this._createSearchParams(document.getElementById('FacetFiltersForm'));
         this._renderPage(searchParams, true, false);
-      }), helper.describeCartUpdate(formData));
+      }));
     },
     onSubmit(wait = 500) {
       clearTimeout(this.t);
@@ -313,6 +313,8 @@ document.addEventListener('alpine:init', () => {
         ? this._beginCollectionUpdate(searchParams) || this._beginSearchUpdate(searchParams)
         : null;
       
+      if (updateURLHash) this._updateURLHash(searchParams);
+
       if (this.cachedResults[searchParams]) {
         this._renderResults(this.cachedResults[searchParams]);
         if (update) update.settle(this.cachedResults[searchParams]);
@@ -321,20 +323,25 @@ document.addEventListener('alpine:init', () => {
 
       const url = `${window.location.pathname}?section_id=${sectionId}&${searchParams}`;
       fetch(url)
-        .then(response => response.text())
+        .then((response) => {
+          if (!response.ok) throw new Error(`Filter request failed: ${response.status}`);
+          return response.text();
+        })
         .then((responseText) => {
           const html = responseText;
           this.cachedResults[searchParams] = html;
-          this._renderResults(html);
-          document.dispatchEvent(new CustomEvent("collection:reloaded"));
+          // Another filter may have been applied while this one was loading
+          if (this.searchParamsPrev === searchParams) {
+            this._renderResults(html);
+            document.dispatchEvent(new CustomEvent("collection:reloaded"));
+          }
           if (update) update.settle(html);
         })
         .catch((error) => {
+          console.error(error);
           if (update) update.fail(error);
-          this.loading = false;
+          if (this.searchParamsPrev === searchParams) this.loading = false;
         });
-
-      if (updateURLHash) this._updateURLHash(searchParams);
     },
     _renderResults(html) {
       const focused = document.activeElement;
@@ -342,6 +349,7 @@ document.addEventListener('alpine:init', () => {
       this._renderFilters(html);
       this._renderProductGridContainer(html);
       this._renderProductCount(html);
+      this._renderSearchSummary(html);
       requestAnimationFrame(() => this._restoreFocus(focused, focusedId));
       this.loading = false;
     },
@@ -402,16 +410,22 @@ document.addEventListener('alpine:init', () => {
       const productCountEl = new DOMParser().parseFromString(html, 'text/html').getElementById('ProductCount');
       if (productCountEl) {
         const count = productCountEl.innerHTML;
-        const container = document.getElementById('ProductCount_header');
+        const containers = document.querySelectorAll('[id="ProductCount_header"]');
         const containerDrawer = document.getElementById('ProductCountDrawer');
-        if (container) {
+        containers.forEach((container) => {
           container.innerHTML = count;
           container.classList.remove('loading');
-        }
+        });
         if (containerDrawer) containerDrawer.innerHTML = count;
         const status = document.getElementById('FacetsResultsStatus');
         if (status) status.textContent = productCountEl.textContent.trim();
       }
+    },
+    _renderSearchSummary(html) {
+      const summary = document.getElementById("SearchResultsSummary");
+      if (!summary) return;
+      const source = new DOMParser().parseFromString(html, "text/html").getElementById("SearchResultsSummary");
+      if (source) summary.innerHTML = source.innerHTML;
     },
     _renderAdditionalElements(html) {
       const container = document.getElementById('ProductPerPage');
@@ -420,21 +434,11 @@ document.addEventListener('alpine:init', () => {
     setFilterHeaderHeight() {
       document.documentElement.style.setProperty('--height-sticky-filter',document.getElementById("FacetsWrapperDesktop").offsetHeight + "px");
     },
-    setPositionOptionFilter(el) {
-      elRect = el.getBoundingClientRect();
-      const elPopup = el.getElementsByClassName('popup-above')[0];
-      let spacingRight = window.xViewport.innerWidth - elRect.left;
-      let checkSpacing = spacingRight - el.innerWidth;
-      if (checkSpacing >= 0) {
-        elPopup.style.left = '0px';
-      } else {
-        elPopup.style.left = checkSpacing+ 'px';
-      }
-    },
     getPopupPosition(el) {
       this.$nextTick(() => {
         const elPopup = el.getElementsByClassName('popup-above')[0];
         if (elPopup) {
+          elPopup.style.right = '';
           const popupRect = elPopup.getBoundingClientRect();
           if( popupRect.right > window.xViewport.innerWidth){
             elPopup.style.right = 0;

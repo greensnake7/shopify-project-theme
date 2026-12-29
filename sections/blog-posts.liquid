@@ -1,0 +1,650 @@
+{%- liquid
+  assign blog = section.settings.blog
+  assign post_limit = section.settings.post_limit
+  assign has_articles = false
+  assign item_count = post_limit
+  if blog != blank and blog.articles_count > 0
+    assign has_articles = true
+    assign item_count = blog.articles_count | at_most: post_limit
+  endif
+
+  assign columns_desktop = section.settings.columns_desktop
+  assign columns_tablet = columns_desktop | at_most: 3
+
+  assign desktop_slider = false
+  if section.settings.enable_desktop_slider and item_count > columns_desktop
+    assign desktop_slider = true
+  endif
+  assign mobile_slider = false
+  if section.settings.swiper_on_mobile and item_count > 1
+    assign mobile_slider = true
+  endif
+  assign enable_slider = false
+  if desktop_slider or mobile_slider
+    assign enable_slider = true
+  endif
+
+  assign desktop_pagination = 'none'
+  if desktop_slider
+    assign desktop_pagination = settings.pagination_desktop
+  endif
+  assign mobile_pagination = 'none'
+  if mobile_slider
+    assign mobile_pagination = settings.pagination_mobile
+  endif
+
+  assign show_more_desktop = false
+  assign show_more_mobile = false
+  if section.settings.show_show_more and has_articles
+    if desktop_slider == false and item_count > columns_desktop
+      assign show_more_desktop = true
+    endif
+    if mobile_slider == false and item_count > 1
+      assign show_more_mobile = true
+    endif
+  endif
+  assign show_more = false
+  if show_more_desktop or show_more_mobile
+    assign show_more = true
+  endif
+
+  assign view_all_position = 'none'
+  if section.settings.show_view_all and blog != blank
+    assign view_all_position = section.settings.view_all_position
+  endif
+
+  assign heading_alignment = section.settings.heading_alignment
+  assign has_text = false
+  if section.settings.subheading != blank or section.settings.heading != blank
+    assign has_text = true
+  endif
+
+  assign gap_desktop = section.settings.spacing_desktop
+  assign gap_mobile = section.settings.spacing_mobile
+-%}
+{%- style -%}
+  #x-blogs-{{ section.id }} .splide__list {
+    display: {% if mobile_slider %}flex{% else %}grid{% endif %};
+    grid-template-columns: minmax(0, 1fr);
+    gap: {% if mobile_slider %}0{% else %}{{ gap_mobile }}px{% endif %};
+  }
+  #x-blogs-{{ section.id }} .splide__slide {
+    width: 100%;
+    {% if mobile_slider %}margin-right: {{ gap_mobile }}px;{% endif %}
+  }
+  #x-blogs-{{ section.id }} .splide-progress-bar {
+    width: {{ 100.0 | divided_by: item_count }}%;
+  }
+  {% if show_more_mobile %}
+    @media (max-width: 767px) {
+      #x-blogs-{{ section.id }}.is-collapsed .splide__slide:nth-child(n + 2) {
+        display: none;
+      }
+    }
+  {% endif %}
+  @media (min-width: 768px) {
+    #x-blogs-{{ section.id }} .splide__list {
+      display: {% if desktop_slider %}flex{% else %}grid{% endif %};
+      grid-template-columns: repeat({{ columns_tablet }}, minmax(0, 1fr));
+      gap: {% if desktop_slider %}0{% else %}{{ gap_desktop }}px{% endif %};
+    }
+    #x-blogs-{{ section.id }} .splide__slide {
+      width: {% if desktop_slider %}calc((100% + {{ gap_desktop }}px) / {{ columns_tablet }} - {{ gap_desktop }}px){% else %}auto{% endif %};
+      margin-right: {% if desktop_slider %}{{ gap_desktop }}px{% else %}0{% endif %};
+    }
+    #x-blogs-{{ section.id }} .splide-progress-bar {
+      width: {{ columns_tablet | times: 100.0 | divided_by: item_count }}%;
+    }
+    {% if show_more_desktop %}
+      #x-blogs-{{ section.id }}.is-collapsed .splide__slide:nth-child(n + {{ columns_desktop | plus: 1 }}) {
+        display: none;
+      }
+    {% endif %}
+  }
+  @media (min-width: 1024px) {
+    #x-blogs-{{ section.id }} .splide__list {
+      grid-template-columns: repeat({{ columns_desktop }}, minmax(0, 1fr));
+    }
+    {% if desktop_slider %}
+      #x-blogs-{{ section.id }} .splide__slide {
+        width: calc((100% + {{ gap_desktop }}px) / {{ columns_desktop }} - {{ gap_desktop }}px);
+      }
+    {% endif %}
+    #x-blogs-{{ section.id }} .splide-progress-bar {
+      width: {{ columns_desktop | times: 100.0 | divided_by: item_count }}%;
+    }
+  }
+{%- endstyle -%}
+
+{%- capture view_all_link -%}
+  <a href="{{ blog.url }}" class="nav-link effect-inline hover-text-link relative inline-flex items-center shrink-0">
+    {{ 'sections.featured_blog.view_all' | t }}
+    <span class="w-2 h-2 inline-block ml-1.5 mt-0.5">{% render 'icon-alls', icon: 'icon-double-arrow' %}</span>
+  </a>
+{%- endcapture -%}
+
+<div class="x-container-featured-blog x-pgw page-width" x-data="{ expanded: false }" x-ref="blog_posts">
+  {%- if has_text or view_all_position == 'top' -%}
+    <div class="x-block-header flex mb-6 md:mb-8 gap-3{% if heading_alignment == 'center' %} flex-col items-center{% elsif heading_alignment == 'right' %} flex-row-reverse items-end justify-between{% else %} items-end justify-between{% endif %}">
+      {%- if has_text -%}
+        <div class="flex flex-col gap-3 min-w-0 text-{{ heading_alignment }}">
+          {%- if section.settings.subheading != blank -%}
+            <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
+              <p class="x-subheading p-break-words anm-move-up">{{ section.settings.subheading | escape }}</p>
+            </div>
+          {%- endif -%}
+          {%- if section.settings.heading != blank -%}
+            {%- assign heading_class = 'x-heading block p-break-words ' | append: section.settings.heading_style -%}
+            {% render 'heading-highlight',
+              headingId: section.id,
+              heading: section.settings.heading,
+              heading_tag: section.settings.heading_style,
+              highlight_type: section.settings.highlight_type,
+              class: heading_class,
+              animation_heading: true
+            %}
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+      {%- if view_all_position == 'top' -%}
+        {{ view_all_link }}
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div
+    id="x-blogs-{{ section.id }}"
+    class="blogs{% if enable_slider %} x-splide splide visible overflow-hidden{% endif %}{% if show_more %} is-collapsed{% endif %}"
+    {% if show_more %}
+      :class="{ 'is-collapsed': !expanded }"
+    {% endif %}
+    {% if enable_slider %}
+      x-intersect.once.margin.200px='$store.xSplide.load($el, {
+        "speed": 1000,
+        "mediaQuery": "min",
+        "updateOnMove": true,
+        "pauseOnHover": true,
+        "pauseOnFocus": true,
+        "progressBar": {{ item_count }},
+        {% if mobile_pagination == 'dots' or desktop_pagination == 'dots' %}
+          paginationScroll: true,
+        {% endif %}
+        {% if section.settings.auto_play %}
+          "rewind": true,
+          "autoplay": true,
+          "interval": {{ section.settings.change_slides_speed | times: 1000 }},
+        {% endif %}
+        "breakpoints": {
+          300: {
+            "destroy": {% if mobile_slider %}false{% else %}true{% endif %},
+            "perPage": 1,
+            "gap": "{{ gap_mobile }}px",
+            "drag": {% if mobile_pagination == 'arrows' %}false{% else %}true{% endif %},
+            "arrows": {% if mobile_pagination == 'arrows' %}true{% else %}false{% endif %},
+            "pagination": {% if mobile_pagination == 'dots' %}true{% else %}false{% endif %}
+          },
+          768: {
+            "destroy": {% if desktop_slider %}false{% else %}true{% endif %},
+            "perPage": {{ columns_tablet }},
+            "gap": "{{ gap_desktop }}px",
+            "drag": true,
+            "arrows": true,
+            "pagination": {% if desktop_pagination == 'dots' %}true{% else %}false{% endif %}
+          },
+          1024: {
+            "perPage": {{ columns_desktop }}
+          }
+        }
+      })'
+    {% endif %}
+  >
+    <div class="relative">
+      <div class="splide__track">
+        <div class="splide__list">
+          {%- if has_articles -%}
+            {%- for article in blog.articles limit: post_limit -%}
+              <div class="splide__slide x-splide-slide">
+                {% render 'card-article',
+                  item: article,
+                  blog: blog,
+                  image_ratio: section.settings.image_ratio,
+                  content_alignment: section.settings.content_alignment,
+                  show_image: section.settings.show_image,
+                  show_author: section.settings.show_author,
+                  show_name: section.settings.show_name,
+                  show_date: section.settings.show_date,
+                  show_excerpt: section.settings.show_excerpt,
+                  show_tag: section.settings.show_tag,
+                  show_comment_counts: section.settings.show_comment_counts,
+                  show_read_more: section.settings.show_read_more,
+                  read_more_label: section.settings.button_read_more_label,
+                  columns_desktop: columns_desktop
+                %}
+              </div>
+            {%- endfor -%}
+          {%- else -%}
+            {%- for i in (1..post_limit) -%}
+              <div class="splide__slide x-splide-slide">
+                {%- if section.settings.show_image -%}
+                  <div
+                    class="w-full overflow-hidden bg-[#c9c9c9] mb-5{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}"
+                    style="aspect-ratio: {{ section.settings.image_ratio }};"
+                  >
+                    {% render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full' %}
+                  </div>
+                {%- endif -%}
+                <div class="text-{{ section.settings.content_alignment }}">
+                  <p class="x-heading h5 mb-2.5">{{ 'sections.featured_blog.onboarding_title' | t }}</p>
+                  {%- if section.settings.show_date -%}
+                    <p class="text-normal mb-2.5">{{ 'sections.featured_blog.onboarding_date' | t }}</p>
+                  {%- endif -%}
+                  {%- if section.settings.show_excerpt -%}
+                    <p>{{ 'sections.featured_blog.onboarding_content' | t }}</p>
+                  {%- endif -%}
+                </div>
+              </div>
+            {%- endfor -%}
+          {%- endif -%}
+        </div>
+      </div>
+      {%- if desktop_slider or mobile_pagination == 'arrows' -%}
+        {%- liquid
+          assign arrows_class = 'block'
+          if mobile_pagination != 'arrows'
+            assign arrows_class = 'hidden md:block'
+          elsif desktop_slider == false
+            assign arrows_class = 'block md:hidden'
+          endif
+          assign arrow_class = 'button-arrow md:absolute z-20 md:top-1/2 md:-translate-y-1/2 rounded-full w-10 h-10 p-3 max-lg:text-(--color-text)! max-lg:bg-(--color-background)! disabled:cursor-not-allowed disabled:opacity-30 relative'
+        -%}
+        <div class="splide__arrows {{ arrows_class }} carousel-arrows">
+          <button type="button" class="splide__arrow splide__arrow--prev {{ arrow_class }} left-0 md:-translate-x-full md:duration-200 md:ease-in-out" aria-label="{{ 'accessibility.previous_slide' | t }}">
+            {% render 'icon-alls', icon: 'chevron-right' %}
+          </button>
+          <button type="button" class="splide__arrow splide__arrow--next {{ arrow_class }} right-0 md:translate-x-full md:duration-200 md:ease-in-out" aria-label="{{ 'accessibility.next_slide' | t }}">
+            {% render 'icon-alls', icon: 'chevron-right' %}
+          </button>
+        </div>
+      {%- endif -%}
+    </div>
+    {%- if desktop_pagination == 'dots' or mobile_pagination == 'dots' -%}
+      <ul class="splide__pagination pagination-dots static p-0 ml-auto mr-auto flex flex-nowrap mt-5 empty:hidden"></ul>
+    {%- endif -%}
+    {%- if desktop_pagination == 'line' or mobile_pagination == 'line' -%}
+      <div class="mt-5 ml-auto mr-auto md:w-3/4{% if mobile_pagination != 'line' %} hidden md:block{% elsif desktop_pagination != 'line' %} md:hidden{% endif %}">
+        <div class="splide-progress w-full h-1 rounded-full overflow-hidden cursor-pointer bg-(--color-border)">
+          <div class="splide-progress-bar h-full rounded-full bg-(--color-text) transition-all duration-300"></div>
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+
+  {%- if show_more -%}
+    <div class="justify-center mt-6 md:mt-8 {% if show_more_mobile %}flex{% else %}hidden{% endif %} {% if show_more_desktop %}md:flex{% else %}md:hidden{% endif %}">
+      <button
+        type="button"
+        class="button button-outline text-center pl-6 pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3 cursor-pointer"
+        aria-controls="x-blogs-{{ section.id }}"
+        aria-expanded="false"
+        :aria-expanded="expanded.toString()"
+        @click="
+          expanded = !expanded;
+          if (!expanded) {
+            $store.xHeader?.suppressScroll?.();
+            $refs.blog_posts.scrollIntoView({ behavior: 'smooth' });
+          }
+        "
+      >
+        <span x-show="!expanded">Show more</span>
+        <span x-show="expanded" x-cloak>Show less</span>
+      </button>
+    </div>
+  {%- endif -%}
+  {%- if view_all_position == 'bottom' -%}
+    <div class="flex justify-center mt-6 md:mt-8">
+      {{ view_all_link }}
+    </div>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Blog posts",
+  "tag": "section",
+  "class": "section section-featured-blog x-section section-padding",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "default": "Blog posts",
+      "label": "Heading"
+    },
+    {
+      "type": "select",
+      "id": "highlight_type",
+      "default": "underline",
+      "label": "Marker",
+      "options": [
+        {
+          "value": "underline",
+          "label": "Underline"
+        },
+        {
+          "value": "font_highlight",
+          "label": "Font highlight"
+        },
+        {
+          "value": "heavy_squiggle",
+          "label": "Heavy squiggle"
+        },
+        {
+          "value": "circle",
+          "label": "Circle"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Heading 1",
+          "group": "Headings"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2",
+          "group": "Headings"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3",
+          "group": "Headings"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4",
+          "group": "Headings"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5",
+          "group": "Headings"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6",
+          "group": "Headings"
+        }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "default": "center",
+      "label": "Heading alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading"
+    },
+    {
+      "type": "blog",
+      "id": "blog",
+      "label": "Blog"
+    },
+    {
+      "type": "range",
+      "id": "post_limit",
+      "min": 2,
+      "max": 8,
+      "step": 1,
+      "default": 3,
+      "label": "Blog posts to show"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 3,
+      "label": "Number of columns on desktop"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_show_more",
+      "default": false,
+      "label": "Show \"Show more\" button",
+      "visible_if": "{{ section.settings.enable_desktop_slider == false or section.settings.swiper_on_mobile == false }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "default": false,
+      "label": "Show \"View all\" button"
+    },
+    {
+      "type": "select",
+      "id": "view_all_position",
+      "default": "top",
+      "label": "\"View all\" button position",
+      "options": [
+        {
+          "value": "top",
+          "label": "Top"
+        },
+        {
+          "value": "bottom",
+          "label": "Bottom"
+        }
+      ],
+      "visible_if": "{{ section.settings.show_view_all }}"
+    },
+    {
+      "type": "header",
+      "content": "Blog items"
+    },
+    {
+      "type": "select",
+      "id": "content_alignment",
+      "default": "left",
+      "label": "Content alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_image",
+      "default": true,
+      "label": "Show featured image"
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "options": [
+        {
+          "value": "1/1",
+          "label": "Square (1:1)"
+        },
+        {
+          "value": "4/3",
+          "label": "Landscape (4:3)"
+        },
+        {
+          "value": "2/3",
+          "label": "Portrait (2:3)"
+        },
+        {
+          "value": "16/9",
+          "label": "Wide (16:9)"
+        },
+        {
+          "value": "3/4",
+          "label": "Standard (3:4)"
+        }
+      ],
+      "default": "4/3",
+      "label": "Image ratio",
+      "visible_if": "{{ section.settings.show_image }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "default": true,
+      "label": "Show author"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_name",
+      "default": false,
+      "label": "Show blog"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "default": true,
+      "label": "Show date"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_excerpt",
+      "default": true,
+      "label": "Show excerpt"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_tag",
+      "default": true,
+      "label": "Show tags and lines"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_comment_counts",
+      "default": true,
+      "label": "Show comment counts"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_read_more",
+      "default": false,
+      "label": "Show button \"Read now\""
+    },
+    {
+      "type": "text",
+      "id": "button_read_more_label",
+      "default": "READ NOW",
+      "label": "Button \"Read now\" label",
+      "visible_if": "{{ section.settings.show_read_more }}"
+    },
+    {
+      "type": "header",
+      "content": "Carousel"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_desktop_slider",
+      "label": "Enable carousel on desktop",
+      "default": false
+    }, 
+    {
+      "type": "checkbox",
+      "id": "swiper_on_mobile",
+      "default": false,
+      "label": "Enable swipe on mobile"
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_play",
+      "label": "Enable auto-play",
+      "default": false,
+      "visible_if": "{{ section.settings.enable_desktop_slider or section.settings.swiper_on_mobile }}"
+    },
+    {
+      "type": "range",
+      "id": "change_slides_speed",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Change slides every",
+      "default": 5,
+      "visible_if": "{{ section.settings.auto_play and section.settings.enable_desktop_slider or section.settings.swiper_on_mobile }}"
+    },
+    {
+      "type": "header",
+      "content": "Desktop layout"
+    },
+    {
+      "type": "range",
+      "id": "spacing_desktop",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 28,
+      "label": "Block spacing"
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "range",
+      "id": "spacing_mobile",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 16,
+      "label": "Block spacing"
+    },
+  ],
+  "presets": [
+    {
+      "name": "Blog post",
+      "category": "Blog & Page",
+      "settings": {
+        "blog": "news"
+      }
+    }
+  ]
+}
+{% endschema %}

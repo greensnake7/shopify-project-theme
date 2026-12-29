@@ -144,6 +144,8 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
               }
             }
 
+            const match = document.cookie.match(/(?:^|;\s*)xtheme_insurance=([^;]*)/);
+            let insuranceAdded = false;
             const linkedProductList = newFormData.getAll('properties[_linked_product_id][]');
             const linkedProductListQty = newFormData.getAll('properties[_linked_product_id_qty][]');
             if ((this.insuranceVariantId && !localStorage.getItem('insuranceRemoved') && (!match || match[1].trim() === '')) || (linkedProductList.length > 0) || (linkedProductListQty.length > 0)) {
@@ -180,6 +182,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                 });
               }
               if (this.insuranceVariantId && !localStorage.getItem('insuranceRemoved') && (!match || match[1].trim() === '')) {
+                insuranceAdded = true;
                 additionalOptionData.push(
                   {
                     id: this.insuranceVariantId,
@@ -235,6 +238,7 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                 }
               } else {
                 resProductId = response.product_id;
+                if (insuranceAdded) document.cookie = `xtheme_insurance=${this.insuranceVariantId}; path=/`;
 
                 if (this.$refs.product_form) {
                   document.dispatchEvent(new CustomEvent(`cart:custom-options:reset:${this.$refs.product_form.getAttribute('id')}`));
@@ -246,12 +250,13 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
                 this.$refs.product_form?.querySelector('.recipient-error-message')?.classList.add('hidden');
                 this.error_message_wrapper = {};
       
+                const quickViewAddAsBundle = quickView && Alpine.store('xQuickView')?.buttonQuickView?.dataset?.addAsBundle;
                 if (Alpine.store('xQuickView') && Alpine.store('xQuickView').show) {
-                  Alpine.store('xQuickView').show = false;
+                  Alpine.store('xQuickView').close();
                 }
-                Alpine.store('xPopup').close();
+                Alpine.store('xOverlay').close();
                 document.dispatchEvent(new CustomEvent("video-popup:close-popup"));
-                if((quickView && Alpine.store('xQuickView').buttonQuickView && Alpine.store('xQuickView').buttonQuickView.dataset.addAsBundle) || (!quickView && this.$refs.product_form && this.$refs.product_form.querySelector('[data-add-as-bundle="true"]'))) {
+                if (quickViewAddAsBundle || (!quickView && this.$refs.product_form && this.$refs.product_form.querySelector('[data-add-as-bundle="true"]'))) {
                   document.dispatchEvent(new CustomEvent("cart:add-as-bundle"));
                 } else {
                   Alpine.store('xCartHelper').reRenderSections(response.sections);
@@ -284,7 +289,6 @@ if (!window.XTheme.loadedScript.has('product-cart.js')) {
             }).finally(() => {
               document.dispatchEvent(new CustomEvent(`product-card:clear:${resProductId}`));
               this.loading = false;
-              document.cookie = `xtheme_insurance=${this.insuranceVariantId}; path=/`;
             }));
           }, 0)
         }

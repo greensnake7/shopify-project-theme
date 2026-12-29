@@ -4,7 +4,6 @@
     assign url_collection = nil
   endif
 -%}
-
 {% liquid
   assign shipping_insurance = false
   if settings.enable_shipping_insurance and settings.product_shipping_insurance != blank and settings.product_shipping_insurance.selected_or_first_available_variant.available

@@ -392,7 +392,11 @@
                       </div>
                     {% else %}
                       <div class="x-block-vendor w-full mb-2{% if show_content_center %} text-center{% endif %}" {{ block.shopify_attributes }}>
-                        <{% if block.settings.link != blank %}a href="{{ block.settings.link }}"{% if block.settings.open_new_window %} target="_blank"{% endif %} class="effect-inline {% else %}p class="{% endif %}relative italic p-break-words inline-block">{{ product.vendor | escape }}</{% if block.settings.link %}a{% else %}p{% endif %}>
+                        {% if block.settings.link != blank %}
+                          <a href="{{ block.settings.link }}"{% if block.settings.open_new_window %} target="_blank"{% endif %} class="effect-inline relative italic p-break-words inline-block">{{ product.vendor | escape }}</a>
+                        {% else %}
+                          <p class="relative italic p-break-words inline-block">{{ product.vendor | escape }}</p>
+                        {% endif %}
                       </div>
                     {%- endif -%}
                   {% endif %} {% endcomment %}
@@ -1159,7 +1163,7 @@
                           </span>
                         </button>
                         <div 
-                          class="{% if block.settings.use_secondary_background %} bg-theme-secondary pb-4 pt-4 pr-5 pl-5{% if settings.edges_type =='rounded_corners' %} rounded-[10px]{% endif %} mt-2 mb-5{% else %} pl-2 pr-2 border-t border-solid border-[rgb(var(--colors-text),1)]{% endif %}{% if show_content_center %} text-center{% endif %}{% if show_video or show_image %} flex flex-{{ direction }}{% endif %}" 
+                          class="{% if block.settings.use_secondary_background %} bg-(--color-label-background) text-(--color-label-text) pb-4 pt-4 pr-5 pl-5{% if settings.edges_type =='rounded_corners' %} rounded-[10px]{% endif %} mt-2 mb-5{% else %} pl-2 pr-2 border-t border-solid border-[rgb(var(--colors-text),1)]{% endif %}{% if show_content_center %} text-center{% endif %}{% if show_video or show_image %} flex flex-{{ direction }}{% endif %}" 
                           x-show="open"{% unless block.settings.open_by_default %} x-cloak{% endunless %} x-collapse
                           {% if block.settings.use_secondary_background %}
                             style="--border-color: rgba(var(--colors-text-secondary),0.2)"
@@ -1701,15 +1705,15 @@
                               {% endfor %}
                             </div>
                           </div>
-                          <div class="splide__arrows{% if enable_desktop_slider %} md:flex {% else %} md:hidden{% endif %}{% if swiper_on_mobile %} flex{% else %} hidden{% endif %} justify-end gap-x-1{% if block.settings.layout =='horizontal' and block.settings.show_background == false %} pt-1{% else %} pt-4{% endif %}{% unless block.settings.show_background or block.settings.layout == 'horizontal' %} border-t border-solid{% endunless %}">
+                          <div class="splide__arrows{% if enable_desktop_slider %} md:flex {% else %} md:hidden{% endif %}{% if swiper_on_mobile %} flex{% else %} hidden{% endif %} justify-end gap-x-2{% if block.settings.layout =='horizontal' and block.settings.show_background == false %} pt-1{% else %} pt-4{% endif %}{% unless block.settings.show_background or block.settings.layout == 'horizontal' %} border-t border-solid{% endunless %}">
                             <div class="h-10 flex items-center justify-center overflow-hidden">
-                              <button class="splide__arrow hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-(--color-text) h-10 w-10 flex items-center rounded-full border border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--prev" aria-label="{{ 'accessibility.previous_slide' | t }}">
+                              <button class="splide__arrow relative! top-0! left-0! hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-(--color-text) h-10 w-10 flex items-center rounded-full border! border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--prev" aria-label="{{ 'accessibility.previous_slide' | t }}">
                                 <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
-                                {% render 'icon-alls', icon: 'chevron-left' %}
+                                {% render 'icon-alls', icon: 'chevron-right' %}
                               </button>
                             </div>
                             <div class="h-10 flex items-center justify-center overflow-hidden">
-                              <button class="splide__arrow hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-(--color-text) h-10 w-10 flex items-center rounded-full border border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--next" aria-label="{{ 'accessibility.next_slide' | t }}">
+                              <button class="splide__arrow relative! top-0! left-0! hover:opacity-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-(--color-text) h-10 w-10 flex items-center rounded-full border! border-solid justify-center pt-3 pb-3 pr-3 pl-3 duration-200 splide__arrow--next" aria-label="{{ 'accessibility.next_slide' | t }}">
                                 <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
                                 {% render 'icon-alls', icon: 'chevron-right' %}
                               </button>
@@ -2150,7 +2154,7 @@
                                   </span>
                                 </button>
                                 <div 
-                                  class="{% if block.settings.use_secondary_background %} bg-theme-secondary pb-4 pt-4 pr-5 pl-5{% if settings.edges_type =='rounded_corners' %} rounded-[10px]{% endif %} mt-2 mb-5{% else %} pl-2 pr-2 border-t border-solid border-[rgb(var(--colors-text),1)]{% endif %}{% if show_content_center %} text-center{% endif %}" 
+                                  class="{% if block.settings.use_secondary_background %} bg-(--color-label-background) text-(--color-label-text) pb-4 pt-4 pr-5 pl-5{% if settings.edges_type =='rounded_corners' %} rounded-[10px]{% endif %} mt-2 mb-5{% else %} pl-2 pr-2 border-t border-solid border-[rgb(var(--colors-text),1)]{% endif %}{% if show_content_center %} text-center{% endif %}" 
                                   x-show="open"{% unless block.settings.open_by_default %} x-cloak{% endunless %} x-collapse
                                   {% if block.settings.use_secondary_background %}
                                     style="--border-color: rgba(var(--colors-text-secondary),0.2)"
@@ -2339,8 +2343,17 @@
               >
                 {% render 'icon-alls', icon: 'icon-caret' %}
               </span>
+              {% style %}
+                @layer base {
+                  @media (min-width: 768px) {
+                    .sticky-atc-content.md\:flex\! {
+                      display: flex !important
+                    }
+                  }
+                }
+              {% endstyle %}
               <div
-                class="md:flex! md:h-auto! grow justify-between md:items-center flex-col md:flex-row" 
+                class="sticky-atc-content md:flex! md:h-auto! grow justify-between md:items-center flex-col md:flex-row" 
                 x-cloak
                 x-show="openDetailOnMobile"
                 x-collapse
@@ -2354,7 +2367,7 @@
                   x-transition:leave-end="opacity-0 transform translate-y-1/3"
                 >
                   <div id="product-image-sticky-{{ section.id }}" class="w-10 relative">
-                    <div class="relative overflow-hidden w-full float-left{% if settings.edges_type =='rounded_corners' %} rounded{% endif %}" style="aspect-ratio: {% unless section.settings.image_ratio == 'natural' %}{{ 100.0 | divided_by: ratio }} / 1{% else %}1 / 1{% endunless %};">
+                    <div class="relative overflow-hidden w-full float-left{% if settings.edges_type =='rounded_corners' %} rounded{% endif %}" style="aspect-ratio: {% if section.settings.image_ratio == blank or section.settings.image_ratio == 'natural' %}1 / 1{% else %}{{ section.settings.image_ratio }}{% endif %};">
                       {%- liquid
                         if product.selected_variant
                           assign featured_media = product.selected_or_first_available_variant.featured_media | default: product.featured_media
@@ -2369,7 +2382,7 @@
                           alt="{{ featured_media.alt | split: "#" | first | escape }}"
                           width="{{ featured_media.width }}"
                           loading="{{ loading }}"
-                          height="{{ product.featured_media.height }}"
+                          height="{{ featured_media.height }}"
                           class="h-full w-full object-cover absolute top-0 left-0 image-hover"
                         >
                         {% # theme-check-enable ImgLazyLoading %}
@@ -2407,7 +2420,7 @@
                             </label>
                             <div class="select relative outline-none x-theme">
                               <select id="Option-sticky-{{ section.id }}-{{ forloop.index0 }}"
-                                class="product-form__input min-w-17.5 max-w-30 w-full pt-2.5 pb-2 pl-5 pr-8 bg-transparent border appearance-none outline-none border-solid cursor-pointer{% if settings.edges_type =='rounded_corners' %} rounded-md!{% endif %}"
+                                class="product-form__input min-w-17.5 w-full pt-2.5 pb-2 pl-5 pr-8 bg-transparent border appearance-none outline-none border-solid cursor-pointer{% if settings.edges_type =='rounded_corners' %} rounded-md!{% endif %}"
                                 name="{{ option.name }}"
                                 form="{{ product_form_id_sticky }}"
                                 @change="changeOptionSticky($event)"
@@ -2444,52 +2457,9 @@
                     <span class="ml-2 pt-0.5" x-ref="error_message"></span>
                   </div>
                 </div>
-                <div class="product_form flex justify-between md:justify-end gap-x-2.5 lg:mt-0" x-cloak :class="open ?'flex-col' : 'items-center'">
-                  <div 
-                    id="price-sticky-{{ section.id }}" 
-                    class="price-sticky-{{ section.id }} flex md:pt-2 items-center pricearea md:hidden!{% unless product.has_only_default_variant or block_sticky_add_to_cart.settings.desktop_display_type !='popup' %} w-20{% endunless %} mr-3 duration-200 transition ease-in" 
-                    role="status" 
-                    x-show="!open"
-                  >
-                    {%- render 'price',
-                      product: product,
-                      use_variant: true,
-                      price_id: sticky_mobile_price_id,
-                      show_badges: false,
-                      selling_plan: true
-                    -%}
-                  </div>
+                <div class="product_form flex justify-between md:justify-end gap-x-2.5 lg:mt-0" x-cloak :class="openDetailOnMobile ? 'flex-col' : 'items-center'">
                   <div class="flex justify-between gap-x-1 md:gap-x-2 md:grow-0 lg:justify-end lg:mt-0 transition duration-200">
                     {% if link_to_atc_btn %}
-                      {% liquid 
-                        assign all_sold_out = product.available
-
-                        if settings.preorder_show != 'no'
-                          if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
-                            assign all_sold_out = false
-                          else
-                            assign preorder_product = false
-
-                            assign applied_product_ids = settings.applied_products_preorder | map: 'id'
-                            
-                            if applied_product_ids contains product.id
-                              assign preorder_product = true
-                            else
-                              assign applied_collection_ids = settings.applied_collections_preorder | map: 'id'
-                              for collection in product.collections
-                                if applied_collection_ids contains collection.id
-                                  assign preorder_product = true
-                                  break
-                                endif
-                              endfor
-                            endif
-
-                            if preorder_product and all_sold_out
-                              assign all_sold_out = false
-                            endif
-                          endif
-                        endif
-                      %}
                       <button
                         role="button"
                         @click.prevent="scrollToAtcBtn('{{ original_atc_btn_id }}')"
@@ -2499,34 +2469,22 @@
                         x-transition:enter-end="opacity-100"
                         x-transition:leave="transition-all ease-in-out duration-500"
                         x-transition:leave-end="opacity-0 transform w-full"
-                        {% if disable_atc %}
-                          {% if link_to_atc_btn and all_sold_out %}
-                            disabled
-                          {% else %}
-                            disabled
-                          {% endif %}                           
-                        {% endif %}
+                        {% unless product.available %}
+                          disabled
+                        {% endunless %}
                       >
                         <span class="x-atc-text" :class="loading &&'opacity-0'">
                           {% liquid
                             if product.selected_or_first_available_variant == nil
                               assign button_label = 'Unavailable'
-                            elsif product.selected_or_first_available_variant.available == false or quantity_rule_soldout
-                              if link_to_atc_btn and all_sold_out == false
-                                assign button_label = 'Choose variants'
-                              else
-                                assign button_label = 'Sold out'
-                              endif
+                            elsif product.available == false
+                              assign button_label = 'Sold out'
+                            elsif product.has_only_default_variant == false
+                              assign button_label = 'Choose variants'
+                            elsif can_show_preorder
+                              assign button_label = 'Pre-order'
                             else
-                              if link_to_atc_btn and product.has_only_default_variant == false
-                                assign button_label = 'Choose variants'
-                              else
-                                if can_show_preorder
-                                  assign button_label = 'Pre-order'
-                                else
-                                  assign button_label = 'Add to cart'
-                                endif
-                              endif
+                              assign button_label = 'Add to cart'
                             endif
                           %}
                           <span class="flex items-center justify-center">

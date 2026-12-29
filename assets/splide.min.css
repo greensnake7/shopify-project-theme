@@ -180,7 +180,7 @@
   right: 0;
   z-index: 1
 }
-.splide__pagination__page {
+/* .splide__pagination__page {
   background: #ccc;
   border: 0;
   border-radius: 50%;
@@ -209,7 +209,7 @@
 .splide.is-focus-in .splide__pagination__page:focus {
   outline: 3px solid #0bf;
   outline-offset: 3px
-}
+} */
 .splide__progress__bar {
   background: #ccc;
   height: 3px

@@ -12,7 +12,7 @@
 %}
 {% case filter.type %}
   {% when 'boolean' or 'list' %}
-    <div @click="getPopupPosition($el)" x-data="{open: {{ expand_filter }}}" class="js-filter relative" data-index="{{ filter_type }}-{{ index }}"{% if filter_type == 'above' %} x-intersect.once="setPositionOptionFilter($el)"{% endif %}>
+    <div @click="getPopupPosition($el)" x-data="{open: {{ expand_filter }}}" class="js-filter relative" data-index="{{ filter_type }}-{{ index }}">
       <button 
         @click.prevent="open=!open" 
         {% if filter_type == 'above' %}:class="open && 'md:shadow-[0_0_0_1px_var(--color-heading)] md:border-(--color-heading)'"{% endif %} 
@@ -191,7 +191,7 @@
         assign range_max = filter.range_max | money_without_currency | remove: ' ' | remove: "'" | remove: ','
       endif
     %}
-    <div x-data="{open: {{ expand_filter }}}" class="js-filter relative" data-index="{{ filter_type }}-{{ index }}"{% if filter_type == 'above' %}  x-intersect.once="setPositionOptionFilter($el)"{% endif %}>
+    <div @click="getPopupPosition($el)" x-data="{open: {{ expand_filter }}}" class="js-filter relative" data-index="{{ filter_type }}-{{ index }}">
       <button 
         @click.prevent="open=!open"
         {% if filter_type == 'above' %}:class="open && 'md:shadow-[0_0_0_1px_var(--color-heading)] md:border-(--color-heading)'"{% endif %} 

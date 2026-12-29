@@ -6,7 +6,7 @@
     assign applied_button_label = 'Applied'
   endif
   if block.settings.enable_dynamic_coupon_code
-    assign coupon_code_list = block.settings.coupon_code_list | remove: '<div class="metafield-rich_text_field">' | remove: '</div>' | split: '</p><p>'
+    assign coupon_code_list = block.settings.coupon_code_list | replace: '</p>', '|||' | replace: '</li>', '|||' | split: '|||'
   else
     assign coupon_code_list = '' | split: ','
     assign coupon_code_1 = block.settings.coupon_code_1 | append: ": " | append: block.settings.coupon_text_1 | split: '|||'
@@ -15,11 +15,11 @@
   endif
 
   assign cart_discount_codes = cart.discount_applications | where: 'type', 'discount_code' | map: 'title'
-  assign cart_discount_codes_downcase = cart_discount_codes | join: ',' | split: ','
+  assign cart_discount_codes_downcase = cart_discount_codes | join: ',' | downcase | split: ','
 
   assign applied_codes = '' | split: ','
   for coupon_code in coupon_code_list
-    assign code = coupon_code | split: ': ' | first | strip
+    assign code = coupon_code | strip_html | split: ': ' | first | strip | downcase
     if cart_discount_codes_downcase contains code
       assign applied_codes = applied_codes | concat: '1'
     else
@@ -32,6 +32,16 @@
     assign end_date = block.settings.end_date
     if end_date != blank
       assign end_date_timestamp = end_date | date: '%s' | plus: 0
+      # A connected date_time metafield is output as UTC text without a timezone, so read the timestamp from the metafield itself
+      for metafield in product.metafields.custom
+        if metafield[1].type == 'date_time'
+          assign metafield_date = metafield[1] | metafield_text
+          if metafield_date == end_date
+            assign end_date_timestamp = metafield[1].value | date: '%s' | plus: 0
+            break
+          endif
+        endif
+      endfor
       assign current_date_timestamp = 'now' | date: '%s' | plus: 0
       if end_date_timestamp > current_date_timestamp 
         assign show_block = true
@@ -55,7 +65,7 @@
   {% endstyle %}
   <div 
     x-data 
-    x-init='$store.xCouponCodeDetail && ($store.xCouponCodeDetail.appliedDiscountCodes = [...new Set([...$store.xCouponCodeDetail.appliedDiscountCodes, ...{{ cart_discount_codes | json }}])])'
+    x-init='$store.xCouponCodeDetail && ($store.xCouponCodeDetail.appliedDiscountCodes = [...new Set([...$store.xCouponCodeDetail.appliedDiscountCodes, ...{{ cart_discount_codes | json | escape }}])])'
     class="x-coupon-code-block {% if settings.edges_type == "rounded_corners" %}rounded-[10px]{% endif %} {% if block.settings.show_border or block.settings.show_background %}pl-4 pr-4 pt-4 pb-4{% endif %} {% if block.settings.show_border and block.settings.show_background == false %}border border-solid border-color--{{ block.id }}{% endif %}{% if block.settings.show_background %} bg-(--color-background-secondary){% else %} bg-transparent{% endif %} w-full mb-4 md:mb-5 flex flex-col gap-4" 
     {{ block.shopify_attributes }}
   >
@@ -78,7 +88,7 @@
         <div class="x-block-header h3 color-heading-{{ block.id }}">{{ block.settings.heading_text }}</div>
       {% endif %}
     </div>
-    {% if block.settings.countdown_type %}
+    {% if block.settings.countdown_type and block.settings.end_date != blank %}
       <div 
         id="x-countdown-banner"
         class="block-promotion-banner anm-fade-element{% if block.settings.timer_style == 'rounded' %} lg:grow{% endif %}"
@@ -208,15 +218,19 @@
         {% endcapture %}
         {% for coupon_code in coupon_code_list %}
           {% liquid
-            assign code = coupon_code | remove: '<p>' | remove: '</p>' | split: ': ' | first | strip
-            assign code_detail = coupon_code | remove_first: code | remove_first: ': ' | strip
+            assign code = coupon_code | strip_html | split: ': ' | first | strip
+            assign code_prefix = coupon_code | split: ': ' | first
+            assign code_detail = coupon_code | remove_first: code_prefix | remove_first: ': ' | strip
             if applied_codes[forloop.index0] == '1'
               assign applied_discount_code = true
             else
               assign applied_discount_code = false
             endif
+            if code == blank and code_detail == blank
+              continue
+            endif
           %}
-          <div class="x-coupon-1-container promo-code-item relative empty:hidden w-full pt-2 pb-2 pl-4 pr-2 flex flex-wrap items-center gap-3 md:gap-4 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}"{% if code != blank %} x-data='xCouponCode()' x-init='appliedDiscountCode = {{ applied_discount_code }}; load("{{ code }}")'{% endif %}>
+          <div class="x-coupon-1-container promo-code-item relative empty:hidden w-full pt-2 pb-2 pl-4 pr-2 flex flex-wrap items-center gap-3 md:gap-4 bg-(--color-background){% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}"{% if code != blank %} x-data='xCouponCode()' x-init='appliedDiscountCode = {{ applied_discount_code }}; load({{ code | json | escape }})'{% endif %}>
             {%- if code_detail != blank -%}
               <div class="base-link color-text-{{ block.id }} grow w-fit">{{ code_detail }}</div>
             {%- endif -%}
@@ -234,7 +248,7 @@
                 </div>
                 {% if block.settings.apply_button_label != blank %}
                   <div class="button-coupon-{{ block.id }} button-coupon-1 flex w-fit">
-                    <button type="button" x-show="!appliedDiscountCode" x-on:click="applyCouponCode('{{ code }}')"{% if applied_codes[forloop.index0] == '1' %} style="display: none;"{% endif %} class="grow min-w-fit relative button{% if block.settings.show_button_style == 'secondary' %} button-outline{% elsif block.settings.show_button_style == 'text-link' %} w-full button-text-link justify-center{% else %} button-solid{% endif %} empty:hidden text-center pl-3 pr-3 pt-2 pb-2 cursor-pointer">
+                    <button type="button" x-show="!appliedDiscountCode" x-on:click="applyCouponCode({{ code | json | escape }})"{% if applied_codes[forloop.index0] == '1' %} style="display: none;"{% endif %} class="grow min-w-fit relative button{% if block.settings.show_button_style == 'secondary' %} button-outline{% elsif block.settings.show_button_style == 'text-link' %} w-full button-text-link justify-center{% else %} button-solid{% endif %} empty:hidden text-center pl-3 pr-3 pt-2 pb-2 cursor-pointer">
                       <span :class="{ 'opacity-0' : loading }" class="flex items-center justify-center">
                         {% render 'button-label', button_label: block.settings.apply_button_label, show_button_style: block.settings.show_button_style, button_text_class: "" %}
                       </span>
@@ -250,6 +264,9 @@
               </div>
               <p class="error-message hidden opacity-0 w-full text-(--color-error)" x-cloak x-show="errorMessage">
                 Add items to cart to apply the discount code.
+              </p>
+              <p class="w-full text-(--color-error)" role="alert" x-cloak x-show="requestFailed">
+                Something went wrong. Please try again.
               </p>
             {%- endif -%}
           </div>

@@ -37,6 +37,11 @@
     "expires_on": "Expires on {{ expires_on }}",
     "use_at_checkout": "Use this gift card at checkout"
   },
+  "newsletter": {
+    "label": "Email address",
+    "button_label": "Subscribe",
+    "success": "Thanks for subscribing"
+  },
   "password": {
     "title": "This shop is private",
     "password": "Password",
@@ -110,6 +115,14 @@
     "view_3d_model": "View 3D model",
     "view_image": "View image",
     "price_range_detail": "View price details"
+  },
+  "sections": {
+    "featured_blog": {
+      "view_all": "View all",
+      "onboarding_title": "Your blog post title",
+      "onboarding_date": "Publish date",
+      "onboarding_content": "Select a blog to show its latest posts here."
+    }
   },
   "date_time": {
     "month": {

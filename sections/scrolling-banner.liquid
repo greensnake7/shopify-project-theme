@@ -1,0 +1,961 @@
+{%- liquid
+  assign section_image = section.settings.image
+  assign has_image = false
+  if section_image != blank
+    assign has_image = true
+  endif
+
+  assign rounded_corners = false
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_corners = true
+  endif
+
+  assign text_class = ''
+  if has_image
+    assign text_class = ' image-treatment-text'
+  endif
+
+  assign animation_direction = 'normal'
+  if section.settings.direction == 'left'
+    assign animation_direction = 'reverse'
+  endif
+
+  assign image_loading = 'lazy'
+  assign image_priority = 'auto'
+  if section.index == 1
+    assign image_loading = 'eager'
+    assign image_priority = 'high'
+  endif
+-%}
+{%- style -%}
+  #x-scrolling-{{ section.id }} {
+    --space-block: {{ section.settings.space_block_mobile }}px;
+    {% if has_image %}
+      min-height: {{ section.settings.mobile_height }};
+    {% endif %}
+  }
+  #x-scrolling-{{ section.id }} .scrolling-block {
+    margin-left: var(--space-left-mobile);
+    margin-right: calc(var(--space-block) + var(--space-right-mobile));
+  }
+  #x-scrolling-{{ section.id }} .scrolling-block p {
+    white-space: nowrap;
+  }
+  #x-scrolling-{{ section.id }} .scrolling-block__icon {
+    width: calc(var(--icon-size) * 0.7);
+    height: calc(var(--icon-size) * 0.7);
+  }
+  #x-scrolling-{{ section.id }} .scrolling-block__icon svg {
+    width: 100%;
+    height: 100%;
+  }
+  #x-scrolling-{{ section.id }} .animate-scroll-banner {
+    animation: scroll-banner {{ section.settings.speed }}s linear infinite {{ animation_direction }};
+  }
+  {% if section.settings.pause_hover %}
+    #x-scrolling-{{ section.id }}:hover .animate-scroll-banner {
+      animation-play-state: paused;
+    }
+  {% endif %}
+  #x-scrolling-{{ section.id }}:focus-within .animate-scroll-banner {
+    animation-play-state: paused;
+  }
+  {%- comment -%} The track holds --copies identical items, so moving by one item loops seamlessly {%- endcomment -%}
+  @keyframes scroll-banner {
+    to {
+      transform: translateX(calc(-100% / var(--copies)));
+    }
+  }
+  @media (min-width: 768px) {
+    #x-scrolling-{{ section.id }} {
+      --space-block: {{ section.settings.space_block }}px;
+      {% if has_image %}
+        min-height: {{ section.settings.desktop_height }};
+      {% endif %}
+    }
+    #x-scrolling-{{ section.id }} .scrolling-block {
+      margin-left: var(--space-left);
+      margin-right: calc(var(--space-block) + var(--space-right));
+    }
+    #x-scrolling-{{ section.id }} .scrolling-block__icon {
+      width: var(--icon-size);
+      height: var(--icon-size);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #x-scrolling-{{ section.id }} .animate-scroll-banner {
+      animation: none;
+    }
+    #x-scrolling-{{ section.id }} .scrolling-viewport {
+      overflow-x: auto;
+    }
+  }
+{%- endstyle -%}
+<div
+  id="x-scrolling-{{ section.id }}"
+  class="x-container-scrolling-banner relative overflow-hidden{% if has_image %} flex items-center{% endif %}"
+>
+  {%- if has_image -%}
+    <div class="absolute inset-0">
+      {% comment %}theme-check-disable ImgLazyLoading{% endcomment %}
+      {{ section_image | image_url: width: 3840 | image_tag:
+        widths: '375, 450, 750, 900, 1100, 1500, 1780, 2000, 3000, 3840',
+        sizes: '100vw',
+        loading: image_loading,
+        fetchpriority: image_priority,
+        class: 'block w-full h-full object-cover'
+      }}
+      {% comment %}theme-check-enable ImgLazyLoading{% endcomment %}
+      <span
+        class="absolute inset-0 image-treatment-overlay"
+        style="opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};"
+        aria-hidden="true"
+      ></span>
+    </div>
+  {%- endif -%}
+  <div
+    x-data="xScrollPromotion"
+    x-intersect.once.margin.200px="load($el)"
+    {% if section.settings.enable_rotating_effect %}
+      x-intersect.once.margin.300px="createObserver($el)"
+    {% endif %}
+    class="relative z-10 w-full min-w-0{% if section.settings.enable_rotating_effect %} pt-12 pb-12 md:pt-24 md:pb-24{% endif %}"
+  >
+    <div class="scrolling-viewport w-[110%] overflow-hidden pt-4 pb-4{% if section.settings.show_border %} border-y border-solid{% endif %}{% unless has_image %} bg-(--color-background-secondary){% endunless %}">
+      <div class="scrolling-container flex w-max">
+        <div class="flex shrink-0 items-center">
+          {%- for block in section.blocks -%}
+            {%- assign block_style = '' -%}
+            {%- capture block_content -%}
+              {%- case block.type -%}
+                {%- when 'icon' -%}
+                  {%- if block.settings.custom_icon != blank -%}
+                    {%- assign block_style = '--icon-size: ' | append: block.settings.height_icon | append: 'px;' -%}
+                    <span class="scrolling-block__icon block{{ text_class }}">{{ block.settings.custom_icon }}</span>
+                  {%- endif -%}
+                {%- when 'image' -%}
+                  {%- liquid
+                    assign image = block.settings.image
+                    assign image_link = block.settings.image_link
+                    assign ratio = block.settings.image_ratio | split: '/'
+                    assign image_width = block.settings.height_image | times: ratio[0] | divided_by: ratio[1] | ceil
+                    assign image_class = 'block w-full h-full object-cover'
+                    if image_link != blank
+                      assign image_class = image_class | append: ' image-hover'
+                    endif
+                    assign shape_class = ''
+                    if block.settings.image_style == 'rounded'
+                      assign shape_class = ' rounded-full'
+                    elsif rounded_corners
+                      assign shape_class = ' rounded-[10px]'
+                    endif
+                  -%}
+                  <div
+                    class="shrink-0 overflow-hidden{{ shape_class }}"
+                    style="height: {{ block.settings.height_image }}px; aspect-ratio: {{ block.settings.image_ratio }};"
+                  >
+                    {%- if image != blank -%}
+                      {%- liquid
+                        assign cover_width = image.aspect_ratio | times: block.settings.height_image | ceil | at_least: image_width | at_most: 1900
+                        assign cover_width_2x = cover_width | times: 2
+                        assign cover_width_3x = cover_width | times: 3
+                        assign image_widths = cover_width | append: ', ' | append: cover_width_2x | append: ', ' | append: cover_width_3x
+                        assign image_sizes = cover_width | append: 'px'
+                      -%}
+                      {%- capture image_html -%}
+                        {{ image | image_url: width: cover_width_3x | image_tag: widths: image_widths, sizes: image_sizes, loading: 'lazy', class: image_class }}
+                      {%- endcapture -%}
+                      {%- if image_link != blank -%}
+                        <a href="{{ image_link }}" class="block w-full h-full"{% if block.settings.open_new_window %} target="_blank"{% endif %}>
+                          {{- image_html -}}
+                        </a>
+                      {%- else -%}
+                        {{- image_html -}}
+                      {%- endif -%}
+                    {%- else -%}
+                      <div class="w-full h-full bg-[#c9c9c9]">
+                        {% render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full object-cover' %}
+                      </div>
+                    {%- endif -%}
+                  </div>
+                {%- when 'text' -%}
+                  {%- if block.settings.text != blank -%}
+                    {%- assign block_class = block.settings.text_style | append: text_class -%}
+                    {% render 'heading-highlight',
+                      headingId: block.id,
+                      heading: block.settings.text,
+                      heading_tag: 'p',
+                      highlight_type: block.settings.highlight_type,
+                      class: block_class,
+                      is_scrolling_banner: true
+                    %}
+                  {%- endif -%}
+                {%- when 'heading' -%}
+                  {%- if block.settings.text != blank -%}
+                    {%- liquid
+                      assign block_class = 'x-heading ' | append: block.settings.text_style | append: text_class
+                      if block.settings.text_style == 'headline'
+                        assign headline_scale = block.settings.headline_scale | times: 0.01
+                        assign headline_scale_mobile = block.settings.headline_scale_mobile | times: 0.01
+                        assign block_style = '--headline-scale: ' | append: headline_scale | append: '; --headline-scale-mobile: ' | append: headline_scale_mobile | append: ';'
+                      endif
+                    -%}
+                    {% render 'heading-highlight',
+                      headingId: block.id,
+                      heading: block.settings.text,
+                      heading_tag: 'p',
+                      highlight_type: block.settings.highlight_type,
+                      class: block_class,
+                      is_scrolling_banner: true
+                    %}
+                  {%- endif -%}
+                {%- when 'button' -%}
+                  {%- if block.settings.button_label != blank -%}
+                    {%- assign button_link = block.settings.button_link -%}
+                    {%- assign button_style = block.settings.show_button_style -%}
+                    <a
+                      {% if button_link != blank %}
+                        href="{{ button_link }}"
+                        {% if block.settings.open_new_window %}target="_blank"{% endif %}
+                      {% else %}
+                        role="link" aria-disabled="true"
+                      {% endif %}
+                      class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} text-center pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+                    >
+                      {% render 'button-label', button_label: block.settings.button_label, show_button_style: button_style %}
+                    </a>
+                  {%- endif -%}
+              {%- endcase -%}
+            {%- endcapture -%}
+            {%- if block_content != blank -%}
+              <div
+                class="scrolling-block x-block-{{ block.type }} flex shrink-0 items-center whitespace-nowrap"
+                style="--space-left: {{ block.settings.spacing_left }}px; --space-right: {{ block.settings.spacing_right }}px; --space-left-mobile: {{ block.settings.spacing_left_mobile }}px; --space-right-mobile: {{ block.settings.spacing_right_mobile }}px; {{ block_style }}"
+                {{ block.shopify_attributes }}
+              >
+                {{ block_content }}
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{{ 'scrolling-promotion.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Scrolling promotion",
+  "class": "section section-scroll-banner x-section relative overflow-hidden section-padding",
+  "tag": "section",
+  "disabled_on": {
+    "groups": [
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_border",
+      "default": true,
+      "label": "Show section borders"
+    },
+    {
+      "type": "header",
+      "content": "Scrolling"
+    },
+    {
+      "type": "range",
+      "id": "speed",
+      "min": 6,
+      "max": 50,
+      "step": 2,
+      "unit": "s",
+      "label": "Time per scroll",
+      "default": 20
+    },
+    {
+      "type": "select",
+      "id": "direction",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left to right"
+        },
+        {
+          "value": "right",
+          "label": "Right to left"
+        }
+      ],
+      "default": "right",
+      "label": "Direction"
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_hover",
+      "default": true,
+      "label": "Pause on hover"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_rotating_effect",
+      "label": "Enable rotating effect"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Background image"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "unit": "%",
+      "label": "Overlay opacity",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Desktop layout"
+    },
+    {
+      "type": "range",
+      "id": "space_block",
+      "min": 10,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "label": "Block spacing",
+      "default": 110
+    },
+    {
+      "type": "select",
+      "id": "desktop_height",
+      "options": [
+        {
+          "value": "450px",
+          "label": "450 px"
+        },
+        {
+          "value": "550px",
+          "label": "550 px"
+        },
+        {
+          "value": "650px",
+          "label": "650 px"
+        },
+        {
+          "value": "750px",
+          "label": "750 px"
+        }
+      ],
+      "default": "750px",
+      "label": "Desktop image height"
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "range",
+      "id": "space_block_mobile",
+      "min": 10,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "label": "Block spacing",
+      "default": 110
+    },
+    {
+      "type": "select",
+      "id": "mobile_height",
+      "options": [
+        {
+          "value": "250px",
+          "label": "250 px"
+        },
+        {
+          "value": "300px",
+          "label": "300 px"
+        },
+        {
+          "value": "400px",
+          "label": "400 px"
+        },
+        {
+          "value": "500px",
+          "label": "500 px"
+        }
+      ],
+      "default": "500px",
+      "label": "Mobile image height"
+    }
+  ],
+  "max_blocks": 16,
+  "blocks": [
+    {
+      "type": "icon",
+      "name": "Icon",
+      "settings": [
+        {
+          "type": "html",
+          "id": "custom_icon",
+          "label": "Custom icon (SVG code)"
+        },
+        {
+          "type": "range",
+          "id": "height_icon",
+          "min": 20,
+          "max": 150,
+          "step": 5,
+          "unit": "px",
+          "label": "Icon height",
+          "default": 35
+        },
+        {
+          "type": "header",
+          "content": "Desktop layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        },
+        {
+          "type": "header",
+          "content": "Mobile layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "Text",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "default": "Talk about your brand",
+          "label": "Text"
+        },
+        {
+          "type": "select",
+          "id": "highlight_type",
+          "default": "underline",
+          "label": "Marker",
+          "options": [
+            {
+              "value": "underline",
+              "label": "Underline"
+            },
+            {
+              "value": "font_highlight",
+              "label": "Font highlight"
+            },
+            {
+              "value": "heavy_squiggle",
+              "label": "Heavy squiggle"
+            },
+            {
+              "value": "circle",
+              "label": "Circle"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "text_style",
+          "label": "Text style",
+          "options": [
+            {
+              "value": "p3",
+              "label": "Paragraph 3",
+              "group": "Paragraph"
+            },
+            {
+              "value": "p2",
+              "label": "Paragraph 2",
+              "group": "Paragraph"
+            },
+            {
+              "value": "p1",
+              "label": "Paragraph 1",
+              "group": "Paragraph"
+            }
+          ],
+          "default": "p1"
+        },
+        {
+          "type": "header",
+          "content": "Desktop layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        },
+        {
+          "type": "header",
+          "content": "Mobile layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "type": "image",
+      "name": "Image",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "range",
+          "id": "height_image",
+          "min": 20,
+          "max": 150,
+          "step": 5,
+          "unit": "px",
+          "label": "Image height",
+          "default": 80
+        },
+        {
+          "type": "select",
+          "id": "image_style",
+          "label": "Image style",
+          "options": [
+            {
+              "label": "Square", 
+              "value": "square"
+            }, 
+            {
+              "label": "Rounded", 
+              "value": "rounded"
+            }
+          ],
+          "default": "square"
+        },
+        {
+          "type": "select",
+          "id": "image_ratio",
+          "label": "Image ratio",
+          "options": [
+            {
+                "value": "1/1",
+                "label": "Square (1:1)"
+            },
+            {
+                "value": "4/3",
+                "label": "Landscape (4:3)"
+            },
+            {
+                "value": "2/3",
+                "label": "Portrait (2:3)"
+            },
+            {
+                "value": "16/9",
+                "label": "Wide (16:9)"
+            }
+          ],
+          "default": "1/1"
+        },
+        {
+          "type": "url",
+          "id": "image_link",
+          "label": "Link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "header",
+          "content": "Desktop layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        },
+        {
+          "type": "header",
+          "content": "Mobile layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "name": "Button",
+      "settings": [
+        {
+          "type": "text",
+          "id": "button_label",
+          "default": "Button label",
+          "label": "Button label"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "Button link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "select",
+          "id": "show_button_style",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "text-link",
+              "label": "Text link"
+            }
+          ],
+          "label": "Button style",
+          "default": "primary"
+        },
+        {
+          "type": "header",
+          "content": "Desktop layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        },
+        {
+          "type": "header",
+          "content": "Mobile layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "name": "Headline",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "default": "Talk about your brand",
+          "label": "Text"
+        },
+        {
+          "type": "select",
+          "id": "highlight_type",
+          "default": "underline",
+          "label": "Marker",
+          "options": [
+            {
+              "value": "underline",
+              "label": "Underline"
+            },
+            {
+              "value": "font_highlight",
+              "label": "Font highlight"
+            },
+            {
+              "value": "heavy_squiggle",
+              "label": "Heavy squiggle"
+            },
+            {
+              "value": "circle",
+              "label": "Circle"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "text_style",
+          "label": "Text style",
+          "options": [
+            {
+              "value": "headline",
+              "label": "Headline"
+            },
+            {
+              "value": "h1",
+              "label": "Heading_1",
+              "group": "Headings"
+            },
+            {
+              "value": "h2",
+              "label": "Heading_2",
+              "group": "Headings"
+            },
+            {
+              "value": "h3",
+              "label": "Heading_3",
+              "group": "Headings"
+            },
+            {
+              "value": "h4",
+              "label": "Heading_4",
+              "group": "Headings"
+            },
+            {
+              "value": "h5",
+              "label": "Heading_5",
+              "group": "Headings"
+            },
+            {
+              "value": "h6",
+              "label": "Heading_6",
+              "group": "Headings"
+            }
+          ],
+          "default": "h2"
+        },
+        {
+          "type": "range",
+          "id": "headline_scale",
+          "min": 50,
+          "max": 200,
+          "step": 10,
+          "unit": "%",
+          "default": 100,
+          "label": "Headline scale",
+          "info": "100% = Heading 1 size.",
+          "visible_if": "{{ block.settings.text_style == 'headline' }}"
+        },
+        {
+          "type": "range",
+          "id": "headline_scale_mobile",
+          "min": 50,
+          "max": 200,
+          "step": 10,
+          "unit": "%",
+          "default": 100,
+          "label": "Headline scale mobile",
+          "info": "100% = Heading 1 size mobile.",
+          "visible_if": "{{ block.settings.text_style == 'headline' }}"
+        },
+        {
+          "type": "header",
+          "content": "Desktop layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        },
+        {
+          "type": "header",
+          "content": "Mobile layout"
+        },
+        {
+          "type": "range",
+          "id": "spacing_left_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Left spacing",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "spacing_right_mobile",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "label": "Right spacing",
+          "default": 0
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Scrolling promotion",
+      "category": "Promotions",
+      "blocks": [
+        {
+          "type": "text"
+        },
+        {
+          "type": "icon"
+        },
+        {
+          "type": "text"
+        },
+        {
+          "type": "button"
+        },
+        {
+          "type": "icon"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

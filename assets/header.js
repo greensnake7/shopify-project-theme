@@ -195,8 +195,8 @@ if (!window.XTheme.loadedScript.has('header.js')) {
           if (scroller.dataset.treeScrollBound) return;
           scroller.dataset.treeScrollBound = 'true';
 
-          const headerHeight = this.announcementOffsetHeight + this.stickyOffsetHeight - this.toolbarOffsetHeight;
-          scroller.style.setProperty('--height-header', `${Math.max(headerHeight, 0)}px`);
+          const headerHeight = this.stickyOffsetHeight || document.getElementById('x-header-container')?.offsetHeight || 0;
+          scroller.style.setProperty('--height-header', `${headerHeight}px`);
 
           const place = () => this.placeTreeSubPanels(scroller);
           const observer = new ResizeObserver(place);
@@ -333,7 +333,7 @@ if (!window.XTheme.loadedScript.has('header.js')) {
           el.addEventListener("touchend", (e) => {
             if (el.classList.contains(touchClass)) {
               const href = el.getAttribute('href');
-              if (href) window.location.replace(href);
+              if (href) window.location.href = href;
             } else {
               e.preventDefault(); 
               var dropdown = document.getElementsByClassName(`${touchClass}`);

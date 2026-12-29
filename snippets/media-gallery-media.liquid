@@ -1,0 +1,164 @@
+{% doc %}
+  Renders the content of a "media" block in the media gallery section.
+
+  @param {object} block - The media block
+  @param {string} [sizes] - The sizes attribute of the image
+  @param {string} [loading] - The loading attribute of the image
+  @param {string} [fetchpriority] - The fetchpriority attribute of the image
+
+  @example
+  {% render 'media-gallery-media', block: block, sizes: '100vw' %}
+{% enddoc %}
+
+{%- liquid
+  assign loading = loading | default: 'lazy'
+  assign fetchpriority = fetchpriority | default: 'auto'
+  assign image = block.settings.image
+  assign autoplay = block.settings.enable_video_autoplay
+  assign overlay = block.settings.enable_content_overlay
+
+  assign video_type = false
+  if block.settings.video != blank
+    assign video_type = 'video_select'
+  elsif block.settings.video_url != blank
+    assign video_type = block.settings.video_url.type
+    assign video_id = block.settings.video_url.id
+  endif
+
+  assign has_media = false
+  if video_type or image != blank
+    assign has_media = true
+  endif
+
+  assign show_link = false
+  if block.settings.image_link != blank
+    assign show_link = true
+    if video_type and autoplay == false
+      assign show_link = false
+    endif
+  endif
+
+  assign has_text = false
+  if block.settings.custom_icon != blank or block.settings.sub_title != blank or block.settings.title != blank or block.settings.text != blank
+    assign has_text = true
+  endif
+-%}
+<div class="mg-media__media">
+  {%- if video_type -%}
+    <div
+      class="external-video absolute top-0 left-0 w-full h-full overflow-hidden{% if autoplay %} video-hero{% endif %}"
+      x-intersect:leave="$store.xVideo.pause($el)"
+      {% if autoplay %}
+        x-intersect="$store.xVideo.play($el)"
+        {% if video_type == 'youtube' %}
+          x-intersect.once="$store.xVideo.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+        {% endif %}
+        {% unless show_link %}
+          @click.stop="$store.xVideo.togglePlay($el, $event)"
+        {% endunless %}
+      {% elsif video_type == 'youtube' %}
+        @click.prevent="$store.xVideo.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+      {% else %}
+        @click.prevent="$store.xVideo.mp4Thumbnail($el, $event)"
+      {% endif %}
+    >
+      {% render 'media-video',
+        enable_video_autoplay: autoplay,
+        hide_toggle: show_link,
+        video_type: video_type,
+        video_id: video_id,
+        video: block.settings.video,
+        cover_image: image,
+        show_sound_control: block.settings.show_sound_control
+      %}
+    </div>
+  {%- elsif image != blank -%}
+    <div class="absolute top-0 left-0 w-full h-full{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+      {{
+        image
+        | image_url: width: 3840
+        | image_tag:
+          widths: '375, 450, 750, 900, 1100, 1500, 1780, 2000, 3000, 3840',
+          sizes: sizes,
+          loading: loading,
+          fetchpriority: fetchpriority,
+          class: 'w-full h-full object-cover image-hover',
+          onload: "this.parentElement.classList.add('active', 'lazy_active')"
+      }}
+    </div>
+  {%- else -%}
+    <div class="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-[#c9c9c9]">
+      {% render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full' %}
+    </div>
+  {%- endif -%}
+  {%- if overlay and has_media -%}
+    <span
+      class="mg-media__overlay image-treatment-overlay"
+      style="opacity: {{ block.settings.overlay_opacity | times: 0.01 }};"
+    ></span>
+  {%- endif -%}
+  {%- if show_link -%}
+    {%- liquid
+      assign link_label = block.settings.title | remove: '[' | remove: ']' | strip
+      if link_label == blank
+        assign link_label = image.alt
+      endif
+      if link_label == blank
+        assign link_label = 'accessibility.image_link' | t
+      endif
+    -%}
+    <a
+      href="{{ block.settings.image_link }}"
+      class="mg-media__link"
+      aria-label="{{ link_label | escape }}"
+      {% if block.settings.open_new_window %}
+        target="_blank"
+      {% endif %}
+    ></a>
+  {%- endif -%}
+</div>
+{%- if has_text or block.settings.button_label != blank -%}
+  <div class="mg-media__content text-{{ block.settings.text_align }}{% if overlay and has_media %} mg-media__content--on-image{% endif %}">
+    {%- if block.settings.custom_icon != blank -%}
+      <span class="mg-media__icon" style="--mg-icon-size: {{ block.settings.icon_size }}px;" aria-hidden="true">
+        {{- block.settings.custom_icon -}}
+      </span>
+    {%- endif -%}
+    {%- if block.settings.sub_title != blank -%}
+      <p class="x-subheading p-break-words">{{ block.settings.sub_title | escape }}</p>
+    {%- endif -%}
+    {%- if block.settings.title != blank -%}
+      {%- assign title_class = 'p-break-words ' | append: block.settings.title_style -%}
+      {% render 'heading-highlight',
+        headingId: block.id,
+        heading: block.settings.title,
+        heading_tag: 'h3',
+        highlight_type: block.settings.highlight_type,
+        class: title_class
+      %}
+    {%- endif -%}
+    {%- if block.settings.text != blank -%}
+      <div class="mg-text {{ block.settings.text_style }} rte p-break-words">{{ block.settings.text }}</div>
+    {%- endif -%}
+    {%- if block.settings.button_label != blank -%}
+      <div{% if has_text %} class="mt-3"{% endif %}>
+        <a
+          {% if block.settings.button_link != blank %}
+            href="{{ block.settings.button_link }}"
+            {% if block.settings.open_new_window_button %}
+              target="_blank"
+            {% endif %}
+          {% else %}
+            role="link" aria-disabled="true"
+          {% endif %}
+          class="button{% if block.settings.show_button_style == 'secondary' %} button-outline{% elsif block.settings.show_button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} button--{{ block.id }} inline-block pl-4 pr-4 lg:pl-6 lg:pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3 cursor-pointer p-break-words{% if block.settings.button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+        >
+          {% render 'button-label',
+            button_label: block.settings.button_label,
+            show_button_style: block.settings.show_button_style
+          %}
+        </a>
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}

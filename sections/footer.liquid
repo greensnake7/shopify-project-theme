@@ -1,57 +1,609 @@
-<footer>
-  <div class="footer__copyright">
-    &copy;
-    {{ 'now' | date: '%Y' }}
-    {{ shop.name | link_to: routes.root_url }}, {{ powered_by_link }}
-  </div>
+{% liquid
+  assign theme_edges_type = settings.edges_type
+  assign number_col_footer = section.settings.columns_desktop
+  case number_col_footer
+    when 2
+      assign class_col_width = 'lg:w-1/2'
+    when 3
+      assign class_col_width = 'lg:w-1/3'
+    when 5
+      assign class_col_width = 'lg:w-1/5'
+    else
+      assign class_col_width = 'lg:w-1/4'
+  endcase
+  assign is_horizontal = false
+  if section.settings.additional_layout == 'horizontal'
+    assign is_horizontal = true
+  endif
+%}
+{% style %}
+  #section-footer {
+    contain: style layout;
+  }
+{% endstyle %}
+<footer id="section-footer" class="relative">
+  {%- if section.settings.show_social_icons -%}
+    <div class="flex items-center">
+      {% render 'social-icons', layout: 'horizontal' %}
+    </div>
+  {%- endif -%}
+  {%- if section.blocks.size > 0 -%}
+    <div class="md:mb-5 md:border-b md:pt-12 md:pb-7">
+      <div class="page-width pt-6 md:pt-0 md:flex flex-wrap justify-between">
+        {%- for block in section.blocks -%}
+          {% liquid
+            assign footer_cloak = ' x-cloak'
+            assign caret_open = ''
+            if block.settings.open_by_default
+              assign footer_cloak = ''
+              assign caret_open = ' rotate-180'
+            endif
+          %}
+          {%- capture footer_block_toggle -%}
+            x-data="{
+              mobileOpen: {% if block.settings.open_by_default %}true{% else %}false{% endif %},
+              isDesktop: window.matchMedia('(min-width: 768px)').matches,
+              get open() { return this.isDesktop || this.mobileOpen },
+              toggle() {
+                if (! this.isDesktop) this.mobileOpen = ! this.mobileOpen
+              }
+            }"
+            @resize.window.debounce.150="isDesktop = window.matchMedia('(min-width: 768px)').matches"
+          {%- endcapture -%}
+          {%- capture footer_block_heading -%}
+            @click="toggle()" @keydown.enter="toggle()" @keydown.space.prevent="toggle()" :role="isDesktop ? null : 'button'" :tabindex="isDesktop ? null : 0" x-effect="isDesktop ? $el.removeAttribute('aria-expanded') : $el.setAttribute('aria-expanded', open)"
+          {%- endcapture -%}
+          <div class="w-full md:w-1/2 md:mb-7 md:text-center md:pr-5 md:pl-5 md:[&_#selector-social]:items-center {{ class_col_width }} lg:text-left lg:[&_#selector-social]:items-start" {{ block.shopify_attributes }}>
+            {%- case block.type -%}
+              {%- when 'text' -%}
+                <div {{ footer_block_toggle }} class="pt-4 pb-4 border-b md:border-none">
+                  {%- if block.settings.heading_text != blank -%}
+                    <div {{ footer_block_heading }} class="relative lg:pr-5 cursor-pointer md:cursor-default duration-200 transition">
+                      <p class="x-heading h5">{{ block.settings.heading_text | escape }}</p>
+                      <span class="md:hidden absolute w-2.5 h-2.5 top-1/2 -translate-y-1/2 duration-500 flex right-3.5{{ caret_open }}" :class="{ 'rotate-180': open }">{% render 'icon-alls', icon: 'icon-caret' %}</span>
+                    </div>
+                  {%- endif -%}
+                  <div class="md:[[x-cloak]]:block!"{% if block.settings.heading_text != blank %} x-show="open" x-collapse{{ footer_cloak }}{% endif %}>
+                    {%- if block.settings.image != blank -%}
+                      {% liquid
+                        assign image_width = block.settings.image_width
+                        assign image_width_2x = image_width | times: 2
+                        assign image_widths = image_width | append: ', ' | append: image_width_2x
+                        assign image_sizes = image_width | append: 'px'
+                        assign image_height = image_width | divided_by: block.settings.image.aspect_ratio | round
+                        assign class_img = ''
+                        if block.settings.link_image_footer != blank
+                          assign class_img = 'image-hover'
+                        endif
+                      %}
+                      {% style %}
+                        .image-{{ block.id }} {
+                          width: {{ image_width }}px;
+                        }
+                      {% endstyle %}
+                      <{% if block.settings.link_image_footer != blank %}a href="{{ block.settings.link_image_footer }}"{% if block.settings.open_new_window %} target="_blank"{% endif %}{% else %}div{% endif %} class="image-{{ block.id }} h-full inline-block overflow-hidden{% if block.settings.heading_text != blank %} mt-6{% endif %}{% if theme_edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
+                        {{ block.settings.image | image_url: width: image_width_2x | image_tag:
+                          widths: image_widths,
+                          sizes: image_sizes,
+                          width: image_width,
+                          height: image_height,
+                          class: class_img,
+                          loading: 'lazy',
+                          alt: block.settings.image.alt
+                        }}
+                      </{% if block.settings.link_image_footer != blank %}a{% else %}div{% endif %}>
+                    {%- endif -%}
+                    {%- if block.settings.subtext != blank -%}
+                      <div class="rte{% if block.settings.image != blank %} mt-2{% else %} mt-6{% endif %}">{{ block.settings.subtext }}</div>
+                    {%- endif -%}
+                    {%- if block.settings.show_social_icons -%}
+                      <div class="mt-2">
+                        {% render 'social-icons', enable_footer: true, layout: block.settings.icon_layout %}
+                      </div>
+                    {%- endif -%}
+                  </div>
+                </div>
+              {%- when 'link_list' -%}
+                <div {{ footer_block_toggle }} class="pt-4 pb-4 border-b md:border-none">
+                  {%- if block.settings.heading_menu != blank -%}
+                    <div {{ footer_block_heading }} class="relative lg:pr-5 cursor-pointer md:cursor-default duration-200 transition">
+                      <p class="x-heading h5">{{ block.settings.heading_menu | escape }}</p>
+                      <span class="md:hidden absolute w-2.5 h-2.5 top-1/2 -translate-y-1/2 duration-500 flex right-3.5{{ caret_open }}" :class="{ 'rotate-180': open }">{% render 'icon-alls', icon: 'icon-caret' %}</span>
+                    </div>
+                  {%- endif -%}
+                  {%- if block.settings.menu != blank or block.settings.show_social_icons -%}
+                    <ul class="md:mt-6 md:[[x-cloak]]:block!"{% if block.settings.heading_menu != blank %} x-show="open" x-collapse{{ footer_cloak }}{% endif %}>
+                      {%- for link in block.settings.menu.links -%}
+                        <li class="mb-1 pt-2 first:pt-0{% if forloop.first %} mt-6 md:mt-0{% endif %}">
+                          <a href="{{ link.url }}" class="hover-text-link nav-link relative block lg:inline-block">
+                            {{- link.title | escape -}}
+                          </a>
+                        </li>
+                      {%- endfor -%}
+                      {%- if block.settings.show_social_icons -%}
+                        <li class="mt-2">
+                          {% render 'social-icons', enable_footer: true, layout: 'horizontal' %}
+                        </li>
+                      {%- endif -%}
+                    </ul>
+                  {%- endif -%}
+                </div>
+              {%- when 'email_footer' -%}
+                <div {{ footer_block_toggle }} class="pt-4 md:pb-5">
+                  {%- if block.settings.heading_email != blank -%}
+                    <div {{ footer_block_heading }} class="relative lg:pr-5 cursor-pointer md:cursor-default duration-200 transition">
+                      <p class="x-heading h5">{{ block.settings.heading_email | escape }}</p>
+                      <span class="md:hidden absolute w-2.5 h-2.5 top-1/2 -translate-y-1/2 duration-500 flex right-3.5{{ caret_open }}" :class="{ 'rotate-180': open }">{% render 'icon-alls', icon: 'icon-caret' %}</span>
+                    </div>
+                  {%- endif -%}
+                  <div class="md:[[x-cloak]]:block!"{% if block.settings.heading_email != blank %} x-show="open" x-collapse{{ footer_cloak }}{% endif %}>
+                    {%- form 'customer', id: 'ContactFooter', class: 'mb-5' -%}
+                      <input type="hidden" name="contact[tags]" value="newsletter">
+                      <div class="mt-4 flex">
+                        <div class="relative w-full">
+                          <input
+                            id="NewsletterForm--{{ section.id }}"
+                            type="email"
+                            name="contact[email]"
+                            class="input w-full h-full pl-2.5 pr-4 pt-5 border-b-2 border-current rounded-none! bg-transparent placeholder:opacity-0 focus-visible:outline-2"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            autocomplete="email"
+                            {% if form.errors %}
+                              autofocus
+                              aria-invalid="true"
+                              aria-describedby="Newsletter-error--{{ section.id }}"
+                            {% elsif form.posted_successfully? %}
+                              aria-describedby="Newsletter-success--{{ section.id }}"
+                            {% endif %}
+                            placeholder="Email"
+                            required
+                          >
+                          <label class="absolute top-1/2 left-2.5 -translate-y-1/2 pointer-events-none input_focus:text-normal input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:text-normal" for="NewsletterForm--{{ section.id }}">
+                            Email
+                          </label>
+                        </div>
+                        <div class="ml-1 border-b-2 border-current">
+                          <button type="submit" class="w-12 h-full min-h-11 flex justify-center items-center cursor-pointer">
+                            {% render 'icon-alls', icon: 'icon-arrow', enable_email_footer: true %}
+                          </button>
+                        </div>
+                      </div>
+                      {%- if form.errors -%}
+                        <div class="flex items-center text-left pl-4 pr-4 pt-3 pb-3 mt-4 bg-[color-mix(in_srgb,var(--color-error)_20%,transparent)]{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}" id="Newsletter-error--{{ section.id }}" role="alert">
+                          <span class="inline-block w-4 h-4 mr-2">{% render 'icon-alls', icon: 'icon-error' %}</span>
+                          <p class="flex-1">{{ form.errors.translated_fields['email'] | capitalize }} {{ form.errors.messages['email'] }}</p>
+                        </div>
+                      {%- endif -%}
+                      {%- if form.posted_successfully? -%}
+                        <div class="flex items-center text-left pl-4 pr-4 pt-3 pb-3 mt-4 bg-[color-mix(in_srgb,var(--color-success)_20%,transparent)] focus:outline-none{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}" id="Newsletter-success--{{ section.id }}" tabindex="-1" autofocus>
+                          <span class="inline-block w-4 h-4 mr-2 text-(--color-success) fill-current">{% render 'icon-alls', icon: 'icon-success' %}</span>
+                          <p class="flex-1">Thanks for subscribing</p>
+                        </div>
+                      {%- endif -%}
+                    {%- endform -%}
+                    {%- if block.settings.subtext_email != blank -%}
+                      <div class="rte">{{ block.settings.subtext_email }}</div>
+                    {%- endif -%}
+                    {%- if block.settings.show_social_icons -%}
+                      <div class="mt-4">
+                        {% render 'social-icons', enable_footer: true, layout: 'horizontal' %}
+                      </div>
+                    {%- endif -%}
+                  </div>
+                </div>
+              {%- when 'contact' -%}
+                <div {{ footer_block_toggle }} class="pt-4 pb-4 border-b md:border-none">
+                  {%- if block.settings.heading_menu != blank -%}
+                    <div {{ footer_block_heading }} class="relative lg:pr-5 cursor-pointer md:cursor-default duration-200 transition">
+                      <p class="x-heading h5">{{ block.settings.heading_menu | escape }}</p>
+                      <span class="md:hidden absolute w-2.5 h-2.5 top-1/2 -translate-y-1/2 duration-500 flex right-3.5{{ caret_open }}" :class="{ 'rotate-180': open }">{% render 'icon-alls', icon: 'icon-caret' %}</span>
+                    </div>
+                  {%- endif -%}
+                  <div class="pt-6 md:w-fit md:ml-auto md:mr-auto lg:w-full md:[[x-cloak]]:block!"{% if block.settings.heading_menu != blank %} x-show="open" x-collapse{{ footer_cloak }}{% endif %}>
+                    {%- for i in (1..3) -%}
+                      {% liquid
+                        assign icon_key = 'custom_icon_' | append: i
+                        if i == 1
+                          assign icon_key = 'custom_icon'
+                        endif
+                        assign title_key = 'title_' | append: i
+                        assign text_key = 'text_' | append: i
+                        assign link_key = 'text_link_' | append: i
+                        assign new_window_key = 'open_new_window_' | append: i
 
-  <div class="footer__links">
-    {% for link in section.settings.menu.links %}
-      {{ link.title | link_to: link.url }}
-    {% endfor %}
-  </div>
-
-  <div class="footer__payment">
-    {% if section.settings.show_payment_icons %}
-      {% for type in shop.enabled_payment_types %}
-        {{ type | payment_type_svg_tag }}
-      {% endfor %}
-    {% endif %}
-  </div>
+                        assign line_icon = block.settings[icon_key]
+                        assign line_title = block.settings[title_key]
+                        assign line_text = block.settings[text_key]
+                        assign line_link = block.settings[link_key]
+                        assign line_new_window = block.settings[new_window_key]
+                      %}
+                      {%- if line_icon != blank or line_title != blank or line_text != blank -%}
+                        <div class="mb-4 flex items-center gap-x-4 text-left">
+                          {%- if line_icon != blank -%}
+                            <span class="inline-block shrink-0 h-6 w-6 lg:h-9 lg:w-9">{{ line_icon }}</span>
+                          {%- endif -%}
+                          {%- if line_title != blank or line_text != blank -%}
+                            <div>
+                              {%- if line_title != blank -%}
+                                <p class="p-break-words font-semibold">{{ line_title | escape }}</p>
+                              {%- endif -%}
+                              {%- if line_text != blank -%}
+                                {%- if line_link != blank -%}
+                                  <a href="{{ line_link }}"{% if line_new_window %} target="_blank"{% endif %} class="p-break-words hover-text-link nav-link relative">
+                                    {{- line_text | escape -}}
+                                  </a>
+                                {%- else -%}
+                                  <p class="p-break-words">{{ line_text | escape }}</p>
+                                {%- endif -%}
+                              {%- endif -%}
+                            </div>
+                          {%- endif -%}
+                        </div>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </div>
+                </div>
+            {%- endcase -%}
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+  {%- if section.settings.show_copyright or section.settings.show_powered or section.settings.payment_enable -%}
+    <div class="{% if is_horizontal %}page-width{% else %}mr-5 ml-5{% endif %}">
+      <div class="flex flex-col{% if is_horizontal %} lg:flex-row gap-x-7 items-center w-full justify-between{% endif %}">
+        {%- if section.settings.show_copyright or section.settings.show_powered -%}
+          <div class="flex flex-col items-center order-last{% if is_horizontal %} md:order-0 lg:max-w-3xl{% else %} lg:mt-2{% endif %}">
+            <div class="mt-4 text-center p-break-words{% if is_horizontal %} lg:mt-0 lg:text-left{% endif %}">
+              {%- if section.settings.show_copyright -%}
+                <span>&copy; {{ 'now' | date: '%Y' }}, {{ shop.name | link_to: routes.root_url }}.</span>
+                {%- if section.settings.add_copyright_text != blank -%}
+                  <div class="ml-1 inline-block">{{ section.settings.add_copyright_text }}</div>
+                {%- endif -%}
+              {%- endif -%}
+              {%- if section.settings.show_powered -%}
+                <span class="inline-block{% if section.settings.show_copyright %} ml-2{% endif %}">{{ powered_by_link }}</span>
+              {%- endif -%}
+            </div>
+          </div>
+        {%- endif -%}
+        {%- if section.settings.payment_enable and shop.enabled_payment_types.size > 0 -%}
+          <ul class="icon-payment flex justify-center gap-2 flex-wrap mt-5 md:mt-0" role="list">
+            {%- for type in shop.enabled_payment_types -%}
+              <li>
+                {{ type | payment_type_svg_tag }}
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+    </div>
+  {%- endif -%}
 </footer>
-
-{% stylesheet %}
-  footer {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 2rem;
-  }
-  footer a {
-    text-decoration: none;
-    color: var(--color-foreground);
-  }
-  footer .footer__links,
-  footer .footer__payment {
-    display: flex;
-    gap: 1rem;
-  }
-{% endstylesheet %}
-
 {% schema %}
 {
-  "name": "t:general.footer",
-  "settings": [
+  "name": "Footer",
+  "class": "section-footer section-padding border-t",
+  "blocks": [
     {
       "type": "link_list",
-      "id": "menu",
-      "label": "t:labels.menu"
+      "name": "Menu",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "open_by_default",
+          "default": false,
+          "label": "Open by default on mobile"
+        },
+        {
+          "type": "text",
+          "id": "heading_menu",
+          "default": "Quick links",
+          "label": "Heading"
+        },
+        {
+          "type": "link_list",
+          "id": "menu",
+          "default": "footer",
+          "label": "Menu"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_social_icons",
+          "default": false,
+          "label": "Show social icons"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "Custom image and text",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "open_by_default",
+          "default": true,
+          "label": "Open by default on mobile"
+        },
+        {
+          "type": "text",
+          "id": "heading_text",
+          "default": "Custom text",
+          "label": "Heading"
+        },
+        {
+          "type": "richtext",
+          "id": "subtext",
+          "default": "<p>Share contact information, store details, and brand content with your customers.</p>",
+          "label": "Subtext"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_social_icons",
+          "default": false,
+          "label": "Show social icons"
+        },
+        {
+          "type": "select",
+          "id": "icon_layout",
+          "label": "Icon layout",
+          "options": [
+            {
+              "label": "Horizontal",
+              "value": "horizontal"
+            },
+            {
+              "label": "Vertical",
+              "value": "vertical"
+            }
+          ],
+          "default": "horizontal",
+          "visible_if": "{{ block.settings.show_social_icons }}"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "range",
+          "id": "image_width",
+          "min": 50,
+          "max": 200,
+          "step": 5,
+          "unit": "px",
+          "label": "Image width",
+          "default": 100
+        },
+        {
+          "type": "url",
+          "id": "link_image_footer",
+          "label": "Link image"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window",
+          "default": false,
+          "label": "Open this link in a new window"
+        }
+      ]
+    },
+    {
+      "type": "email_footer",
+      "limit": 1,
+      "name": "Newsletter",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "open_by_default",
+          "default": true,
+          "label": "Open by default on mobile"
+        },
+        {
+          "type": "text",
+          "id": "heading_email",
+          "default": "Subscribe to our emails",
+          "label": "Heading"
+        },
+        {
+          "type": "richtext",
+          "id": "subtext_email",
+          "label": "Text"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_social_icons",
+          "default": true,
+          "label": "Show social icons"
+        }
+      ]
+    },
+    {
+      "type": "contact",
+      "name": "Contact",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "open_by_default",
+          "default": false,
+          "label": "Open by default on mobile"
+        },
+        {
+          "type": "text",
+          "id": "heading_menu",
+          "default": "Need help",
+          "label": "Heading"
+        },
+        {
+          "type": "header",
+          "content": "Line 1"
+        },
+        {
+          "type": "html",
+          "id": "custom_icon",
+          "label": "Custom icon (SVG code)"
+        },
+        {
+          "type": "text",
+          "id": "title_1",
+          "default": "Got questions? Call us 24/7",
+          "label": "Heading"
+        },
+        {
+          "type": "text",
+          "id": "text_1",
+          "default": "1908474783",
+          "label": "Text"
+        },
+        {
+          "type": "url",
+          "id": "text_link_1",
+          "label": "Text link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window_1",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "header",
+          "content": "Line 2"
+        },
+        {
+          "type": "html",
+          "id": "custom_icon_2",
+          "label": "Custom icon (SVG code)"
+        },
+        {
+          "type": "text",
+          "id": "title_2",
+          "default": "Need help with your order?",
+          "label": "Heading"
+        },
+        {
+          "type": "text",
+          "id": "text_2",
+          "default": "Contact",
+          "label": "Text"
+        },
+        {
+          "type": "url",
+          "id": "text_link_2",
+          "label": "Text link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window_2",
+          "default": false,
+          "label": "Open this link in a new window"
+        },
+        {
+          "type": "header",
+          "content": "Line 3"
+        },
+        {
+          "type": "html",
+          "id": "custom_icon_3",
+          "label": "Custom icon (SVG code)"
+        },
+        {
+          "type": "text",
+          "id": "title_3",
+          "default": "Available 24/7 via chat",
+          "label": "Heading"
+        },
+        {
+          "type": "text",
+          "id": "text_3",
+          "default": "Chat With US",
+          "label": "Text"
+        },
+        {
+          "type": "url",
+          "id": "text_link_3",
+          "label": "Text link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window_3",
+          "default": false,
+          "label": "Open this link in a new window"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4,
+      "label": "Number of columns on desktop"
+    },
+    {
+      "type": "header",
+      "content": "Additional information"
     },
     {
       "type": "checkbox",
-      "id": "show_payment_icons",
-      "label": "t:labels.show_payment_icons",
-      "default": true
+      "id": "show_social_icons",
+      "default": true,
+      "label": "Show social icons"
+    },
+    {
+      "type": "checkbox",
+      "id": "payment_enable",
+      "default": true,
+      "label": "Show payment icons"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_copyright",
+      "default": false,
+      "label": "Show copyright"
+    },
+    {
+      "type": "richtext",
+      "id": "add_copyright_text",
+      "label": "Additional copyright text",
+      "visible_if": "{{ section.settings.show_copyright }}"
+    },
+    {
+      "type": "select",
+      "id": "additional_layout",
+      "label": "Additional information desktop layout",
+      "default": "vertical",
+      "options": [
+        {
+          "value": "vertical",
+          "label": "Vertical"
+        },
+        {
+          "value": "horizontal",
+          "label": "Horizontal"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_powered",
+      "default": true,
+      "label": "Show \"Powered by Shopify\" text"
     }
-  ]
+  ],
+  "default": {
+    "blocks": [
+      {
+        "type": "link_list"
+      },
+      {
+        "type": "email_footer"
+      }
+    ]
+  }
 }
 {% endschema %}

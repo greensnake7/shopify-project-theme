@@ -172,6 +172,9 @@ if (!window.XTheme.loadedScript.has('video.js')) {
                         this.externalPostCommand(iframe, 'play');
                       }  
                     }
+                    if (message.info && [0, 1, 2].includes(message.info.playerState)) {
+                      iframe.parentNode.dispatchEvent(new CustomEvent('video:state', { detail: { playing: message.info.playerState == 1 } }));
+                    }
                     if (message.info && message.info.playerState == 1) {
                       iframe.parentNode.classList.remove('paused');
                       iframe.parentNode.classList.remove('function-paused');
@@ -195,6 +198,26 @@ if (!window.XTheme.loadedScript.has('video.js')) {
           };
   
           iframe.contentWindow.postMessage(JSON.stringify(command), '*');
+        },
+        // Pause the slideshow's autoplay while the visitor watches a video in it
+        holdSlider(el, hold) {
+          const root = el.closest('.x-container-slideshow');
+          const splide = root?.splide;
+          if (!splide || splide.options.autoplay !== true || root.classList.contains('video-playing') === hold) return;
+          const autoplay = splide.Components.Autoplay;
+          root.classList.toggle('video-playing', hold);
+          if (hold) {
+            autoplay.pause();
+            return;
+          }
+          const resume = () => {
+            if (!root.classList.contains('video-playing')) autoplay.play();
+          };
+          if (splide.options.pauseOnHover && window.matchMedia('(hover: hover)').matches && root.matches(':hover')) {
+            root.addEventListener('mouseleave', resume, { once: true });
+          } else {
+            resume();
+          }
         },
         toggleMute(el) {
           let video = el.closest('.video-hero') && el.closest('.video-hero').getElementsByClassName('video')[0];

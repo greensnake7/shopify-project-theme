@@ -1,0 +1,59 @@
+{% comment %}
+  Fetched with the Section Rendering API from /variants/{id}/?section_id=pickup-availability
+{% endcomment %}
+{%- assign pick_up_availabilities = product_variant.store_availabilities | where: 'pick_up_enabled', true -%}
+{%- if pick_up_availabilities.size > 0 -%}
+  {%- assign closest_location = pick_up_availabilities.first -%}
+  <div class="flex gap-2 text-left" x-data="{ open: false }">
+    <span class="w-5 h-5 shrink-0 {% if closest_location.available %}text-(--color-success){% else %}text-(--color-error){% endif %}">
+      {%- if closest_location.available -%}
+        {% render 'icon-alls', icon: 'icon-store-available' %}
+      {%- else -%}
+        {% render 'icon-alls', icon: 'icon-store-unavailable' %}
+      {%- endif -%}
+    </span>
+    <div class="grow min-w-0">
+      {%- if closest_location.available -%}
+        <p class="p-break-words">Pickup available at <span class="font-medium">{{ closest_location.location.name | escape }}</span></p>
+        <p class="text-normal opacity-70">{{ closest_location.pick_up_time }}</p>
+      {%- else -%}
+        <p class="p-break-words">Pickup currently unavailable at <span class="font-medium">{{ closest_location.location.name | escape }}</span></p>
+      {%- endif -%}
+      <button
+        type="button"
+        class="mt-2 flex items-center gap-2 cursor-pointer hover-text-link"
+        @click.prevent="open = !open"
+        :aria-expanded="open"
+      >
+        <span>
+          {%- if pick_up_availabilities.size > 1 -%}
+            Check availability at other stores
+          {%- else -%}
+            View store information
+          {%- endif -%}
+        </span>
+        <span class="w-2.5 block duration-500" :class="open ? 'rotate-180' : 'rotate-0'">
+          {% render 'icon-alls', icon: 'icon-caret' %}
+        </span>
+      </button>
+      <ul class="mt-3 flex flex-col gap-4" role="list" x-show="open" x-cloak>
+        {%- for availability in pick_up_availabilities -%}
+          <li class="p-break-words{% unless forloop.first %} pt-4 border-t border-solid{% endunless %}">
+            <p class="font-medium">{{ availability.location.name | escape }}</p>
+            <p class="text-normal">
+              {%- if availability.available -%}
+                Pickup available, {{ availability.pick_up_time | downcase }}
+              {%- else -%}
+                Pickup currently unavailable
+              {%- endif -%}
+            </p>
+            <address class="mt-1 not-italic text-normal opacity-70">{{ availability.location.address | format_address }}</address>
+            {%- if availability.location.address.phone != blank -%}
+              <a class="text-normal hover-text-link" href="tel:{{ availability.location.address.phone | escape }}">{{ availability.location.address.phone | escape }}</a>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  </div>
+{%- endif -%}

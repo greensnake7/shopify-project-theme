@@ -12,7 +12,17 @@
 # Ignore templates and sections with a regular expression:
 #   /(templates|sections)/.*\.json/
 config/settings_data.json
-templates/*
+templates/404.json
+templates/article.json
+templates/blog.json
+templates/cart.json
+templates/collecti
+templates/index.json
+templates/list-collections.json
+templates/page.json
+templates/password.json
+templates/product.json
+templates/search.json
 sections/aside-group.json
 sections/header-group.json
 sections/footer-group.json

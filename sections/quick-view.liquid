@@ -2,7 +2,7 @@
 {%- liquid 
   assign button_label = 'Quick view'
   if section.settings.quickview_label != blank
-    assign button_label = section.settings.quickview_label | escape
+    assign button_label = section.settings.quickview_label
   endif
   assign product_form_id = 'product-form-' | append: section.id
   assign anima_init = " md:translate-y-0 md:translate-x-1/3"
@@ -158,7 +158,7 @@
 </div>
 
 {% if request.design_mode %}
-  <div x-init="$store.xQuickView.showBtn({{ section.settings.enable_quickview }}, {{ settings.show_atc_button }}, '{{ button_label }}')"></div>
+  <div x-init="$store.xQuickView.showBtn({{ section.settings.enable_quickview }}, {{ settings.show_atc_button }}, {{ button_label | json | escape }})"></div>
 {% endif %}
 {%- if settings.show_atc_button -%}
   <div class="popup-choose-options-mobile fixed z-60 left-0 right-0 animate-goleft duration-300" x-show="$store.xQuickView.openPopupMobile" @keydown.escape="$store.xQuickView.closePopupMobile()" x-cloak>
@@ -228,11 +228,14 @@
     assign atc_btn_image_desktop = true
   endif
   assign truncate_block = false
+  assign gift_card_block = false
   for block in section.blocks
+    if block.type == 'buy_buttons' and block.settings.show_gift_card_recipient
+      assign gift_card_block = true
+    endif
     if block.type == 'description' or block.type == 'text'
       if block.settings.number_of_lines_shown != 'none'
         assign truncate_block = true
-        break
       endif
     endif
   endfor
@@ -244,14 +247,21 @@ window.xQuickView = {
   show_atc_button: {{ settings.show_atc_button }},
   atc_btn_bottom: true,
   atc_btn_image_desktop: {{ atc_btn_image_desktop }},
-  buttonLabel: '{{ button_label }}'
+  buttonLabel: {{ button_label | json }}
 }
 </script>
 <script src="{{ 'quick-view.js' | asset_url }}" defer></script>
+<script src="{{ 'product-cart.js' | asset_url }}" defer></script>
+<script src="{{ 'variant-select-card.js' | asset_url }}" defer></script>
+<script src="{{ 'preview-color-swatches.js' | asset_url }}" defer></script>
 <script src="{{ 'payment-button.js' | asset_url }}" defer></script>
 <script src="{{ 'product-media.js' | asset_url }}" defer></script>
 <script src="{{ 'recently-viewed.js' | asset_url }}" defer></script>
 <script src="{{ 'variant-select.js' | asset_url }}" defer></script>
+<script src="{{ 'video.js' | asset_url }}" defer></script>
+{%- if gift_card_block -%}
+  <script src="{{ 'gift-card-recipient.js' | asset_url }}" defer></script>
+{%- endif -%}
 {%- if truncate_block -%}
   <script src="{{ 'truncate-text.js' | asset_url }}" defer></script>
 {%- endif -%}

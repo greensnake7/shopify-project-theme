@@ -578,9 +578,9 @@
           </div>
           <div
             class="button-quickview-icon absolute z-15 lg:group-hover:opacity-100 lg:group-hover:translate-y-0 transition-all duration-(--transition-card-image-hover) ease-in-out lg:opacity-0"
-            :class="$store.xQuickView && $store.xQuickView.show_atc_button ? 'btn-quickadd bottom-11 md:bottom-12 right-2 lg:top-4 lg:bottom-auto lg:-translate-y-full' : 'bottom-2 right-0 lg:top-auto lg:translate-y-full lg:right-auto lg:bottom-4 lg:w-full lg:left-0 pl-2 pr-2 lg:pr-4 lg:pl-4'"
+            :class="$store.xQuickView && $store.xQuickView.show_atc_button ? 'btn-quickadd bottom-4 right-4 lg:top-4 lg:bottom-auto lg:-translate-y-full' : 'bottom-4 right-4 lg:top-auto lg:translate-y-full lg:right-auto lg:bottom-4 lg:w-full lg:left-0 lg:pr-4 lg:pl-4'"
             x-show="$store.xQuickView && $store.xQuickView.enabled" x-cloak
-            >
+          >
             <div>
               <button
                 @click.prevent='$store.xQuickView && $store.xQuickView.open();' 
@@ -774,7 +774,7 @@
                                 @keydown.enter.prevent='$store.xQuickView && $store.xQuickView.open();'
                                 x-on:mouseover="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
                                 x-on:focus="$store.xQuickView && $store.xQuickView.load('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}')" 
-                                :class="!$store.xQuickView.enabled ? 'pointer-events-none' : 'cursor-pointer'"
+                                :class="!$store.xQuickView?.enabled ? 'pointer-events-none' : 'cursor-pointer'"
                               {% endunless %}
                               class="swatch-count-{{ theme_swatch_size }} color-watches {{ class_swatch }} flex"
                             >
@@ -1060,108 +1060,108 @@
                   <input name="properties[Preorder]" class="hidden" value="{{ message_preorder }}"/>
                 {% endif %}
                 {%- capture card_atc_button -%}
-                <button
-                  type="submit"
-                  name="add"
-                  {% if only_default_variant or variant_available == false or swatch_enabled %}
-                    @click.prevent="errorMessage == false && addToCart($event)"
-                  {%- else -%}
-                    @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
-                    x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                    x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
-                  {%- endif -%}
-                  x-cloak
-                  data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
-                  class="button button--quickview button-solid not-icon{% if card_quantity %} pl-2 pr-2 pt-2 pb-2{% else %} w-full pt-2.5 pb-2.5 pl-5 pr-5 lg:pt-3 lg:pb-3{% endif %} h-full z-10 lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
-                  {% if insurance_enabled and insurance_default and shipping_insurance %}
-                    @init-run.window="loadInsurance('{{ shipping_insurance }}')"
-                  {% endif %}
-                  {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
-                    style="display: none;"
-                  {% endif %}
-                  {% if card_quantity %}
-                    :class="errorMessage && 'opacity-60 cursor-not-allowed'"
-                  {% else %}
-                    :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'md:hidden' : 'md:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
-                  {% endif %}
-                  {% if variant_available == false %}
-                    disabled
-                  {% endif %}
-                  {% unless only_default_variant %}
-                    disabled
-                  {% endunless %}
-                >
-                  {% if card_quantity %}
-                  {% liquid
-                    assign button_label = atc_text
-                    if variant_available == false
-                      assign button_label = sold_out_text
-                    elsif can_show_preorder
-                      assign button_label = 'Pre-order'
-                      if settings.card_button_preorder != blank
-                        assign button_label = settings.card_button_preorder
+                  <button
+                    type="submit"
+                    name="add"
+                    {% if only_default_variant or variant_available == false or swatch_enabled %}
+                      @click.prevent="errorMessage == false && addToCart($event)"
+                    {%- else -%}
+                      @click.prevent="setTimeout(() => { if ($store.xQuickView) { toggleOptions(); $store.xQuickView.showChooseOption('{{ section_id }}-{{ card_product_id }}-{{ block_id }}', $el); } }, 0)"
+                      x-on:mouseover="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                      x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
+                    {%- endif -%}
+                    x-cloak
+                    data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
+                    class="button button--quickview button-solid not-icon{% if card_quantity %} pl-2 pr-2 pt-2 pb-2{% else %} w-full pt-2.5 pb-2.5 pl-5 pr-5 lg:pt-3 lg:pb-3{% endif %} h-full z-10 lg:translate-x-0 disabled:cursor-not-allowed disable-action-btn-animation disabled:opacity-60"
+                    {% if insurance_enabled and insurance_default and shipping_insurance %}
+                      @init-run.window="loadInsurance('{{ shipping_insurance }}')"
+                    {% endif %}
+                    {% if insurance_enabled and product_insurance != blank and product_insurance.id == card_product_id %}
+                      style="display: none;"
+                    {% endif %}
+                    {% if card_quantity %}
+                      :class="errorMessage && 'opacity-60 cursor-not-allowed'"
+                    {% else %}
+                      :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'lg:hidden' : 'lg:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
+                    {% endif %}
+                    {% if variant_available == false %}
+                      disabled
+                    {% endif %}
+                    {% unless only_default_variant %}
+                      disabled
+                    {% endunless %}
+                  >
+                    {% if card_quantity %}
+                    {% liquid
+                      assign button_label = atc_text
+                      if variant_available == false
+                        assign button_label = sold_out_text
+                      elsif can_show_preorder
+                        assign button_label = 'Pre-order'
+                        if settings.card_button_preorder != blank
+                          assign button_label = settings.card_button_preorder
+                        endif
                       endif
-                    endif
-                    assign quantity_price = first_variant.price
-                  %}
-                  <span class="w-5.5 h-5.5 md:w-7 md:h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
-                  <span class="hidden items-center justify-center" :class="loading && 'opacity-0'">
-                    {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                    <span class="whitespace-nowrap">&nbsp;-&nbsp;<span class="x-card-atc-price">{% if settings.currency_code_enable %}{{ quantity_price | money_with_currency }}{% else %}{{ quantity_price | money }}{% endif %}</span></span>
-                  </span>
-                  {% else %}
-                  <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
-                    {% if only_default_variant %}
-                      {%- if variant_available -%}
-                        {% liquid
-                          assign button_label = choose_option_text
-                          if only_default_variant or swatch_enabled
-                            assign button_label = atc_text
-                            if can_show_preorder
-                              assign button_label = 'Pre-order'
-                              if settings.card_button_preorder != blank
-                                assign button_label = settings.card_button_preorder
+                      assign quantity_price = first_variant.price
+                    %}
+                    <span class="w-5.5 h-5.5 md:w-7 md:h-7 flex items-center" :class="loading && 'opacity-0'">{%- render 'icon-alls', icon: 'icon-cart-quick-add' -%}</span>
+                    <span class="hidden items-center justify-center" :class="loading && 'opacity-0'">
+                      {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                      <span class="whitespace-nowrap">&nbsp;-&nbsp;<span class="x-card-atc-price">{% if settings.currency_code_enable %}{{ quantity_price | money_with_currency }}{% else %}{{ quantity_price | money }}{% endif %}</span></span>
+                    </span>
+                    {% else %}
+                    <span :class="{ 'lg:block opacity-0 is-focus-button' : loading, 'invisible' : errorMessage}">
+                      {% if only_default_variant %}
+                        {%- if variant_available -%}
+                          {% liquid
+                            assign button_label = choose_option_text
+                            if only_default_variant or swatch_enabled
+                              assign button_label = atc_text
+                              if can_show_preorder
+                                assign button_label = 'Pre-order'
+                                if settings.card_button_preorder != blank
+                                  assign button_label = settings.card_button_preorder
+                                endif
                               endif
                             endif
+                          %}
+                          <span class="flex items-center justify-center">
+                            {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
+                          </span>
+                        {%- else -%}
+                          <span class="flex items-center justify-center">
+                            {% render 'button-label', button_label: sold_out_text, show_button_style: 'primary' %}
+                          </span>
+                        {%- endif -%}
+                      {% else %}
+                        {% liquid
+                          assign button_label = atc_text
+                          if variant_available == false
+                            assign button_label = sold_out_text
                           endif
                         %}
                         <span class="flex items-center justify-center">
                           {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                         </span>
-                      {%- else -%}
-                        <span class="flex items-center justify-center">
-                          {% render 'button-label', button_label: sold_out_text, show_button_style: 'primary' %}
-                        </span>
-                      {%- endif -%}
-                    {% else %}
-                      {% liquid
-                        assign button_label = atc_text
-                        if variant_available == false
-                          assign button_label = sold_out_text
-                        endif
-                      %}
-                      <span class="flex items-center justify-center">
-                        {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
-                      </span>
+                      {% endif %}
+                    </span>
+                    <div
+                      class="absolute inset-0 flex gap-x-2 items-center justify-center"
+                      role="alert"
+                      x-cloak
+                      x-show="errorMessage && !loading"
+                    >
+                      {{ sold_out_text }}
+                    </div>
                     {% endif %}
-                  </span>
-                  <div
-                    class="absolute inset-0 flex gap-x-2 items-center justify-center"
-                    role="alert"
-                    x-cloak
-                    x-show="errorMessage && !loading"
-                  >
-                    {{ sold_out_text }}
-                  </div>
-                  {% endif %}
-                  <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
-                    {% render 'icon-alls', icon: 'icon-loading-use' %}
-                  </div>
-                </button>
+                    <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
+                      {% render 'icon-alls', icon: 'icon-loading-use' %}
+                    </div>
+                  </button>
                 {%- endcapture -%}
                 {% if card_quantity %}
                   <div class="x-card-quantity relative" role="group" aria-labelledby="card-title-{{ section_id }}-{{ block_id }}-{{ product_card_id }}-{{ card_product_id }}">
-                    <div class="flex gap-1 md:gap-3 pt-0.5 pb-0.5 pl-0.5 pr-0.5">
+                    <div class="flex gap-1 md:gap-3">
                       <div class="card-quantity-selector flex grow min-w-0 border border-solid bg-(--color-background){% if theme_buttons_type == 'rounded_corners' %} rounded-md{% elsif theme_buttons_type == 'rounded' %} rounded-full{% endif %}">
                         {% render 'card-product-quantity-selector', variant: first_variant, product_id: card_product_id %}
                       </div>
@@ -1184,7 +1184,7 @@
                 x-on:focus="setTimeout(() => { $store.xQuickView && $store.xQuickView.loadChooseOptions('{{ card_product_url }}', $el, '{{ section_id }}-{{ card_product_id }}-{{ block_id }}', {{ index_param }}); }, 0)"
                 data-id="{{ section_id }}-{{ card_product_id }}-{{ block_id }}"
                 class="button button--quickview button-solid not-icon w-full pt-2.5 pb-2.5 lg:pl-5 lg:pr-5 lg:pt-3 lg:pb-3 h-full lg:translate-x-0 disabled:cursor-not-allowed disabled:opacity-60"
-                :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'md:hidden' : 'md:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
+                :class="[errorMessage && 'opacity-60 cursor-not-allowed', $store.xQuickView.atc_btn_image_desktop ? 'lg:hidden' : 'lg:block', $store.xQuickView.btn_atc_bottom ? 'block' : 'hidden']"
                 {% if card_product.available == false %}
                   disabled
                 {% endif %}

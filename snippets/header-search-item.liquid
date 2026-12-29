@@ -13,11 +13,13 @@
     assign search_type = search_type | append: 'article,'
   endif
   assign search_type = search_type | remove_last: ','
+  assign initial_query = search_terms | default: '' | json | escape
 %}
 
 <div x-data="xModalSearch('{{ search_type }}','{{ settings.search_desktop_maximun_results }}',{{ settings.search_mobile_maximun_results }}, 'All types')"
   class="x-container-header-search justify-center items-center w-full header-search"
-  @click.away="openResults = false; query = '';"
+  x-init="query = {{ initial_query }}"
+  @click.away="openResults = false; query = {{ initial_query }};"
 >
   {%- if settings.predictive_search_enabled -%}
     <div class="relative w-full" data-loading-text="Loading...">
@@ -119,7 +121,7 @@
           class="peer input-search py-3 pl-4 pr-18 lg:pl-2 lg:pr-11 text-left w-full appearance-none relative outline-none bg-transparent placeholder:text-current placeholder:opacity-60 rounded-(--edges-radius)"
           type="search"
           name="q"
-          value=""
+          value="{{ search_terms | escape }}"
           x-model="query"
           x-on:keyup="keyUp()"
           @keydown.tab="openResults = false;"
@@ -146,13 +148,12 @@
           <div
             x-cloak
             x-intersect.once="$store.xHelper.centerElement($el)"
-            :class="openResults ? 'visible' : 'invisible'"
+            :class="[openResults ? 'visible' : 'invisible', loading && 'opacity-60']"
             id="header-search-result"
             class="md:max-h-96 z-30 absolute left-0"
             tabindex="-1"
             data-predictive-search
             x-html="result"
-            x-show="loading == false"
             style="top: calc(100% + 12px)"
           >
             <div class="predictive-search__loading-state">

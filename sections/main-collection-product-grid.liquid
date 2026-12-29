@@ -43,7 +43,7 @@
 <div {% if section.settings.enable_filtering or section.settings.enable_sorting %}x-data="xFiltersAndSortby('{{ section.id }}')" :class="!showFilterAside && 'filter-aside'"{% endif %} class="section-padding-{{ section.id }}">
   <div class="{% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.sticky_filtering %} sticky top-(--height-header) duration-300 z-20 bg-(--color-background){% endif %} min-h-13.75{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false %} invisible h-0{% endif %}{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false %} hidden{% endif %}" id="header-filter"></div>
   <div 
-    class="{% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.filter_type == 'aside' and section.settings.enable_filtering and show_filter %} grid {% if section.settings.default_hide_filtering %} md:grid-cols-2 filter-aside:md:grid-cols-3 filter-aside:lg:grid-cols-4{% else %} md:grid-cols-3{% endif %} lg:grid-cols-4 md:gap-7 md:pt-7{% endif %}"
+    class="pt-7 {% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.filter_type == 'aside' and section.settings.enable_filtering and show_filter %} grid {% if section.settings.default_hide_filtering %} md:grid-cols-2 filter-aside:md:grid-cols-3 filter-aside:lg:grid-cols-4{% else %} md:grid-cols-3{% endif %} lg:grid-cols-4 md:gap-7 md:pt-7{% endif %}"
     {% if section.settings.filter_type == 'above' %} :class="showFilterAside ? 'md:pt-0' : 'md:pt-3'"{% endif %}
   >
       {% liquid
@@ -145,7 +145,6 @@
                       {% render 'promotion-block',
                         blockID: block.id,
                         image_ratio: section.settings.image_ratio,
-                        ratio: 100,
                         columns_desktop: columns_desktop,
                         columns_mobile: columns_mobile,
                         block: block,
@@ -213,12 +212,10 @@
                         assign col_span = col_span | times: 1.0
                         assign columns_desktop = section.settings.products_per_row_on_desktop | divided_by: col_span
                         assign columns_mobile = section.settings.products_per_row_on_mobile | divided_by: col_span_mobile
-                        assign ratio = block.settings.image.aspect_ratio | times: 100
                       %}
                       {% render 'promotion-block',
                         blockID: block.id,
                         image_ratio: 'last-promo',
-                        ratio: ratio,
                         columns_desktop: columns_desktop,
                         columns_mobile: columns_mobile,
                         block: block,
@@ -271,7 +268,8 @@
       "type": "text",
       "id": "products_per_page",
       "label": "Products per page",
-      "info": "Add options for customers to choose the maximum number of products shown on one page. Only intergers larger than 0 are counted as valid, and options must be separated by a semicolon (e.g. 5;10;20;30)."
+      "default": "10;20;30",
+      "info": "Add options for customers to choose the maximum number of products shown on one page. Only intergers larger than 0 are counted as valid, and options must be separated by a semicolon (e.g. 10;20;30)."
     },
     {
       "type": "paragraph",

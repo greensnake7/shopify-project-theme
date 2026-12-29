@@ -24,7 +24,7 @@ if (!window.XTheme.loadedScript.has('gift-card-recipient.js')) {
         },
         onChangeInput(el) {
           if (el.type == 'email') {
-            var validRegex = /^[0-9a-z]+(?:\.[0-9a-z]+)*@[a-z0-9]{2,}(?:\.[a-z]{2,})+$/;
+            var validRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
             if (el.value === '') {
               this.validateEmail = { 'show': true, 'message': message_email_required };
               return true;

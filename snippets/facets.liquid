@@ -7,12 +7,16 @@
   if results.url
     assign results_url = results.url
   else
-    assign terms = results.terms | escape
-    assign results_url = '?q=' | append: terms | append: '&options%5Bprefix%5D=last&sort_by=' | append: sort_by
+    assign terms = results.terms | url_encode
+    assign results_url = '?q=' | append: terms | append: '&options%5Bprefix%5D=none&sort_by=' | append: sort_by
+    if search_page and results.types != blank
+      assign search_types = results.types | join: ','
+      assign results_url = results_url | append: '&type=' | append: search_types
+    endif
   endif
   assign result_size = results.results_count
 -%}
-<div class="relative{% if filter_type == 'above' %} md:mb-3{% endif %}{% if sticky_filter and filter_type == 'aside' %} sticky top-[calc(var(--height-header)+70px)] duration-400 ease-in-out delay-100{% endif %} {% if section.settings.filter_type == 'aside' %}border border-solid {% if settings.edges_type == 'rounded_corners' %}rounded-[10px]{% endif %}{% endif %}">
+<div class="relative{% if filter_type == 'above' %} md:mb-3{% endif %}{% if sticky_filter and filter_type == 'aside' %} sticky top-[calc(var(--height-header)+70px)] duration-400 ease-in-out delay-100{% endif %} {% if enable_filtering and section.settings.filter_type == 'aside' %}md:border border-solid {% if settings.edges_type == 'rounded_corners' %}rounded-[10px]{% endif %}{% endif %}">
   <p id="FacetsResultsStatus" class="sr-only" role="status"></p>
   <div class="facets">
     <template x-teleport="#header-filter">
@@ -78,8 +82,8 @@
           {% if enable_collection_count %}
             <p id="ProductCount_header" class="hidden md:block pl-4 border-solid border-l w-max">
               {% if search_page %}
-                {%- if result_size -%}
-                  {% if product_count <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
+                {%- if result_size != nil -%}
+                  {% if result_size <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
                 {%- elsif results.products_count == results.all_products_count -%}
                   {% if product_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
                 {%- else -%}
@@ -99,7 +103,7 @@
             </p>
           {% endif %}          
         </div>
-        <div class="flex items-center md:mr-0 mr-7"> 
+        <div class="flex items-center justify-between"> 
           <div class="{% if enable_filtering and results.filters != empty %}hidden{% else %}flex{% endif %} md:flex items-center m-2">
             {%- if enable_sorting -%}
               <div class="{% if enable_filtering and show_filter %}hidden{% else %}flex{% endif %} md:flex items-center bg-(--color-background-secondary) rounded-(--border-radius)">
@@ -128,10 +132,10 @@
             {%- endif -%}
           </div>
           {% if enable_collection_count %}
-            <p id="ProductCount_header" class="md:hidden hidden w-max">
+            <p id="ProductCount_header" class="md:hidden w-max pr-4">
               {% if search_page %}
-                {%- if result_size -%}
-                  {% if product_count <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
+                {%- if result_size != nil -%}
+                  {% if result_size <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
                 {%- elsif results.products_count == results.all_products_count -%}
                   {% if product_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
                 {%- else -%}
@@ -225,6 +229,9 @@
               {%- if results.terms -%}
                 <input type="hidden" name="q" value="{{ results.terms | escape }}">
                 <input name="options[prefix]" type="hidden" value="none">
+    {%- if search_types != blank -%}
+      <input type="hidden" name="type" value="{{ search_types | escape }}">
+    {%- endif -%}
               {%- endif -%}
               {% comment %} filter aside {% endcomment %}
               {% if filter_type == 'aside' %}
@@ -292,6 +299,9 @@
   {%- if results.terms -%}
     <input type="hidden" name="q" value="{{ results.terms | escape }}">
     <input name="options[prefix]" type="hidden" value="none">
+    {%- if search_types != blank -%}
+      <input type="hidden" name="type" value="{{ search_types | escape }}">
+    {%- endif -%}
   {%- endif -%}
   {% if enable_filtering and results.filters != empty %}
     <div x-show="show" 
@@ -332,17 +342,6 @@
                 {%- endif -%}
               </p>
             {%- endif -%}
-            {% if search_page %}
-              <p id="ProductCountDrawer" class="md:border-l md:border-solid">
-                {%- if search.results_count -%}
-                  {% if search.results_count <= 1 %}{{ search.results_count }} result{% else %}{{ search.results_count }} results{% endif %}
-                {%- elsif search.products_count == search.all_products_count -%}
-                  {% if search.products_count <= 1 %}{{ search.products_count }} product{% else %}{{ search.products_count }} products{% endif %}
-                {%- else -%}
-                  {% if search.all_products_count <= 1 %}{{ search.products_count }} of {{ search.all_products_count }} product{% else %}{{ search.products_count }} of {{ search.all_products_count }} product{% endif %}
-                {%- endif -%}
-              </p>
-            {% endif %}
           </div>
         </div>
         <div class="pl-5 pr-5 md:pl-9 md:pr-9 overflow-auto pt-0 mb-12 md:pt-10 md:mb-10 max-h-[50vh] md:max-h-[calc(100vh-80px)] scrollbar-body"> 

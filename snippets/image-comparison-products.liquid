@@ -1,0 +1,210 @@
+{%- liquid
+  assign slider_id = 'x-block-product-' | append: section_id | append: '-' | append: block.id
+  assign product_count = block.settings.product_list.count
+  assign show_arrows = false
+  if product_count > 2
+    assign show_arrows = true
+  endif
+
+  assign rounded_class = ''
+  if block.settings.image_style == 'rounded'
+    assign rounded_class = ' rounded-full'
+  elsif rounded_corners
+    assign rounded_class = ' rounded-[10px]'
+  endif
+
+  assign image_width = block.settings.image_width
+  assign image_width_mobile = block.settings.image_width_mobile
+  assign image_width_mobile_2x = image_width_mobile | times: 2
+  assign image_width_2x = image_width | times: 2
+  assign image_widths = image_width_mobile | append: ', ' | append: image_width | append: ', ' | append: image_width_mobile_2x | append: ', ' | append: image_width_2x
+  assign image_sizes = '(min-width: 768px) ' | append: image_width | append: 'px, ' | append: image_width_mobile | append: 'px'
+
+  assign list_product = settings.applied_products_preorder | map: 'id'
+  assign list_collection = settings.applied_collections_preorder | map: 'id'
+
+  assign message_preorder = 'This product is pre-ordered'
+  if settings.message_preorder != blank
+    assign message_preorder = settings.message_preorder
+  endif
+
+  assign insurance_enabled = settings.enable_shipping_insurance
+  assign product_insurance = settings.product_shipping_insurance
+  assign shipping_insurance = false
+  if insurance_enabled and product_insurance != blank and product_insurance.selected_or_first_available_variant.available
+    assign shipping_insurance = product_insurance.selected_or_first_available_variant.id
+    assign cart_item_ids = cart.items | map: 'variant_id'
+    if cart_item_ids contains shipping_insurance
+      assign shipping_insurance = false
+    endif
+  endif
+-%}
+{%- style -%}
+  #{{ slider_id }} .product-image {
+    width: {{ image_width_mobile }}px;
+  }
+  #{{ slider_id }} .splide__slide {
+    width: calc((100% - 12px) / 1.2);
+  }
+  @media (max-width: 767px) {
+    #{{ slider_id }} > .splide__track {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+  }
+  @media (min-width: 768px) {
+    #{{ slider_id }} .product-image {
+      width: {{ image_width }}px;
+    }
+    #{{ slider_id }} .splide__slide {
+      width: calc((100% - 32px) / 2);
+    }
+  }
+{%- endstyle -%}
+<div class="x-block-product -ml-5 -mr-5 md:ml-0 md:mr-0" {{ block.shopify_attributes }}>
+  <div
+    id="{{ slider_id }}"
+    class="x-splide splide visible overflow-hidden relative group"
+    x-intersect.once.margin.200px='$store.xSplide.load($el, {
+      "updateOnMove": true,
+      "perPage": 1,
+      "perMove": 1,
+      "gap": 32,
+      "arrows": {{ show_arrows }},
+      "breakpoints": {
+        "767": {
+          "padding": 20,
+          "fixedWidth": "calc((100% - 12px) / 1.2)"
+        }
+      }
+    })'
+  >
+    {%- if show_arrows -%}
+      {%- assign arrow_class = 'button-arrow disable-effect-hover absolute z-20 top-1/2 -translate-y-1/2 rounded-full w-8 h-8 pt-2 pb-2 pl-2 pr-2 transition-opacity opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed group-hover:disabled:opacity-30' -%}
+      <div class="splide__arrows hidden md:block">
+        <button class="splide__arrow splide__arrow--prev {{ arrow_class }} left-0" aria-label="{{ 'accessibility.previous_slide' | t }}">
+          {% render 'icon-alls', icon: 'chevron-right' %}
+        </button>
+        <button class="splide__arrow splide__arrow--next {{ arrow_class }} right-0" aria-label="{{ 'accessibility.next_slide' | t }}">
+          {% render 'icon-alls', icon: 'chevron-right' %}
+        </button>
+      </div>
+    {%- endif -%}
+    <div class="splide__track">
+      <div class="splide__list flex w-full">
+        {%- for product in block.settings.product_list -%}
+          {%- liquid
+            assign first_variant = product.selected_or_first_available_variant
+            assign product_url = product.url | within: collection
+            assign quick_view_url = product_url | split: '?' | first
+            assign option_id = section_id | append: '-' | append: product.id | append: '-' | append: block.id
+
+            assign preorder_enabled = false
+            if settings.preorder_show == 'on_backordered' and first_variant.inventory_policy == 'continue' and first_variant.inventory_quantity < 1 and first_variant.inventory_management != nil
+              assign preorder_enabled = true
+            endif
+
+            assign can_show_preorder = false
+            if preorder_enabled
+              if settings.applied_products_preorder == blank and settings.applied_collections_preorder == blank
+                assign can_show_preorder = true
+              elsif list_product contains product.id
+                assign can_show_preorder = true
+              else
+                for product_collection in product.collections
+                  if list_collection contains product_collection.id
+                    assign can_show_preorder = true
+                    break
+                  endif
+                endfor
+              endif
+            endif
+
+            assign disable_cart_edt = false
+            if product.gift_card?
+              assign disable_cart_edt = true
+            elsif can_show_preorder and settings.hide_when_pre_order
+              assign disable_cart_edt = true
+            endif
+
+            assign atc_label = 'Add to cart'
+            if product.available == false
+              assign atc_label = 'Sold out'
+            elsif can_show_preorder
+              assign atc_label = settings.card_button_preorder | default: 'Pre-order'
+            endif
+          -%}
+          <div
+            class="splide__slide x-splide-slide shrink-0 flex items-center gap-x-3 md:gap-x-5 cursor-pointer border border-solid p-2 md:p-3 {% if settings.edges_type == 'rounded_corners' %}rounded-[10px]{% endif %}"
+            x-slide-index="{{ forloop.index0 }}"
+            @click="if ($store.xQuickView) { $event.preventDefault(); $store.xQuickView.open(); }"
+            @mouseover="$store.xQuickView && $store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
+          >
+            <div class="relative shrink-0">
+              <div class="product-image aspect-(--cpd-image-ratio) overflow-hidden{{ rounded_class }}">
+                {%- if product.featured_media != blank -%}
+                  {{ product.featured_media | image_url: width: image_width_2x | image_tag:
+                    widths: image_widths,
+                    sizes: image_sizes,
+                    loading: 'lazy',
+                    class: 'w-full h-full object-cover'
+                  }}
+                {%- else -%}
+                  <div class="bg-[#c9c9c9] flex justify-center items-center w-full h-full">
+                    {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
+                  </div>
+                {%- endif -%}
+              </div>
+              <div
+                x-cloak
+                x-data="xProductCart"
+                x-show="$store.xQuickView && $store.xQuickView.show_atc_button"
+                class="absolute bottom-2 right-2 md:hidden"
+              >
+                {%- assign product_form_id = 'product-form-' | append: option_id -%}
+                {%- form 'product', product, id: product_form_id, class: 'form', novalidate: 'novalidate', data-type: 'add-to-cart-form', x-ref: 'product_form' -%}
+                  <input type="hidden" name="id" value="{{ first_variant.id }}">
+                  {%- if settings.show_in_cart_items != 'none' -%}
+                    {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
+                  {%- endif -%}
+                  {%- if can_show_preorder -%}
+                    <input type="hidden" name="properties[Preorder]" value="{{ message_preorder | escape }}">
+                  {%- endif -%}
+                  <button
+                    type="submit"
+                    name="add"
+                    class="button button-solid button-disable-effect disable-action-btn-animation not-icon rounded-full! pt-2 pb-2 pl-2 pr-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-label="{{ atc_label | escape }}"
+                    data-id="{{ option_id }}"
+                    :class="errorMessage && 'opacity-60 cursor-not-allowed'"
+                    @click.prevent.stop="errorMessage == false && addToCart($event)"
+                    {% if shipping_insurance and settings.shipping_insurance_added_by_default %}
+                      @init-run.window="loadInsurance('{{ shipping_insurance }}')"
+                    {% endif %}
+                    {% if insurance_enabled and product_insurance != blank and product_insurance.id == product.id %}
+                      style="display: none;"
+                    {% endif %}
+                    {% unless product.available %}disabled{% endunless %}
+                  >
+                    <span class="w-2.5 h-2.5 flex items-center justify-center" x-show="!loading">{% render 'icon-alls', icon: 'icon-plus', class: 'w-2.5' %}</span>
+                    <span class="block w-2.5 h-2.5" x-show="loading" x-cloak>{% render 'icon-alls', icon: 'icon-loading' %}</span>
+                  </button>
+                {%- endform -%}
+              </div>
+            </div>
+            <div class="flex flex-col gap-3 grow min-w-0 {{ items_class }} {{ text_class }}">
+              <a
+                href="{{ product_url }}"
+                class="x-card-title p-break-words line-clamp-2 text-(--color-heading)"
+                @focus="$store.xQuickView && $store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
+              >{{ product.title | escape }}</a>
+              {% render 'price', product: product, align_left: true, price_class: 'flex flex-wrap', mini_card: true %}
+            </div>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+    <ul class="splide__pagination pagination-dots static flex md:hidden justify-center mt-4"></ul>
+  </div>
+</div>
+<script src="{{ 'product-cart.js' | asset_url }}" defer></script>

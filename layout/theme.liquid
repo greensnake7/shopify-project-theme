@@ -49,15 +49,26 @@
     {% sections 'header-group' %}
     {% sections 'aside-group' %}
 
-    {{ content_for_layout }}
+    <main id="MainContent">
+      {{ content_for_layout }}
+    </main>
 
     {% sections 'footer-group' %}
+    {% if settings.enable_scroll_top_desktop or settings.enable_scroll_top_mobile %}
+      {% render 'scroll-to-top' %}
+    {% endif %}
+    {%- if settings.enable_cart_timer and cart == empty -%}
+      <script>
+        localStorage.removeItem('cartCountdown');
+      </script>
+    {%- endif -%}
     <script>
       window.XTheme = {
         cart_error: `There was an error while updating your cart. Please try again.`,
         cart_quantity_error_html: `You can only add [quantity] of this item to your cart.`,
         loadedScript: new Set(),
         cart_add_url: '{{ routes.cart_add_url }}',
+        cart_type: {{ settings.cart_type | json }},
         cart_attributes: {{ cart.attributes | json }},
         money_format: `{{ shop.money_format | replace: '\', '\\' | replace: '`', '\`' | replace: '${', '\${' }}`,
         money_with_currency_format: `{{ shop.money_with_currency_format | replace: '\', '\\' | replace: '`', '\`' | replace: '${', '\${' }}`
@@ -98,6 +109,9 @@
     {% endif %}
     {%- if settings.enable_shipping_insurance -%}
       <script src="{{ 'product-insurance.js' | asset_url }}" defer></script>
+    {%- endif -%}
+    {%- if settings.enable_save_share_cart -%}
+      <script src="{{ 'share-cart.js' | asset_url }}" defer></script>
     {%- endif -%}
     {% if settings.theme_mode_enabled %}
       <script src="{{ 'dark-mode.js' | asset_url }}" defer></script>

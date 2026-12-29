@@ -151,7 +151,7 @@
               class="px-6 flex flex-col justify-center text-center py-14 {% if settings.collection_list_recommendation == blank %}md:h-screen{% endif %}"
               {% if settings.countdown_timer_message != blank and settings.enable_cart_timer %}
                 x-data='xCartCountdownTimer({{ settings.countdown_timer_message | escape | json }}, {{ settings.countdown_minute_number }})'
-                x-intersect="$data.clearLocalStorage()"
+                x-init="clearLocalStorage()"
               {% endif %}
             >
               <h3 class="mb-3 h3">Your cart is empty</h3>
@@ -1104,12 +1104,12 @@
                         id="checkbox_shipping_insurance" 
                         type="checkbox"
                         {%- if shipping_insurance %} 
-                          checked x-on:change="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, false, true); localStorage.setItem('insuranceRemoved', 'true'); document.cookie = `xtheme_insurance=; path=/`;"
+                          checked x-on:change="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, true); localStorage.setItem('insuranceRemoved', 'true'); document.cookie = `xtheme_insurance=; path=/`;"
                         {%- else %} 
-                          x-on:change="addShippingInsurance('{{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}'); localStorage.removeItem('insuranceRemoved'); document.cookie = `xtheme_insurance={{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}; path=/`;"
+                          x-on:change="addShippingInsurance('{{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}'); localStorage.removeItem('insuranceRemoved');"
                         {%- endif -%}
                         {% if remove_shipping_insurance %}
-                          x-init="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}); document.cookie = `xtheme_insurance=; path=/`;"
+                          x-init="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, true); document.cookie = `xtheme_insurance=; path=/`;"
                         {% endif %}
                         {%- if settings.shipping_insurance_added_by_default and shipping_insurance == false %} 
                           x-init="if (!localStorage.getItem('insuranceRemoved')) { addShippingInsurance('{{ settings.product_shipping_insurance.selected_or_first_available_variant.id }}'); }"
@@ -1439,7 +1439,8 @@
               <p x-show="$store.xCouponCodeDetail.discountFaild" x-cloak class="text-(--color-error) mt-2">Discount invalid. Please make sure the discount details are correct.</p>
               <p x-show="$store.xCouponCodeDetail.freeShippingApplied" x-cloak class="text-(--color-error) mt-2">Free shipping code should be applied later on Checkout page.</p>
               <p x-show="$store.xCouponCodeDetail.discountApplied" x-cloak class="text-(--color-success) mt-2">Discount code is already applied.</p>
-              <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-(--color-success) mt-2">Discount code is already applied.</p>
+              <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-(--color-success) mt-2">Discount code has been applied.</p>
+              <p x-show="$store.xCouponCodeDetail.requestFailed" x-cloak class="text-(--color-error) mt-2">Something went wrong. Please try again.</p>
             </div>
             {%- liquid
               assign applied_codes_count = total_discount_code_num | plus: cart.cart_level_discount_applications.size
@@ -1519,6 +1520,8 @@
           </div>
           <div x-cloak x-data="{timer: 5, countdown: ''}" x-show="$store.xCouponCodeDetail.removedDiscountCode" class="flex gap-3 absolute top-14 pl-5 pr-6.5 w-full z-20 pt-1 pb-1{% if settings.edges_type == 'rounded_corners' %} rounded-t-[10px] md:rounded-[10px]{% endif %}" x-intersect=
             "
+              clearInterval(countdown);
+              timer = 5;
               $el.querySelector('.button-text.text-timer').innerText = `Undo (${timer})`;
               countdown = setInterval(() => {
                 timer--;
@@ -1552,7 +1555,7 @@
                 <div class="h-8 w-8 min-h-8 min-w-8 pt-2 pb-2 pl-2 pr-2 cursor-pointer self-center" x-show="loading" x-cloak>
                   {% render 'icon-alls', icon: 'icon-loading' %}
                 </div>
-                <div role="button" tabindex="0" aria-label="{{ 'accessibility.close' | t }}" class="h-8 w-8 min-h-8 min-w-8 pt-2 pb-2 pl-2 pr-2 cursor-pointer self-center" x-show="!loading" x-cloak @click="$store.xCouponCodeDetail.clearRemovedDiscount()" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
+                <div role="button" tabindex="0" aria-label="{{ 'accessibility.close' | t }}" class="h-8 w-8 min-h-8 min-w-8 pt-2 pb-2 pl-2 pr-2 cursor-pointer self-center" x-show="!loading" x-cloak @click="clearInterval(countdown); $store.xCouponCodeDetail.clearRemovedDiscount()" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
                   {% render 'icon-alls', icon: 'icon-close' %}
                 </div>
               </div>

@@ -1,0 +1,193 @@
+{%- liquid
+  assign image_ratio = image_ratio | default: '1/1'
+  assign title_style = title_style | default: 'h6'
+  assign content_alignment = content_alignment | default: 'center'
+  assign content_position = content_position | default: 'bottom'
+  assign image_overlay_opacity = image_overlay_opacity | default: 5
+  assign columns_desktop = columns_desktop | default: 4
+  assign columns_tablet = columns_tablet | default: 4
+  assign columns_mobile = columns_mobile | default: 2
+  assign loading = loading | default: 'lazy'
+  assign fetchpriority = fetchpriority | default: 'auto'
+
+  if show_arrow
+    assign content_alignment = 'left'
+  endif
+
+  case title_style
+    when 'subheading'
+      assign title_style = 'x-subheading'
+    when 'caption'
+      assign title_style = 'text-normal'
+  endcase
+  case count_style
+    when 'subheading'
+      assign count_style = 'x-subheading'
+    when 'caption'
+      assign count_style = 'text-normal'
+  endcase
+
+  assign is_round = false
+  assign media_ratio = image_ratio
+  assign media_class = ''
+  if image_ratio == 'round'
+    assign is_round = true
+    assign media_ratio = '1/1'
+    assign media_class = ' rounded-full'
+  elsif settings.edges_type == 'rounded_corners'
+    assign media_class = ' rounded-[10px]'
+  endif
+
+  assign card_image = custom_image | default: card_collection.featured_image
+  assign card_title = custom_title
+  if card_title == blank
+    assign card_title = card_collection.title | default: 'Collection title'
+  endif
+-%}
+{%- capture card_content -%}
+  <div class="card-collection__content text-{{ content_alignment }}{% if text_overlay %} card-collection__content--overlay card-collection__content--{{ content_position }} image-treatment-text{% endif %}{% if is_round %} card-collection__content--round{% endif %}">
+    <div class="card-collection__text">
+      <p class="x-heading {{ title_style }} p-break-words{% if text_overlay %} image-treatment-text{% elsif card_collection != blank %} group-hover:link-active{% endif %}">
+        {{- card_title | escape -}}
+      </p>
+      {%- if show_item_count and card_collection != blank -%}
+        <p class="mt-1{% if count_style != blank %} {{ count_style }}{% endif %}">
+          {{- card_collection.all_products_count }} {% if card_collection.all_products_count == 1 %}item{% else %}items{% endif -%}
+        </p>
+      {%- endif -%}
+    </div>
+    {%- if show_arrow -%}
+      <span class="card-collection__arrow" aria-hidden="true">
+        {% render 'icon-alls', icon: 'arrow-right' %}
+      </span>
+    {%- endif -%}
+  </div>
+{%- endcapture -%}
+<a
+  {% if card_collection != blank %}
+    href="{{ card_collection.url }}"
+  {% else %}
+    role="link" aria-disabled="true"
+  {% endif %}
+  class="card-collection group block relative h-full"
+>
+  <div class="card-collection__media{{ media_class }}" style="aspect-ratio: {{ media_ratio }};">
+    {%- if card_image != blank -%}
+      {%- capture sizes -%}
+        {%- unless full_width -%}
+          (min-width: {{ settings.page_width | plus: 40 }}px) {{ settings.page_width | divided_by: columns_desktop }}px,
+        {%- endunless -%}
+        (min-width: 1024px) calc(100vw / {{ columns_desktop }}), (min-width: 768px) calc(100vw / {{ columns_tablet }}), calc(100vw / {{ columns_mobile }})
+      {%- endcapture -%}
+      <div class="w-full h-full{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+        {{
+          card_image
+          | image_url: width: 3840
+          | image_tag:
+            widths: '225, 375, 450, 750, 900, 1100, 1500, 1780, 2000, 3000, 3840',
+            sizes: sizes,
+            loading: loading,
+            fetchpriority: fetchpriority,
+            alt: '',
+            class: 'card-collection__image w-full h-full object-cover image-hover',
+            onload: "this.parentElement.classList.add('active', 'lazy_active')"
+        }}
+      </div>
+    {%- else -%}
+      <div class="bg-[#c9c9c9] w-full h-full flex items-center justify-center">
+        {%- render 'icon-placeholder', icon: 'icon-collection', class: 'w-full h-full' -%}
+      </div>
+    {%- endif -%}
+    {%- if text_overlay -%}
+      <div
+        class="card-collection__overlay card-collection__overlay--{{ content_position }}"
+        style="--card-collection-overlay: {{ image_overlay_opacity }}%;"
+      ></div>
+      {{ card_content }}
+    {%- endif -%}
+  </div>
+  {%- unless text_overlay -%}
+    {{ card_content }}
+  {%- endunless -%}
+</a>
+
+{% stylesheet %}
+  .card-collection__media {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .card-collection:hover .card-collection__image {
+    transform: scale(var(--image-zoom));
+  }
+  .card-collection__content {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+  .card-collection__text {
+    flex: 1 1 0%;
+    min-width: 0;
+  }
+  .card-collection__overlay {
+    --card-collection-overlay-color: color-mix(in srgb, var(--image-treatment-overlay) var(--card-collection-overlay), transparent);
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(--card-collection-overlay-color);
+  }
+  .card-collection__overlay--top {
+    background: linear-gradient(to top, transparent, var(--card-collection-overlay-color));
+  }
+  .card-collection__overlay--bottom {
+    background: linear-gradient(to bottom, transparent, var(--card-collection-overlay-color));
+  }
+  .card-collection__content--overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    padding: 1rem;
+  }
+  .card-collection__content--center {
+    align-items: center;
+  }
+  .card-collection__content--bottom {
+    align-items: flex-end;
+  }
+  .card-collection__content--overlay.card-collection__content--round {
+    padding: 15%;
+  }
+  .card-collection__arrow {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .card-collection__content--overlay {
+      padding: 1.25rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .card-collection__arrow {
+      display: flex;
+      flex-shrink: 0;
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0.75rem;
+      border-radius: 9999px;
+      color: var(--color-text);
+      background: color-mix(in srgb, var(--color-text) 30%, transparent);
+      transition: color 0.3s, background-color 0.3s;
+    }
+    .card-collection__content--overlay .card-collection__arrow {
+      color: var(--image-treatment-text);
+      background: color-mix(in srgb, var(--image-treatment-text) 30%, transparent);
+    }
+    .card-collection:hover .card-collection__arrow {
+      color: var(--color-primary-button-hover-text);
+      background: var(--color-primary-button-hover);
+    }
+  }
+{% endstylesheet %}

@@ -4,7 +4,7 @@
     "tailwind:build": "npx @tailwindcss/cli -i ./assets/tailwind.css -o ./assets/tailwind-output.css"
   },
   "devDependencies": {
-    "@tailwindcss/cli": "^4.3.4",
-    "tailwindcss": "^4.3.4"
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   }
 }

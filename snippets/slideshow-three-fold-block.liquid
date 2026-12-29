@@ -1,0 +1,123 @@
+
+\{%- liquid
+  assign alignment = block.settings.alignment
+  assign alignment_mobile = block.settings.alignment_mobile
+  assign justify = alignment | replace: 'left', 'start' | replace: 'right', 'end'
+  assign justify_mobile = alignment_mobile | replace: 'left', 'start' | replace: 'right', 'end'
+  assign position = block.settings.content_alignment | split: '-'
+  assign product_count = block.settings.list_products.count
+  assign preview_image = block.settings.image | default: block.settings.image_2
+  assign ratio_mobile = preview_image.aspect_ratio | default: 1
+  assign sides = 'left,right' | split: ','
+-%}
+{%- style -%}
+  .x-slideshow-{{ block.id }} {
+    background-color: #acacac;
+  }
+  .heading-{{ block.id }} { --headline-scale: {{ block.settings.headline_scale | times: 0.01 }}; --headline-scale-mobile: {{ block.settings.headline_scale_mobile | times: 0.01 }}; }
+  @media screen and (min-width: 768px) {
+    #image-paginate--{{ section.id }}[image-next-active="{{ slide_index }}"] {
+      {% if preview_image != blank %}
+        background-image: url({{ preview_image | image_url: width: 300 }});
+      {% else %}
+        background-image: url("{% render 'url-image-holder' %}");
+        background-color: #c9c9c9;
+      {% endif %}
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+  }
+{%- endstyle -%}
+<div
+  x-slide-index="{{ slide_index }}"
+  class="x-slideshow-{{ block.id }}{% if slide_index == 0 %} disable-animation-slideshow{% endif %} ltr h-full w-full flex flex-col lg:flex-row relative overflow-hidden transition-opacity shrink-0{% if enable_slider %} splide__slide x-splide-slide{% endif %}"
+  style="--ratio-mobile: {{ ratio_mobile }}"
+  x-data="{effect: false}"
+  {{ slide_effect }}
+  {{ block.shopify_attributes }}
+>
+  {{ slide_fade_trigger }}
+  {%- comment -%} Dissolves on desktop so both images and the content become three columns {%- endcomment -%}
+  <div class="flex lg:contents relative overflow-hidden {% if content_below_image %}h-fit md:h-full{% else %}h-full{% endif %}">
+    {%- for side in sides -%}
+      {%- liquid
+        if side == 'left'
+          assign image = block.settings.image
+          assign image_link = block.settings.image_link
+          assign open_new_window = block.settings.open_new_window_image
+        else
+          assign image = block.settings.image_2
+          assign image_link = block.settings.image_link_2
+          assign open_new_window = block.settings.open_new_window_image_2
+        endif
+      -%}
+      <div class="w-1/2 lg:w-1/3 lg:h-full relative overflow-hidden{% if side == 'right' %} lg:order-2{% endif %}{% if content_below_image %} aspect-(--ratio-mobile) md:aspect-auto{% endif %}">
+        <div :class="effect && 'active'" class="animate_transition_three_fold_{{ side }} absolute top-0 left-0 w-full h-full z-0 bg-transparent">
+          <div class="animate_transition_slide__image_three_fold_{{ side }} relative w-full h-full">
+            {%- if image == blank -%}
+              <div class="image-svg w-full h-full bg-[#c9c9c9] text-[#acacac]">
+                {% render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full object-cover' %}
+              </div>
+            {%- else -%}
+              {% comment %}theme-check-disable ImgLazyLoading{% endcomment %}
+              <parallax-image class="h-full w-full">
+                <parallax-movement x-data="xParallax" x-intersect.once.margin.200px="load()">
+                  {{ image | image_url: width: 3840 | image_tag:
+                    widths: '375, 450, 750, 900, 1100, 1500, 1780, 2000, 3000, 3840',
+                    sizes: '(min-width: 1024px) 37vw, 50vw',
+                    loading: image_loading,
+                    fetchpriority: image_priority,
+                    decoding: image_decoding,
+                    alt: image.alt,
+                    class: 'object-cover h-full w-full'
+                  }}
+                </parallax-movement>
+              </parallax-image>
+              {% comment %}theme-check-enable ImgLazyLoading{% endcomment %}
+            {%- endif -%}
+            {%- if image_link != blank -%}
+              {%- liquid
+                assign image_link_label = image.alt
+                if image_link_label == blank
+                  assign image_link_label = block.settings.heading | remove: '[' | remove: ']' | strip_html | strip
+                endif
+                if image_link_label == blank
+                  assign image_link_label = block.settings.button_label_1 | default: image_link
+                endif
+              -%}
+              <a href="{{ image_link }}"{% if open_new_window %} target="_blank"{% endif %} class="absolute top-0 left-0 bottom-0 right-0 z-19" aria-label="{{ image_link_label | escape }}"></a>
+            {%- endif -%}
+          </div>
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+  <div class="hero-text block-text--{{ block.id }} mb-auto w-full lg:w-1/3 lg:order-1 pointer-events-none relative transition x-pgw page-width z-20 h-fit lg:h-full table">
+    <div class="table-cell align-{{ position[0] }} text-{{ alignment_mobile }} lg:text-{{ alignment }}">
+      <div
+        :class="effect && 'active'"
+        class="animate_transition_three_fold_text content-stack max-w-2xl mr-auto ml-auto pt-5 pr-3 pl-3 xl:pl-5 xl:pr-5{% if enable_slider and slider_visual != 'none' %} pb-10 lg:pb-12{% else %} pb-5{% endif %}"
+      >
+        {{ slide_text_content }}
+        {%- if block.settings.list_products != blank -%}
+          <div{% if has_button %} class="content-spacing-before-group"{% elsif has_text %} class="content-spacing-before-related"{% endif %}>
+            <div class="border-t pt-4 pointer-events-auto max-w-120{% if alignment_mobile == 'center' %} mr-auto ml-auto{% elsif alignment_mobile == 'left' %} mr-auto ml-0{% else %} ml-auto mr-0{% endif %}{% if alignment == 'center' %} lg:mr-auto lg:ml-auto{% elsif alignment == 'left' %} lg:mr-auto lg:ml-0{% else %} lg:ml-auto lg:mr-0{% endif %}">
+              {%- if block.settings.text_product != blank -%}
+                <p class="mb-2 md:mb-4">{{ block.settings.text_product }}</p>
+              {%- endif -%}
+              <div class="slideshow-scroll-product flex ltr justify-{{ justify_mobile }} lg:justify-{{ justify }}">
+                <div{% if product_count > 1 %} x-data="{ prev: false, next: true }"{% endif %} class="relative{% if product_count > 1 %} pl-4 pr-4{% endif %}">
+                  <div class="flex max-w-62.5 lg:max-w-75 scroll-product-{{ block.id }} hide-scrollbar overflow-auto relative scroll-smooth">
+                    {{ product_list }}
+                  </div>
+                  {{ product_arrows }}
+                </div>
+              </div>
+            </div>
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>

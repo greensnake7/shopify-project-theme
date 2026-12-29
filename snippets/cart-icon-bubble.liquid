@@ -1,0 +1,15 @@
+{% doc %}
+  Renders the item count shown on the header cart icon.
+  Shared by the header and the `cart-icon-bubble` section, which is fetched after every cart change.
+
+  @example
+  {% render 'cart-icon-bubble' %}
+{% enddoc %}
+<div id="cart-icon-bubble">
+  <div
+    class="count_item absolute text-center place-content-center -top-2 -right-1 bg-(--color-success) text-(--color-background) font-medium h-6 w-6 rounded-full text-[10px]{% if cart == empty %} hidden{% endif %}"
+    data-value="{{ cart.item_count }}"
+  >
+    {%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}99+{%- endif -%}
+  </div>
+</div>

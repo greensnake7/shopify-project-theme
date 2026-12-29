@@ -1,0 +1,729 @@
+{%- liquid
+  assign item_count = section.blocks.size
+  assign autoplay_speed = section.settings.change_milestone_every
+  assign text_align = section.settings.text_align
+
+  assign rounded_corners = false
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_corners = true
+  endif
+
+  assign container_class = 'x-pgw page-width'
+  if section.settings.full_width
+    assign container_class = 'full-width'
+  endif
+
+  assign text_width_class = 'md:w-1/2'
+  assign media_width_class = 'md:w-1/2'
+  assign media_width_percent = 50
+  if section.settings.media_width_desktop == 'large'
+    assign text_width_class = 'md:w-1/3'
+    assign media_width_class = 'md:w-2/3'
+    assign media_width_percent = 67
+  endif
+
+  assign media_order_class = 'order-last'
+  assign text_spacing_class = 'pb-5'
+  if section.settings.media_position_mobile == 'first'
+    assign media_order_class = 'order-first'
+    assign text_spacing_class = 'pt-5'
+  endif
+  if section.settings.media_position == 'left'
+    assign media_order_class = media_order_class | append: ' md:order-first'
+  else
+    assign media_order_class = media_order_class | append: ' md:order-last'
+  endif
+
+  assign has_video = false
+  for block in section.blocks
+    if block.settings.video != blank or block.settings.video_url != blank
+      assign has_video = true
+    endif
+  endfor
+-%}
+{%- capture sizes -%}
+  {%- unless section.settings.full_width -%}
+    (min-width: {{ settings.page_width | plus: 40 }}px) {{ settings.page_width | times: media_width_percent | divided_by: 100 }}px,
+  {%- endunless -%}
+  (min-width: 768px) {{ media_width_percent }}vw, 100vw
+{%- endcapture -%}
+{%- style -%}
+  #x-timeline-{{ section.id }} {
+    --tl-index: 0;
+    --tl-count: {{ item_count }};
+    --tl-visible: 3;
+  }
+  #x-timeline-{{ section.id }} .x-timeline-media-container {
+    aspect-ratio: {{ section.settings.media_ratio }};
+  }
+  {%- comment -%} Keep the active milestone in view when there are more milestones than visible columns {%- endcomment -%}
+  #x-timeline-{{ section.id }} .x-timeline-timestamp {
+    --tl-shift: clamp(0, var(--tl-index) - var(--tl-visible) + 2, max(0, var(--tl-count) - var(--tl-visible)));
+    grid-auto-columns: calc(100% / var(--tl-visible));
+    transform: translateX(calc(var(--tl-shift) * -100% / var(--tl-visible)));
+  }
+  #x-timeline-{{ section.id }} .x-timeline-timestamp::after {
+    content: "";
+    position: absolute;
+    top: calc(1.75rem + 9px);
+    left: 0;
+    width: calc(100% * max(1, var(--tl-count) / var(--tl-visible)));
+    border-bottom: 1px solid var(--color-border);
+  }
+  #x-timeline-{{ section.id }} .x-timeline-spot::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: calc(50% - 0.5px);
+    height: 40px;
+    border-left: 1px solid var(--color-border);
+  }
+  @media (min-width: 768px) {
+    #x-timeline-{{ section.id }} {
+      --tl-visible: 10;
+    }
+    #x-timeline-{{ section.id }} .x-timeline-timestamp::after {
+      top: calc(3rem + 9px);
+    }
+  }
+  @media (min-width: 1024px) {
+    #x-timeline-{{ section.id }} {
+      --tl-visible: 15;
+    }
+  }
+{%- endstyle -%}
+
+<div class="x-container-timeline {{ container_class }}">
+  {%- if section.settings.subheading != blank or section.settings.heading != blank or section.settings.text != blank -%}
+    <div class="x-timeline-header flex flex-col gap-3 mb-6 md:mb-8 text-{{ section.settings.heading_alignment }}">
+      {%- if section.settings.subheading != blank -%}
+        <div class="overflow-hidden" x-intersect.once="$el.querySelector('.anm-move-up')?.classList.add('active-anm-heading')">
+          <p class="x-subheading p-break-words anm-move-up">{{ section.settings.subheading | escape }}</p>
+        </div>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        {%- assign heading_class = 'x-heading block p-break-words ' | append: section.settings.heading_style -%}
+        {% render 'heading-highlight',
+          headingId: section.id,
+          heading: section.settings.heading,
+          heading_tag: 'h2',
+          highlight_type: section.settings.highlight_type,
+          class: heading_class,
+          animation_heading: true
+        %}
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="rte p-break-words">{{ section.settings.text }}</div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  {%- if item_count > 0 -%}
+    <div
+      id="x-timeline-{{ section.id }}"
+      class="x-splide splide visible overflow-hidden relative"
+      x-data="{ currentIndex: 0 }"
+      :style="{ '--tl-index': currentIndex }"
+      x-intersect.once.margin.200px='$store.xSplide.load($el, {
+        "type": "fade",
+        "rewind": true,
+        "updateOnMove": true,
+        "drag": false,
+        "perPage": 1,
+        "perMove": 1,
+        {% if autoplay_speed > 0 %}
+          "autoplay": true,
+          "interval": {{ autoplay_speed | times: 1000 }},
+        {% endif %}
+        "pauseOnHover": {{ section.settings.pause_hover }},
+        "pauseOnFocus": false,
+        "arrows": {% if section.settings.show_arrow and item_count > 1 %}true{% else %}false{% endif %},
+        "pagination": false,
+        "events": [
+          {
+            "event": "move",
+            "callback": (index) => { currentIndex = index; }
+          }
+        ]
+      })'
+    >
+      <div class="splide__track">
+        <div class="splide__list">
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign loading = 'lazy'
+              assign fetchpriority = 'auto'
+              if section.index <= 2 and forloop.first
+                assign loading = 'eager'
+                assign fetchpriority = 'high'
+              endif
+
+              assign video_type = false
+              assign video_id = nil
+              if block.settings.video != blank
+                assign video_type = 'video_select'
+              elsif block.settings.video_url != blank
+                assign video_type = block.settings.video_url.type
+                assign video_id = block.settings.video_url.id
+              endif
+              assign video_autoplay = block.settings.enable_video_autoplay
+            -%}
+            <div
+              class="splide__slide x-splide-slide w-full flex flex-col md:flex-row"
+              x-slide-index="{{ forloop.index0 }}"
+              {% if request.design_mode %}
+                @shopify:block:select="$el.closest('.splide').splide?.go({{ forloop.index0 }})"
+              {% endif %}
+              {{ block.shopify_attributes }}
+            >
+              <div class="x-timeline-text-container w-full {{ text_width_class }} min-w-0 flex flex-col gap-3 md:gap-4 justify-{{ section.settings.content_position }} {{ text_spacing_class }} md:pt-0 md:pb-0 md:pl-10 md:pr-10 lg:pl-19 lg:pr-19 text-{{ text_align }}">
+                {%- if block.settings.subheading != blank -%}
+                  <p class="x-subheading p-break-words font-semibold">
+                    <span class="inline-block w-1.5 h-1.5 mr-1.5 rounded-full align-middle bg-(--color-text)" aria-hidden="true"></span>
+                    {{- block.settings.subheading | escape -}}
+                  </p>
+                {%- endif -%}
+                {%- if block.settings.heading != blank -%}
+                  <h3 class="x-heading h2 block p-break-words">{{ block.settings.heading | escape }}</h3>
+                {%- endif -%}
+                {%- if block.settings.description != blank -%}
+                  <div class="rte p-break-words">{{ block.settings.description }}</div>
+                {%- endif -%}
+                {%- if block.settings.button_label != blank -%}
+                  {%- assign button_link = block.settings.button_link -%}
+                  {%- assign button_style = block.settings.button_style -%}
+                  <div>
+                    <a
+                      {% if button_link != blank %}
+                        href="{{ button_link }}"
+                        {% if block.settings.open_new_window_button %}target="_blank"{% endif %}
+                      {% else %}
+                        role="link" aria-disabled="true"
+                      {% endif %}
+                      class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} inline-block pl-4 pr-4 lg:pl-6 lg:pr-6 pt-2.5 pb-2.5 md:pt-3 md:pb-3 cursor-pointer p-break-words{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+                    >
+                      {% render 'button-label', button_label: block.settings.button_label, show_button_style: button_style %}
+                    </a>
+                  </div>
+                {%- endif -%}
+              </div>
+              <div class="x-timeline-media-container relative shrink-0 w-full {{ media_width_class }} {{ media_order_class }} overflow-hidden{% if rounded_corners %} rounded-[10px]{% endif %}">
+                {%- if video_type -%}
+                  {%- comment -%} Fade slides overlap, so playback follows the active slide and not only the viewport {%- endcomment -%}
+                  <div
+                    class="external-video absolute top-0 left-0 w-full h-full overflow-hidden{% if rounded_corners %} rounded-[10px]{% endif %}{% if video_autoplay %} video-hero{% endif %}"
+                    x-data="{ shown: false, loaded: false }"
+                    x-intersect:enter="shown = true"
+                    x-intersect:leave="shown = false"
+                    x-init="
+                      {% if video_autoplay and forloop.first == false %}
+                        $nextTick(() => $el.querySelector('video')?.pause());
+                      {% endif %}
+                      $watch('shown && currentIndex == {{ forloop.index0 }}', (active) => {
+                        if (!active) {
+                          $store.xVideo?.pause($el);
+                          {% if video_autoplay == false and autoplay_speed > 0 %}
+                            $el.closest('.splide').splide?.Components.Autoplay.play();
+                          {% endif %}
+                          return;
+                        }
+                        {% if video_autoplay %}
+                          {% if video_type == 'youtube' %}
+                            if (!loaded) {
+                              loaded = true;
+                              $store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false);
+                              return;
+                            }
+                          {% endif %}
+                          $store.xVideo?.play($el);
+                        {% endif %}
+                      });
+                    "
+                    {% if video_autoplay %}
+                      @click.stop="$store.xVideo?.togglePlay($el, $event)"
+                    {% else %}
+                      @click.prevent="
+                        {% if autoplay_speed > 0 %}
+                          $el.closest('.splide').splide?.Components.Autoplay.pause();
+                        {% endif %}
+                        {% if video_type == 'youtube' %}
+                          $store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false);
+                        {% else %}
+                          $store.xVideo?.mp4Thumbnail($el, $event);
+                        {% endif %}
+                      "
+                    {% endif %}
+                  >
+                    {% render 'media-video',
+                      enable_video_autoplay: video_autoplay,
+                      video_type: video_type,
+                      video_id: video_id,
+                      video: block.settings.video,
+                      cover_image: block.settings.image,
+                      show_sound_control: block.settings.show_sound_control
+                    %}
+                  </div>
+                {%- elsif block.settings.image != blank -%}
+                  <div class="absolute top-0 left-0 w-full h-full{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+                    {{
+                      block.settings.image
+                      | image_url: width: 3840
+                      | image_tag:
+                        widths: '375, 450, 750, 900, 1100, 1500, 1780, 2000, 3000, 3840',
+                        sizes: sizes,
+                        loading: loading,
+                        fetchpriority: fetchpriority,
+                        class: 'w-full h-full object-cover',
+                        onload: "this.parentElement.classList.add('active', 'lazy_active')"
+                    }}
+                  </div>
+                {%- else -%}
+                  <div class="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-[#c9c9c9]">
+                    {% render 'icon-placeholder', icon: 'icon-image', class: 'w-full h-full' %}
+                  </div>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endfor -%}
+        </div>
+      </div>
+
+      <div class="x-timeline-timestamp relative grid grid-flow-col justify-between pt-7 md:pt-12 transition-transform duration-300">
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign label_align = 'text-center'
+            if forloop.first
+              assign label_align = 'text-center md:text-left'
+            elsif forloop.last
+              assign label_align = 'text-center md:text-right'
+            endif
+            assign spot_label = block.settings.navigation_label | default: block.settings.heading | default: forloop.index
+          -%}
+          <div class="relative min-w-0 flex flex-col gap-8 items-center">
+            <button
+              type="button"
+              class="x-timeline-spot relative z-10 flex items-center justify-center w-5 h-5 cursor-pointer"
+              aria-label="{{ spot_label | escape }}"
+              :aria-current="currentIndex == {{ forloop.index0 }} ? 'step' : false"
+              @click="$el.closest('.splide').splide?.go({{ forloop.index0 }})"
+            >
+              <span class="absolute z-10 w-4 h-4 rounded-full bg-(--color-background)"></span>
+              <span class="absolute z-10 rounded-full duration-300 opacity-20 bg-(--color-heading)" :class="currentIndex == {{ forloop.index0 }} ? 'animate-[pingHotspot_2s_ease-in-out_infinite] w-5 h-5' : 'w-4 h-4'"></span>
+              <span class="relative z-10 rounded-full duration-300 bg-(--color-heading)" :class="currentIndex == {{ forloop.index0 }} ? 'w-5 h-5' : 'w-4 h-4 opacity-60'"></span>
+            </button>
+            <span class="x-timeline-label w-full pl-1 pr-1 p-break-words text-(--color-heading) {{ label_align }}" :class="currentIndex == {{ forloop.index0 }} && 'font-semibold'">
+              {{- block.settings.navigation_label | escape -}}
+            </span>
+          </div>
+        {%- endfor -%}
+      </div>
+
+      {%- if section.settings.show_arrow and item_count > 1 -%}
+        {%- assign arrow_class = 'button-arrow z-20 rounded-full w-10 h-10 p-3 max-lg:text-(--color-text)! max-lg:bg-(--color-background)! disabled:cursor-not-allowed disabled:opacity-30 relative' -%}
+        <div class="splide__arrows carousel-arrows">
+          <button type="button" class="splide__arrow splide__arrow--prev {{ arrow_class }} left-0" aria-label="{{ 'accessibility.previous_slide' | t }}">
+            {% render 'icon-alls', icon: 'chevron-right' %}
+          </button>
+          <button type="button" class="splide__arrow splide__arrow--next {{ arrow_class }} right-0" aria-label="{{ 'accessibility.next_slide' | t }}">
+            {% render 'icon-alls', icon: 'chevron-right' %}
+          </button>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{%- if has_video -%}
+  <script src="{{ 'video.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Timeline",
+  "tag": "section",
+  "class": "section section-timeline x-section section-padding",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer",
+      "aside"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Timeline"
+    },
+    {
+      "type": "select",
+      "id": "highlight_type",
+      "default": "underline",
+      "label": "Marker",
+      "options": [
+        {
+          "value": "underline",
+          "label": "Underline"
+        },
+        {
+          "value": "font_highlight",
+          "label": "Font highlight"
+        },
+        {
+          "value": "heavy_squiggle",
+          "label": "Heavy squiggle"
+        },
+        {
+          "value": "circle",
+          "label": "Circle"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Heading 1",
+          "group": "Headings"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2",
+          "group": "Headings"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3",
+          "group": "Headings"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4",
+          "group": "Headings"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5",
+          "group": "Headings"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6",
+          "group": "Headings"
+        }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "default": "center",
+      "label": "Heading alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "content_position",
+      "options": [
+        {
+          "value": "start",
+          "label": "Top"
+        },
+        {
+          "value": "center",
+          "label": "Middle"
+        },
+        {
+          "value": "end",
+          "label": "Bottom"
+        }
+      ],
+      "label": "Content position",
+      "default": "center"
+    },
+    {
+      "type": "select",
+      "id": "text_align",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "label": "Content alignment",
+      "default": "left"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "select",
+      "id": "media_ratio",
+      "label": "Media ratio",
+      "options": [
+        {
+          "label": "Square (1:1)",
+          "value": "1/1"
+        },
+        {
+          "label": "Landscape (4:3)",
+          "value": "4/3"
+        },
+        {
+          "label": "Wide (16/9)",
+          "value": "16/9"
+        }
+      ],
+      "default": "1/1"
+    },
+    {
+      "type": "header",
+      "content": "Carousel"
+    },
+    {
+      "type": "range",
+      "id": "change_milestone_every",
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Change milestones every",
+      "default": 5
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_hover",
+      "default": true,
+      "label": "Pause on hover"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrow",
+      "label": "Next/Previous arrows",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Desktop layout"
+    },
+    {
+      "type": "select",
+      "id": "media_position",
+      "default": "left",
+      "label": "Media position",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "Make section full width",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "media_width_desktop",
+      "label": "Desktop media width",
+      "options": [
+        {
+          "label": "Medium",
+          "value": "medium"
+        },
+        {
+          "label": "Large",
+          "value": "large"
+        }
+      ],
+      "default": "medium"
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "select",
+      "id": "media_position_mobile",
+      "default": "first",
+      "label": "Media position",
+      "options": [
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "second",
+          "label": "Second"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "milestone",
+      "name": "Milestone",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "header",
+          "content": "Shopify-hosted video"
+        },
+        {
+          "type": "video",
+          "id": "video",
+          "label": "Video"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_sound_control",
+          "label": "Show sound control",
+          "default": false
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_video_autoplay",
+          "default": true,
+          "label": "Enable video autoplay"
+        },
+        {
+          "type": "header",
+          "content": "Or embed video from URL"
+        },
+        {
+          "type": "video_url",
+          "id": "video_url",
+          "accept": [
+            "youtube"
+          ],
+          "label": "URL",
+          "info": "Supports YouTube video."
+        },
+        {
+          "type": "header",
+          "content": "Content"
+        },
+        {
+          "type": "text",
+          "id": "navigation_label",
+          "label": "Navigation label",
+          "default": "Label"
+        },
+        {
+          "type": "text",
+          "id": "subheading",
+          "label": "Subheading",
+          "default": "Briefly capture the focus of this milestone"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Heading"
+        },
+        {
+          "type": "richtext",
+          "id": "description",
+          "default": "<p>Describe what made this milestone important to your journey. Share key events, achievements, or turning points that reflect progress, growth, or transformation.</p>",
+          "label": "Description"
+        },
+         {
+          "type": "text",
+          "id": "button_label",
+          "label": "Button label"
+        },
+        {
+          "type": "url",
+          "id": "button_link",
+          "label": "Button link"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_window_button",
+          "default": false,
+          "label": "Open link in a new window"
+        },
+        {
+          "type": "select",
+          "id": "button_style",
+          "options": [
+            {
+              "value": "primary",
+              "label": "Primary"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary"
+            },
+            {
+              "value": "text-link",
+              "label": "Text link"
+            }
+          ],
+          "label": "Button style",
+          "default": "primary"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Timeline",
+      "category": "Storytelling",
+      "blocks": [
+        {
+          "type": "milestone"
+        },
+        {
+          "type": "milestone"
+        },
+        {
+          "type": "milestone"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

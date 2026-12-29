@@ -1,0 +1,453 @@
+{% style %}
+  .section-padding-{{ section.id }} {
+    padding-top: {{ settings.section_padding_top_mobile }}px;
+    padding-bottom: {{ settings.section_padding_bottom_mobile }}px;
+  }
+  .gap-{{ section.id }} {
+    column-gap: {{ section.settings.spacing_col_mobile }}px;
+    row-gap: {{ section.settings.spacing_row_mobile }}px;
+  }
+  @media (min-width: 768px) {
+    .gap-{{ section.id }} {
+      column-gap: {{ section.settings.spacing_col }}px;
+      row-gap: {{ section.settings.spacing_row }}px;
+    }
+    .section-padding-{{ section.id }} {
+      padding-top: {{ settings.section_padding_top }}px;
+      padding-bottom: {{ settings.section_padding_bottom }}px;
+    }
+  }
+  {% if section.settings.sticky_filtering %}
+    :root{
+      --height-sticky-filter: 50px;
+    }
+  {% endif %}
+{% endstyle %}
+{% liquid
+  assign show_filter = true
+  if search.filters.size < 1
+    assign show_filter = false
+  endif
+  for filter in search.filters
+    if filter.type == 'price_range' and search.filters.size <= 1
+      assign max = filter.range_max
+      if filter.max_value.value
+         assign max = filter.max_value.value
+      endif
+      if max == null or max == 0
+        assign show_filter = false
+      endif
+    endif
+  endfor
+
+  assign grid_desktop = 'lg:grid-cols-4'
+  case section.settings.products_per_row_on_desktop
+    when 2
+      assign grid_desktop = 'lg:grid-cols-2'
+    when 3
+      assign grid_desktop = 'lg:grid-cols-3'
+    when 5
+      assign grid_desktop = 'lg:grid-cols-5'
+  endcase
+%}
+<div class="{% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %} pt-7">
+  <h1 class="h2 text-center mb-5">{{ 'search.title' | t }}</h1>
+  <div class="mr-auto ml-auto max-w-240">
+    {% render 'header-search-item', search_on_header: true, search_terms: search.terms %}
+  </div>
+  {% if search.performed %}
+    <p id="SearchResultsSummary" class="text-center mt-5 p-break-words" role="status">
+      {%- if search.results_count == 0 -%}
+        {{ 'search.no_results_html' | t: terms: search.terms }}
+      {%- else -%}
+        {{ 'search.results_for_html' | t: terms: search.terms, count: search.results_count }}
+      {%- endif -%}
+    </p>
+  {% endif %}
+</div>
+{% if search.performed %}
+<div {% if section.settings.enable_filtering or section.settings.enable_sorting %}x-data="xFiltersAndSortby('{{ section.id }}')" :class="!showFilterAside && 'filter-aside'"{% endif %} class="section-padding-{{ section.id }}">
+  <div class="{% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.sticky_filtering %} sticky top-(--height-header) duration-300 z-20 bg-(--color-background){% endif %} min-h-13.75{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false %} invisible h-0{% endif %}{% if section.settings.enable_filtering == false and section.settings.enable_sorting == false %} hidden{% endif %}" id="header-filter"></div>
+  <div 
+    class="pt-7 {% if section.settings.full_width %}full-width{% else %}x-pgw page-width mr-auto ml-auto{% endif %}{% if section.settings.filter_type == 'aside' and section.settings.enable_filtering and show_filter %} grid {% if section.settings.default_hide_filtering %} md:grid-cols-2 filter-aside:md:grid-cols-3 filter-aside:lg:grid-cols-4{% else %} md:grid-cols-3{% endif %} lg:grid-cols-4 md:gap-7 md:pt-7{% endif %}"
+    {% if section.settings.filter_type == 'above' %} :class="showFilterAside ? 'md:pt-0' : 'md:pt-3'"{% endif %}
+  >
+      {% liquid
+        assign products_per_page = 20
+        assign columns_desktop = section.settings.products_per_page | split: ";"
+        assign number_products = blank
+        assign param = blank
+        if cart.attributes.collection-pagination != blank
+          assign param = cart.attributes.collection-pagination
+        endif
+        for column in columns_desktop
+          assign check = column | remove: "0" | remove: "1" | remove: "2" | remove: "3" | remove: "4" | remove: "5" | remove: "6" | remove: "7" | remove : "8" | remove: "9"
+          if check == ''
+            assign number_products = number_products | append: column | append: ";"
+          endif
+        endfor 
+        if number_products != blank
+          assign number_products = number_products | split: ";"
+          assign products_per_page = number_products[0]
+        endif
+        if number_products != blank and param != blank and number_products contains param
+          assign products_per_page = param
+        endif
+
+        assign disable_quickview = true
+        if section.settings.show_quickview
+          assign disable_quickview = false
+        endif 
+      %}
+      <div class="col-span-1{% if section.settings.default_hide_filtering %}{% if section.settings.filter_type != 'drawer' %} md:hidden{% endif %} filter-aside:md:block{% else %} filter-aside:md:hidden{% endif %}{% if section.settings.sticky_filtering and section.settings.filter_type == 'above' %} md:sticky duration-300 top-[calc(var(--height-header)+var(--height-sticky-filter))] z-19 bg-(--color-background){% endif %}{% if section.settings.filter_type == 'above' and show_filter %} md:pt-4{% endif %}">
+        {% render 'facets',
+          results: search,
+          enable_filtering: section.settings.enable_filtering,
+          enable_sorting: section.settings.enable_sorting,
+          number_products: number_products,
+          products_per_page: products_per_page,
+          collection_page: true,
+          search_page: true,
+          filter_type: section.settings.filter_type,
+          sticky_filter: section.settings.sticky_filtering,
+          show_filter: show_filter,
+          expand_filter: section.settings.expand_filter,
+          enable_collection_count: section.settings.enable_collection_count
+        %}
+        <div id="ProductCount" class="hidden" data-total-count="{{ search.results_count }}">
+          {{- search.results_count }} {% if search.results_count <= 1 %}result{% else %}results{% endif -%}
+        </div>
+      </div>
+      <div
+        class="x-auto-focus {% if section.settings.filter_type == 'above' %}mt-6 md:mt-7{% elsif section.settings.filter_type == 'aside' %}md:col-span-2{% if section.settings.default_hide_filtering %} lg:col-span-4 filter-aside:lg:col-span-3{% else %} lg:col-span-3 filter-aside:md:col-span-3 filter-aside:lg:col-span-4{% endif %}{% endif %}"
+        id="ProductGridContainer"
+        {% if request.design_mode and section.settings.pagination != "pagination" %}
+          x-data="xPagination('{{ section.id }}')"
+        {% endif %}
+      >
+        {%- paginate search.results by products_per_page -%}
+          <div class="relative grid-layout">
+            {% if section.settings.enable_filtering or section.settings.enable_sorting %}
+              <div class="loading-cover left-0 absolute{% if section.settings.full_width %} full-width{% else %} x-pgw page-width{% endif %} -top-6" x-show="loading" x-cloak>
+                <span class="loading-bar"></span>
+              </div>
+            {% endif %}
+            {%- if search.results_count == 0 -%}
+              <div id="product-grid">
+                {% if search.filters != blank %}
+                  <p class="text-center">
+                    No results found<br>
+                    Use fewer filters or <a class="text-(--color-link)" href="{{ routes.search_url }}?q={{ search.terms | url_encode }}" data-no-instant>remove all</a>
+                  </p>
+                {% endif %}
+                <div class="hidden" id="perpage-collection"></div>
+              </div>
+            {%- else -%}
+              <div id="items-grid" class="grid grid-cols-{{ section.settings.products_per_row_on_mobile }} md:grid-cols-2 {{ grid_desktop }} gap-{{ section.id }}{% if section.settings.pagination == 'pagination' %} pb-10 border-b border-solid{% endif %}{% if request.design_mode and section.settings.pagination != 'pagination' %} opacity-0{% endif %}" {% if request.design_mode and section.settings.pagination != 'pagination' %}:class="loading ? 'opacity-0' : 'opacity-100'"{% endif %}>
+                {%- for item in search.results -%}
+                  {% liquid
+                    assign index_param = section.index | append: forloop.index 
+                    assign product_card_id = paginate.current_page | append: forloop.index
+                  %}
+                  <div class="grid-item">
+                    {% assign column_mobile = section.settings.products_per_row_on_mobile | plus: 0 %}
+                    {% case item.object_type %}
+                      {% when 'product' %}
+                        {% render 'card-product',
+                          index_param: index_param,
+                          card_product: item,
+                          media_aspect_ratio: settings.product_image_ratio,
+                          show_vendor: section.settings.show_vendor,
+                          loading: 'lazy',
+                          section_id: section.id,
+                          block_id: product_card_id,
+                          columns_desktop: section.settings.products_per_row_on_desktop,
+                          column_mobile: column_mobile,
+                          disable_quickview: disable_quickview,
+                          collection_page: true,
+                          product_card_id: product_card_id,
+                          animation_loading: true,
+                          show_price_range: true,
+                          show_quantity_selector: section.settings.show_quantity_selector
+                        %}
+                      {% when 'article' %}
+                        {% render 'card-article',
+                          item: item,
+                          show_badge: true,
+                          show_image:true,
+                          show_date: section.settings.show_date,
+                          show_author: section.settings.show_author,
+                          columns_desktop: section.settings.products_per_row_on_desktop,
+                          column_mobile: column_mobile
+                        %}
+                      {% when 'page' %}
+                        <div class="h-full w-full">
+                          <div class="pt-10 pb-7 pl-7 pr-7 w-full h-full bg-(--color-background-secondary) relative{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
+                            <span class="absolute top-2 left-2 z-10 px-2 py-1 text-normal uppercase bg-(--color-label-background) text-(--color-label-text){% if settings.edges_type == 'rounded_corners' %} rounded{% endif %}">Page</span>
+                            <p class="p-break-words line-clamp-3 mb-2 text-(--color-heading)">
+                              <a href="{{ item.url }}" class="h5 disable-effect hover:text-(--color-link) text-(--color-heading)">
+                                {{ item.title | truncate: 50 | escape }}
+                              </a>
+                            </p>
+                            <div class="line-clamp-2">{{ item.content | strip_html }}</div>
+                            <p class="mt-2 text-normal tracking-wider p-break-words">on {{ item.published_at | time_tag: format: 'date' }}</p>
+                          </div>
+                        </div>
+                    {% endcase %}
+                  </div>
+                {%- endfor -%}
+              </div>
+              <div class="flex{% if number_products != blank and number_products.size > 1 and section.settings.pagination == 'pagination' %} justify-between{% else %} justify-center{% endif %} items-center mt-3 md:mt-7 mb-7 flex-col-reverse lg:flex-row">
+                {%- if paginate.pages > 1 -%}
+                  {% render 'pagination', paginate: paginate, anchor: '', paginate_type: section.settings.paginate_type, pagination: section.settings.pagination, products_per_page: products_per_page, focus_product: true %}
+                {%- else -%}
+                  <div class="w-auto"></div>
+                {%- endif -%}
+                {% if number_products != blank %}
+                  <div class="{% if section.settings.pagination != 'pagination' %}hidden{% endif %}" id="perpage-collection"></div>
+                {% endif %}
+              </div>
+            {%- endif -%}
+          </div>
+        {%- endpaginate -%}
+      </div>
+  </div>
+</div>
+{% endif %}
+{% schema %}
+{
+  "name": "Search results",
+  "class": "x-section x-section-main-search",
+  "settings": [
+    {
+      "type": "text",
+      "id": "products_per_page",
+      "label": "Results per page",
+      "default": "10;20;30",
+      "info": "Add options for customers to choose the maximum number of results shown on one page. Only intergers larger than 0 are counted as valid, and options must be separated by a semicolon (e.g. 10;20;30)."
+    },
+    {
+      "type": "paragraph",
+      "content": "Note: Options larger than 30 items per page is not recommended for performance optimization purpose."
+    },
+    {
+      "type": "range",
+      "id": "products_per_row_on_desktop",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4,
+      "label": "Results per row on desktop"
+    },
+    {
+      "type": "select",
+      "id": "products_per_row_on_mobile",
+      "options": [
+        {
+          "value": "1",
+          "label": "1"
+        },
+        {
+          "value": "2",
+          "label": "2"
+        }
+      ],
+      "default": "1",
+      "label": "Results per row on mobile"
+    },
+    {
+      "type": "select",
+      "id": "pagination",
+      "options": [
+        {
+          "value": "infinite_scroll",
+          "label": "Infinite scroll"
+        },
+        {
+          "value": "click_to_load",
+          "label": "Click to load"
+        },
+        {
+          "value": "pagination",
+          "label": "Pagination"
+        }
+      ],
+      "default": "pagination",
+      "label": "Pagination",
+      "info": "Choose how pages are navigated."
+    },
+    {
+      "type": "select",
+      "id": "paginate_type",
+      "options": [
+        {
+          "value": "circle",
+          "label": "Circle"
+        },
+        {
+          "value": "underline",
+          "label": "Underline"
+        }
+      ],
+      "default": "circle",
+      "label": "Pagination type",
+      "info": "This applies when choosing Pagination for page navigation.",
+      "visible_if": "{{ section.settings.pagination == 'pagination' }}"
+    },
+    {
+      "type": "header",
+      "content": "Filtering and Sorting"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_filtering",
+      "default": true,
+      "label": "Enable filtering"
+    },
+    {
+      "type": "select",
+      "id": "filter_type",
+      "options": [
+        {
+          "value": "drawer",
+          "label": "Drawer"
+        },
+        {
+          "value": "aside",
+          "label": "Aside"
+        },
+        {
+          "value": "above",
+          "label": "Above"
+        }
+      ],
+      "default": "drawer",
+      "label": "Desktop filter layout",
+      "info": "Drawer is the default mobile layout.",
+      "visible_if": "{{ section.settings.enable_filtering }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "default_hide_filtering",
+      "default": false,
+      "label": "Hide filters by default",
+      "info": "Filters are hidden by default in Aside and Above layouts. Click 'Filters' above the grid to view them.",
+      "visible_if": "{{ section.settings.enable_filtering }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "expand_filter",
+      "default": false,
+      "label": "Expand all filters by default",
+      "info": "Only applies to Drawer and Aside filter type.",
+      "visible_if": "{{ section.settings.enable_filtering }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky_filtering",
+      "default": false,
+      "label": "Enable sticky toolbar",
+      "visible_if": "{{ section.settings.enable_filtering or section.settings.enable_sorting }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_collection_count",
+      "default": true,
+      "label": "Enable result count"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sorting",
+      "default": true,
+      "label": "Enable sorting"
+    },
+    {
+      "type": "header",
+      "content": "Product cards"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "default": false,
+      "label": "Show vendor"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quickview",
+      "default": true,
+      "label": "Show Quick View button"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quantity_selector",
+      "default": false,
+      "label": "Show quantity selector on product card",
+      "visible_if": "{{ section.settings.show_quickview }}"
+    },
+    {
+      "type": "header",
+      "content": "Blog cards"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "default": true,
+      "label": "Show date"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "default": false,
+      "label": "Show author"
+    },
+    {
+      "type": "header",
+      "content": "Desktop layout"
+    },
+    {
+      "type": "range",
+      "id": "spacing_col",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Column spacing",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "spacing_row",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Row spacing",
+      "default": 64
+    },
+    {
+      "type": "header",
+      "content": "Mobile layout"
+    },
+    {
+      "type": "range",
+      "id": "spacing_col_mobile",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Column spacing",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "spacing_row_mobile",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Row spacing",
+      "default": 32
+    }
+  ]
+}
+{% endschema %}

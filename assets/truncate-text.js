@@ -44,7 +44,7 @@ if (!window.XTheme.loadedScript.has('truncate-text.js')) {
         close(el, newLabel, isQuickview = false, isImageComparison = false) {
           const truncateEl = el.closest('.truncate-container')?.querySelector('.truncate-text');
           if (!truncateEl) return;          
-          Alpine.store("xHeaderMenu")?.suppressScroll?.();
+          Alpine.store("xHeader")?.suppressScroll?.();
           this.label = newLabel;
           const isInViewport = () => {
             const rect = truncateEl.getBoundingClientRect();

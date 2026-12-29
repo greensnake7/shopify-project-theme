@@ -69,7 +69,7 @@
   {% else %}
     x-data="{ showOptions: false, options: [] }"
   {% endif %}
-  class="card-product overflow-hidden card relative pb-4 h-full{%- if is_rtl %} rtl{% endif -%}{% if layout == 'horizontal' %} flex flex-col{% endif %}"
+  class="card-product overflow-hidden card relative pb-4 h-full{% if layout == 'horizontal' %} flex flex-col{% endif %}"
   x-slide-index="{{ index | minus: 1 }}"
 >
   <div class="relative disable-effect flex{% if layout == 'horizontal' %} flex-col flex-1{% endif %}">

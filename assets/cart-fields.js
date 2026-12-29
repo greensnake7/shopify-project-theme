@@ -28,8 +28,8 @@ if (!window.XTheme.loadedScript.has('cart-fields.js')) {
           document.addEventListener('cart:validate', (e) => {
             this.cartDeliveryDateField = localStorage.cart_delivery_date_field ? localStorage.cart_delivery_date_field : '';
 
-            if (this.cartDeliveryDateField && isCartDrawer) {
-              const date = new Date(this.cartDeliveryDateField);
+            if (isCartDrawer && this._parseDate(this.cartDeliveryDateField)) {
+              const date = this._parseDate(this.cartDeliveryDateField);
               const dayOfTheMonth = date.getDate();
               const fullMonth = new Intl.DateTimeFormat(`${currentLanguage}`, { month: 'long' }).format(date);
 
@@ -51,6 +51,17 @@ if (!window.XTheme.loadedScript.has('cart-fields.js')) {
               this.deliveryDateFieldError = false;
             }
           });
+        },
+
+        // 'YYYY-MM-DD' is a calendar day: new Date(string) would read it as UTC and shift it in other timezones
+        _parseDate(value) {
+          const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+          return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null;
+        },
+
+        _formatDate(date) {
+          const pad = (number) => String(number).padStart(2, '0');
+          return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
         },
 
         _getNextValidDate(date, minDate, maxDate) {
@@ -103,10 +114,10 @@ if (!window.XTheme.loadedScript.has('cart-fields.js')) {
             }
 
             if ((minDate && date < minDate) || (maxDate && date > maxDate)) {
-              if (date < minDate) {
+              if (minDate && date < minDate) {
                 date = new Date(minDate.getTime());
               }
-              if (date > maxDate) {
+              if (maxDate && date > maxDate) {
                 date = new Date(maxDate.getTime());
               }
 
@@ -120,12 +131,9 @@ if (!window.XTheme.loadedScript.has('cart-fields.js')) {
         },
 
         deliveryDateValidate(value, el) {
-          if (value) {
-            let date = new Date(value);
-            const maxDate = new Date(el.max);
-            const minDate = new Date(el.min);
-            date = this._getNextValidDate(date, minDate, maxDate);
-            this.cartDeliveryDateField = date.toISOString().split('T')[0];
+          const date = this._parseDate(value);
+          if (date) {
+            this.cartDeliveryDateField = this._formatDate(this._getNextValidDate(date, this._parseDate(el.min), this._parseDate(el.max)));
           }
         },
 
@@ -143,8 +151,8 @@ if (!window.XTheme.loadedScript.has('cart-fields.js')) {
               );
             }
 
-            if (isCartDrawer && this.cartDeliveryDateField) {
-              const date = new Date(this.cartDeliveryDateField);
+            if (isCartDrawer && this._parseDate(this.cartDeliveryDateField)) {
+              const date = this._parseDate(this.cartDeliveryDateField);
               const dayOfTheMonth = date.getDate();
               const fullMonth = new Intl.DateTimeFormat(`${currentLanguage}`, { month: 'long' }).format(date);
 

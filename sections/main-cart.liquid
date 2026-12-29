@@ -1,0 +1,880 @@
+{%- liquid
+  assign name_edt = 'Note'
+  assign holiday_list = settings.holidays_delivery_exclusions | newline_to_br | strip_newlines | replace: '<br />', ','
+
+  assign image_size_class = 'md:w-32'
+  if settings.cart_item_image_size == 'medium'
+    assign image_size_class = 'md:w-24'
+  endif
+
+  assign rounded_class = ''
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_class = ' rounded-md'
+  endif
+
+  assign insurance_variant = nil
+  if settings.enable_shipping_insurance and settings.product_shipping_insurance != blank
+    assign insurance_variant = settings.product_shipping_insurance.selected_or_first_available_variant
+  endif
+
+  assign shipping_insurance = false
+  assign delivery_available = false
+  assign total_original_price = 0
+  assign line_discount_allocations = '' | split: ','
+  for item in cart.items
+    if insurance_variant != blank and item.variant_id == insurance_variant.id
+      assign shipping_insurance = item
+    endif
+    if item.product.gift_card? != true and item.requires_shipping
+      assign delivery_available = true
+    endif
+
+    assign line_original_price = item.original_price
+    if item.variant.compare_at_price > item.original_price
+      assign line_original_price = item.variant.compare_at_price
+    endif
+    assign line_original_price = line_original_price | times: item.quantity
+    assign total_original_price = total_original_price | plus: line_original_price
+    assign line_discount_allocations = line_discount_allocations | concat: item.line_level_discount_allocations
+  endfor
+
+  assign only_insurance_left = false
+  assign clear_cart_with_last_item = false
+  if shipping_insurance
+    if cart.items.size == 1
+      assign only_insurance_left = true
+    elsif cart.items.size == 2
+      assign clear_cart_with_last_item = true
+    endif
+  endif
+
+  if settings.free_shipping_code != blank
+    assign free_shipping_codes = settings.free_shipping_code | newline_to_br | strip_newlines | split: '<br />'
+  endif
+
+  assign show_delivery_date = false
+  if settings.cart_enable_delivery_date_picker and delivery_available
+    assign show_delivery_date = true
+  endif
+
+  assign show_side_bar = false
+  if section.blocks.size > 0 or settings.show_cart_note or settings.enable_featured_discount or show_delivery_date
+    assign show_side_bar = true
+  endif
+-%}
+<div
+  id="main-cart-items"
+  class="page-width"
+  x-data="xCart"
+  x-init="updateEstimateShippingAll($el)"
+>
+  {%- if cart != empty -%}
+    <div class="mb-3 flex justify-between items-center gap-4">
+      <h1 class="{{ section.settings.heading_style }}">{{ 'cart.title' | t }}</h1>
+      <a class="relative effect-inline hover-text-link shrink-0" href="{{ settings.continue_shopping }}">Continue shopping</a>
+    </div>
+
+    {% comment %} Cart countdown timer {% endcomment %}
+    {%- if settings.countdown_timer_message != blank and settings.enable_cart_timer -%}
+      <div
+        id="x-cart-countdown-timer"
+        class="mb-4"
+        x-data='xCartCountdownTimer({{ settings.countdown_timer_message | escape | json }}, {{ settings.countdown_minute_number }})'
+        x-init="initCountdown('minutes')"
+      >
+        <div class="countdown-message inline-block py-3 px-4 bg-(--color-background-secondary) text-(--color-text){{ rounded_class }}">
+          <span x-html="formattedMessage"></span>
+        </div>
+      </div>
+    {%- endif -%}
+
+    {% comment %} Estimated delivery {% endcomment %}
+    {%- if settings.show_estimate_cart and settings.message_estimate_cart != blank -%}
+      {%- assign estimate_container_id = '#x-estimate-delivery-' | append: section.id -%}
+      <div id="x-estimate-delivery-{{ section.id }}" class="mb-4">
+        {%- render 'estimate-delivery-cart',
+          items: cart.items,
+          message: settings.message_estimate_cart,
+          container_id: estimate_container_id,
+          show_background: true,
+          box_type: settings.edges_type
+        -%}
+      </div>
+    {%- endif -%}
+
+    {% render 'freeshipping', main_cart: true, side_bar_freeshipping: true, mobile: true %}
+
+    <div class="flex flex-col lg:flex-row lg:items-start lg:gap-10">
+      <div class="w-full{% if show_side_bar %} lg:w-2/3{% endif %}">
+        <form action="{{ routes.cart_url }}" method="post" id="cart" class="relative">
+          <table class="w-full text-left cart-items">
+            <thead>
+              <tr class="border-b justify-between flex md:table-row">
+                <th class="pb-1.5 md:w-6/12" colspan="2" scope="col">Product</th>
+                <th class="pb-1.5 hidden md:table-cell md:w-2/12" scope="col">Price</th>
+                <th class="pb-1.5 hidden md:table-cell md:w-2/12 lg:pl-2" scope="col">Quantity</th>
+                <th class="pb-1.5 md:w-2/12 lg:pl-2" scope="col">Total</th>
+              </tr>
+            </thead>
+            <tbody class="border-b">
+              {%- for item in cart.items -%}
+                {%- liquid
+                  assign item_index = item.index | plus: 1
+
+                  assign is_insurance_item = false
+                  if shipping_insurance and item.key == shipping_insurance.key
+                    assign is_insurance_item = true
+                  endif
+
+                  assign delivery_message = ''
+                  if settings.show_in_cart_items
+                    unless is_insurance_item
+                      capture delivery_message
+                        render 'cart-item-delivery-message', item: item
+                      endcapture
+                      assign delivery_message = delivery_message | strip
+                    endunless
+                  endif
+
+                  assign item_original_price = item.original_price
+                  if item.variant.compare_at_price > item.original_price
+                    assign item_original_price = item.variant.compare_at_price
+                  endif
+                  assign line_original_price = item_original_price | times: item.quantity
+
+                  if settings.currency_code_enable
+                    assign final_price_money = item.final_price | money_with_currency
+                    assign original_price_money = item_original_price | money_with_currency
+                    assign final_line_price_money = item.final_line_price | money_with_currency
+                    assign original_line_price_money = line_original_price | money_with_currency
+                    assign unit_price_money = item.unit_price | money_with_currency
+                  else
+                    assign final_price_money = item.final_price | money
+                    assign original_price_money = item_original_price | money
+                    assign final_line_price_money = item.final_line_price | money
+                    assign original_line_price_money = line_original_price | money
+                    assign unit_price_money = item.unit_price | money
+                  endif
+                -%}
+                {%- capture item_price -%}
+                  {%- if item_original_price > item.final_price -%}
+                    <span class="price-sale mr-1">{{ final_price_money }}</span>
+                    <s class="inline-block opacity-70">{{ original_price_money }}</s>
+                  {%- else -%}
+                    <span>{{ final_price_money }}</span>
+                  {%- endif -%}
+                  {%- if item.unit_price_measurement -%}
+                    <small class="flex opacity-70 gap-1">
+                      {{ unit_price_money }}
+                      <span aria-hidden="true">/</span>
+                      {%- if item.unit_price_measurement.reference_value != 1 -%}
+                        {{- item.unit_price_measurement.reference_value -}}
+                      {%- endif -%}
+                      {{ item.unit_price_measurement.reference_unit }}
+                    </small>
+                  {%- endif -%}
+                {%- endcapture -%}
+                {%- capture item_properties -%}
+                  {%- assign needs_comma = false -%}
+                  {
+                  {%- for property in item.properties -%}
+                    {%- if property.last != blank -%}
+                      {%- if needs_comma -%},{%- endif -%}
+                      {{ property.first | json }}: {{ property.last | json }}
+                      {%- assign needs_comma = true -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  }
+                {%- endcapture -%}
+                <tr
+                  id="CartItem-{{ item_index }}"
+                  class="cart-item relative grid grid-cols-4 md:table-row{% unless forloop.first %} border-t{% endunless %}"
+                  {% if delivery_message != blank %}
+                    x-init="updateEstimateShipping($el, `{{ item_index }}`, `{{ item.quantity }}`, `{{ item.key }}`, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, 'hours', 'minutes', '{{ settings.cutoff_calculation_type }}', 'Days', 'Day', 'hour', 'minute', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ request.locale.iso_code }}', `{{ shipping_insurance.key }}`, {{ cart.items.size }});"
+                    x-data-update-estimate-key="{{ name_edt }}"
+                    x-data-update-estimate-property="{{ delivery_message | escape_once }}"
+                    x-data-properties="{{ item_properties | escape }}"
+                  {% endif %}
+                >
+                  <td class="col-start-1 pt-5 md:pb-5 md:w-1/12 align-top">
+                    <a
+                      href="{{ item.url }}"
+                      class="relative block w-full {{ image_size_class }} overflow-hidden aspect-(--cpd-image-ratio) disable-effect{{ rounded_class }}"
+                      aria-label="{{ item.product.title | escape }}"
+                    >
+                      {%- if item.image -%}
+                        <img
+                          class="absolute top-0 left-0 object-cover h-full w-full image-hover"
+                          src="{{ item.image | image_url: width: 300 }}"
+                          alt="{{ item.image.alt | escape }}"
+                          loading="lazy"
+                          width="150"
+                          height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
+                        >
+                      {%- else -%}
+                        <span class="block bg-[#c9c9c9] w-full h-full">{%- render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}</span>
+                      {%- endif -%}
+                    </a>
+                  </td>
+                  <td class="col-start-2 col-end-4 pt-5 md:pb-5 px-5 lg:pl-9 lg:pr-14 md:w-5/12 align-top">
+                    {%- if settings.cart_show_vendor -%}
+                      <p class="mb-2 text-small uppercase p-break-words">{{ item.product.vendor }}</p>
+                    {%- endif -%}
+                    <a href="{{ item.url }}" class="x-heading x-card-title text-(--color-heading) duration-200 transition disable-effect hover-text-link p-break-words">
+                      {{- item.product.title | escape -}}
+                    </a>
+                    <div class="price mt-2 mb-2 md:hidden">{{ item_price }}</div>
+
+                    {%- if settings.cart_show_product_option -%}
+                      <dl class="text-normal">
+                        {%- unless item.product.has_only_default_variant -%}
+                          {%- for option in item.options_with_values -%}
+                            <div class="mt-1 p-break-words">
+                              <dt class="inline">{{ option.name }}:</dt>
+                              <dd class="inline">{{ option.value | escape }}</dd>
+                            </div>
+                          {%- endfor -%}
+                        {%- endunless -%}
+                        {%- for property in item.properties -%}
+                          {%- assign property_first_char = property.first | slice: 0 -%}
+                          {%- if property.last != blank and property_first_char != '_' -%}
+                            <div class="mt-1 p-break-words">
+                              <dt class="inline">{{ property.first | escape }}:</dt>
+                              <dd class="inline">
+                                {%- if property.last contains '/uploads/' -%}
+                                  <a href="{{ property.last }}" class="hover-text-link">FILE</a>
+                                {%- elsif property.first == name_edt and delivery_message != blank -%}
+                                  {%- assign cut_off_time = '<span x-text="$store.xEstimateDelivery.noti"></span>' -%}
+                                  {{ delivery_message | replace: 'time_to_cut_off', cut_off_time }}
+                                {%- else -%}
+                                  {{ property.last | escape_once }}
+                                {%- endif -%}
+                              </dd>
+                            </div>
+                          {%- endif -%}
+                        {%- endfor -%}
+                      </dl>
+                    {%- else -%}
+                      {%- capture option_values -%}
+                        {%- unless item.product.has_only_default_variant -%}
+                          {%- for option in item.options_with_values -%}
+                            {{ option.value | escape }}|||
+                          {%- endfor -%}
+                        {%- endunless -%}
+                        {%- for property in item.properties -%}
+                          {%- assign property_first_char = property.first | slice: 0 -%}
+                          {%- if property.last != blank and property_first_char != '_' -%}
+                            {{ property.last | escape_once }}|||
+                          {%- endif -%}
+                        {%- endfor -%}
+                      {%- endcapture -%}
+                      {%- if option_values != blank -%}
+                        <p class="mt-1 text-normal p-break-words">{{ option_values | split: '|||' | join: ', ' }}</p>
+                      {%- endif -%}
+                    {%- endif -%}
+
+                    {%- if item.selling_plan_allocation -%}
+                      <p class="mt-1 text-normal">{{ item.selling_plan_allocation.selling_plan.name }}</p>
+                    {%- endif -%}
+
+                    {%- if item.line_level_discount_allocations.size > 0 -%}
+                      <ul class="mt-3 flex flex-col items-start gap-1" role="list">
+                        {%- for discount in item.line_level_discount_allocations -%}
+                          <li class="inline-flex max-w-full items-center gap-1 px-2 py-1 bg-[color-mix(in_srgb,var(--color-text)_10%,transparent)]{{ rounded_class }}">
+                            <span class="w-3 h-3 shrink-0">{%- render 'icon-alls', icon: 'icon-discount' -%}</span>
+                            <span class="text-normal p-break-words">
+                              {{- discount.discount_application.title | escape }}
+                              {% if discount.amount > 0 -%}
+                                (-{% if settings.currency_code_enable %}{{ discount.amount | money_with_currency }}{% else %}{{ discount.amount | money }}{% endif %})
+                              {%- endif -%}
+                            </span>
+                          </li>
+                        {%- endfor -%}
+                      </ul>
+                    {%- endif -%}
+
+                    <div
+                      id="LineItemError-{{ item.key }}"
+                      class="hidden cart-item__error mt-2 py-3 px-3.5 bg-[color-mix(in_srgb,var(--color-error)_20%,transparent)]{{ rounded_class }}"
+                      role="alert"
+                    >
+                      <p class="flex relative w-full">
+                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-3">{% render 'icon-alls', icon: 'icon-error' %}</span>
+                        <span class="cart-item__error-text text-small pl-5 p-break-words"></span>
+                      </p>
+                    </div>
+                  </td>
+                  <td class="hidden md:table-cell md:w-2/12 pt-5 pb-5 pr-5 align-top">
+                    <div class="price">{{ item_price }}</div>
+                  </td>
+                  <td class="row-start-2 col-start-2 col-end-4 pt-3 pb-5 px-5 md:pt-5 md:pl-0 lg:pl-2 align-top">
+                    {%- unless is_insurance_item -%}
+                      <div class="relative flex w-28 h-10 border border-solid justify-between{% if settings.buttons_type == 'rounded_corners' %} rounded-md{% elsif settings.buttons_type == 'rounded' %} rounded-full{% endif %}">
+                        <button
+                          type="button"
+                          class="items-center w-1/3 justify-center flex opacity-70 cursor-pointer"
+                          @click.prevent="minusItemQty('{{ item.key }}', {{ item_index }}, '{{ item.variant.inventory_policy }}', '{{ item.variant.inventory_management }}', {{ item.variant.inventory_quantity | default: 0 }}, {{ clear_cart_with_last_item }})"
+                          aria-label="{{ 'accessibility.decrease_quantity' | t }}"
+                        >
+                          {% render 'icon-alls', icon: 'icon-minus', class: 'w-3' %}
+                        </button>
+                        <input
+                          id="cart-qty-{{ item.key }}"
+                          class="cart-item-qty-{{ item_index }} outer-spin-button w-1/3 bg-transparent text-center py-2 focus-within:outline-none"
+                          aria-label="Quantity for {{ item.product.title | escape }}"
+                          type="number"
+                          value="{{ item.quantity }}"
+                          min="0"
+                          x-on:change="updateItemQty('{{ item.key }}', {{ item_index }}, '{{ item.variant.inventory_policy }}', '{{ item.variant.inventory_management }}', {{ item.variant.inventory_quantity | default: 0 }}, {{ clear_cart_with_last_item }})"
+                          @keydown="handleKeydown($event, $el)"
+                        >
+                        <button
+                          type="button"
+                          class="items-center w-1/3 justify-center flex opacity-70 cursor-pointer"
+                          @click.prevent="plusItemQty('{{ item.key }}', {{ item_index }}, '{{ item.variant.inventory_policy }}', '{{ item.variant.inventory_management }}', {{ item.variant.inventory_quantity | default: 0 }})"
+                          aria-label="{{ 'accessibility.increase_quantity' | t }}"
+                        >
+                          {% render 'icon-alls', icon: 'icon-plus', class: 'w-3' %}
+                        </button>
+                      </div>
+                    {%- endunless -%}
+                  </td>
+                  <td class="row-start-1 row-end-3 col-start-4 pt-5 pb-5 md:w-2/12 lg:pl-2 align-top">
+                    <div class="flex h-full flex-col items-end justify-between gap-2 md:h-auto md:flex-row md:items-start">
+                      <div class="price cart-item-price-{{ item_index }} flex flex-wrap justify-end md:justify-start gap-1">
+                        {%- if line_original_price > item.final_line_price -%}
+                          <span class="price-sale">{{ final_line_price_money }}</span>
+                          <s class="opacity-70">{{ original_line_price_money }}</s>
+                        {%- else -%}
+                          <span>{{ final_line_price_money }}</span>
+                        {%- endif -%}
+                      </div>
+                      <button
+                        id="remove-{{ item.key }}"
+                        type="button"
+                        class="shrink-0 w-8 h-8 p-1.5 -mr-1.5 md:mr-0 md:-mt-1.5 cursor-pointer hover-text-link"
+                        {% if is_insurance_item %}
+                          @click.prevent="removeItem('{{ item.key }}', {{ item_index }}, true); localStorage.setItem('insuranceRemoved', 'true'); document.cookie = `xtheme_insurance=; path=/`;"
+                        {% elsif clear_cart_with_last_item %}
+                          @click.prevent="clearCart('{{ item.key }}')"
+                        {% else %}
+                          @click.prevent="removeItem('{{ item.key }}', {{ item_index }})"
+                        {% endif %}
+                        aria-label="{{ 'cart.remove' | t }}"
+                      >
+                        {%- render 'icon-alls', icon: 'icon-remove' -%}
+                      </button>
+                      <div id="loading-{{ item.key }}" class="hidden shrink-0 w-8 h-8 p-1.5 -mr-1.5 md:mr-0 md:-mt-1.5">
+                        {%- render 'icon-alls', icon: 'icon-loading' -%}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              {%- endfor -%}
+            </tbody>
+          </table>
+          <div class="absolute inset-0 z-20" x-cloak x-show="loading"></div>
+        </form>
+      </div>
+
+      {%- if show_side_bar -%}
+        <div class="flex flex-col w-full lg:w-1/3 mt-10 lg:mt-0">
+          {% render 'freeshipping', main_cart: true, side_bar_freeshipping: true, desktop: true %}
+          <div class="flex flex-col gap-5 p-5 lg:p-7 bg-(--color-background-secondary){% if settings.edges_type == 'rounded_corners' %} rounded-xl{% endif %}">
+            {% comment %} Discount code {% endcomment %}
+            {%- if settings.enable_featured_discount -%}
+              <div x-data="xCouponCode([{% for code in free_shipping_codes %}'{{ code | strip | escape }}'{% unless forloop.last %},{% endunless %}{% endfor %}])">
+                <label class="block p2 mb-2" for="x-cart-discount-field">Discount code</label>
+                <div
+                  :class="($store.xCouponCodeDetail.discountFaild || $store.xCouponCodeDetail.freeShippingApplied) && 'border-(--color-error)'"
+                  class="flex p-1 bg-(--color-background) border border-solid rounded-(--border-radius)"
+                >
+                  <input
+                    id="x-cart-discount-field"
+                    type="text"
+                    class="grow min-w-0 px-4 py-2.5 focus:outline-none bg-transparent placeholder:text-current placeholder:opacity-60"
+                    placeholder="Discount code"
+                    x-on:change="onChange()"
+                    @keyup.enter="applyDiscountToCart()"
+                  >
+                  <button
+                    type="button"
+                    @click="applyDiscountToCart()"
+                    class="button button-solid relative shrink-0 px-4 lg:px-6 py-2 cursor-pointer"
+                  >
+                    <span class="flex items-center justify-center" :class="loading && 'opacity-0'">
+                      {% render 'button-label', button_label: 'Apply', show_button_style: 'primary' %}
+                    </span>
+                    <span class="w-5 h-5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" x-show="loading" x-cloak>
+                      {% render 'icon-alls', icon: 'icon-loading' %}
+                    </span>
+                  </button>
+                </div>
+                <p x-show="$store.xCouponCodeDetail.discountFaild" x-cloak class="text-(--color-error) mt-2">Discount invalid. Please make sure the discount details are correct.</p>
+                <p x-show="$store.xCouponCodeDetail.freeShippingApplied" x-cloak class="text-(--color-error) mt-2">Free shipping code should be applied later on Checkout page.</p>
+                <p x-show="$store.xCouponCodeDetail.discountApplied" x-cloak class="text-(--color-success) mt-2">Discount code is already applied.</p>
+                <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-(--color-success) mt-2">Discount code has been applied.</p>
+                <p x-show="$store.xCouponCodeDetail.requestFailed" x-cloak class="text-(--color-error) mt-2">Something went wrong. Please try again.</p>
+
+                <div
+                  x-cloak
+                  x-data="{ timer: 5, countdown: null }"
+                  x-show="$store.xCouponCodeDetail.removedDiscountCode"
+                  x-intersect="
+                    clearInterval(countdown);
+                    timer = 5;
+                    countdown = setInterval(() => {
+                      timer--;
+                      if (timer <= 0) {
+                        clearInterval(countdown);
+                        $store.xCouponCodeDetail.clearRemovedDiscount();
+                      }
+                    }, 1000);
+                  "
+                  class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 w-max max-w-[calc(100vw-40px)] py-1 pl-3 pr-2 text-(--color-background) bg-(--color-heading) rounded-(--border-radius)"
+                  role="status"
+                >
+                  <span class="text-normal">Discount code has been removed.</span>
+                  <button
+                    type="button"
+                    aria-label="{{ 'accessibility.undo_discount' | t }}"
+                    class="px-3 py-2.5 underline whitespace-nowrap cursor-pointer"
+                    :disabled="loading"
+                    @click="clearInterval(countdown); undoRemoveDiscount()"
+                    x-text="`Undo (${timer})`"
+                  ></button>
+                  <span class="w-8 h-8 p-2" x-show="loading" x-cloak>{% render 'icon-alls', icon: 'icon-loading' %}</span>
+                  <button
+                    type="button"
+                    aria-label="{{ 'accessibility.close' | t }}"
+                    class="w-8 h-8 p-2 cursor-pointer"
+                    x-show="!loading"
+                    @click="clearInterval(countdown); $store.xCouponCodeDetail.clearRemovedDiscount()"
+                  >
+                    {% render 'icon-alls', icon: 'icon-close' %}
+                  </button>
+                </div>
+              </div>
+            {%- endif -%}
+
+            {% comment %} Cart note {% endcomment %}
+            {%- if settings.show_cart_note -%}
+              <div>
+                <label for="x-cart-note" class="block p2 mb-2">Order note</label>
+                <textarea
+                  id="x-cart-note"
+                  class="w-full p-4 border border-solid bg-(--color-background) focus:outline-none focus:border-current placeholder:text-current placeholder:opacity-60{{ rounded_class }}"
+                  name="note"
+                  form="cart"
+                  rows="3"
+                  placeholder="Order special instructions"
+                  @change="$store.xCartHelper.updateCart({ note: $el.value })"
+                >{{ cart.note | escape }}</textarea>
+              </div>
+            {%- endif -%}
+
+            {% comment %} Cart delivery date {% endcomment %}
+            {%- if show_delivery_date -%}
+              <div
+                x-data="xCartFields(false, '{{ request.locale.iso_code }}', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ settings.date_format_estimate_cart }}')"
+                x-intersect.once="loadDeliveryFieldData({{ settings.delivery_date_required }})"
+              >
+                {% render 'cart-delivery-date-picker', items: cart.items, is_main_cart_items: true %}
+              </div>
+            {%- endif -%}
+
+            {%- for block in section.blocks -%}
+              {%- case block.type -%}
+                {%- when '@app' -%}
+                  {% render block %}
+                {%- when 'subtotal' -%}
+                  <div class="flex flex-col gap-4" {{ block.shopify_attributes }}>
+                    {% comment %} Share cart {% endcomment %}
+                    {%- if settings.enable_save_share_cart -%}
+                      <div x-intersect.once.margin.200px="$store.xCartShare.generateUrl()">
+                        <label for="x-share-cart-field" class="block p2 mb-2">Share cart</label>
+                        <div class="flex p-1 bg-(--color-background) border border-solid rounded-(--border-radius)">
+                          <input
+                            id="x-share-cart-field"
+                            type="text"
+                            readonly
+                            class="grow min-w-0 px-4 py-2.5 focus:outline-none bg-transparent"
+                            :value="$store.xCartShare.cartShareUrl"
+                          >
+                          <button
+                            type="button"
+                            @click="$store.xCartShare.copyURL()"
+                            class="button button-solid relative shrink-0 px-4 py-2 cursor-pointer"
+                          >
+                            <span x-show="!$store.xCartShare.copySuccess">
+                              {% render 'button-label', button_label: 'Copy link', show_button_style: 'primary' %}
+                            </span>
+                            <span x-show="$store.xCartShare.copySuccess" x-cloak>
+                              {% render 'button-label', button_label: 'Copied!', show_button_style: 'primary' %}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    {%- endif -%}
+
+                    {% comment %} Shipping insurance {% endcomment %}
+                    {%- if insurance_variant != blank and insurance_variant.available -%}
+                      <div class="flex gap-3 items-start pb-4 border-b border-solid">
+                        <input
+                          id="checkbox_shipping_insurance"
+                          type="checkbox"
+                          class="checkbox-checked relative appearance-none shrink-0 w-5 h-5 cursor-pointer border bg-(--color-background) checked:border-(--color-primary-button) checked:bg-(--color-primary-button){% if settings.edges_type == 'rounded_corners' %} rounded{% endif %}"
+                          x-show="!$store.xPopupInsurance.loading"
+                          {% if shipping_insurance %}
+                            checked
+                            x-on:change="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, true); localStorage.setItem('insuranceRemoved', 'true'); document.cookie = `xtheme_insurance=; path=/`;"
+                            {% if only_insurance_left %}
+                              x-init="removeItem('{{ shipping_insurance.key }}', {{ shipping_insurance.index | plus: 1 }}, true); document.cookie = `xtheme_insurance=; path=/`;"
+                            {% endif %}
+                          {% else %}
+                            x-on:change="addShippingInsurance('{{ insurance_variant.id }}'); localStorage.removeItem('insuranceRemoved');"
+                            {% if settings.shipping_insurance_added_by_default %}
+                              x-init="if (!localStorage.getItem('insuranceRemoved')) { addShippingInsurance('{{ insurance_variant.id }}'); }"
+                            {% endif %}
+                          {% endif %}
+                        >
+                        <span class="w-5 h-5 shrink-0" x-show="$store.xPopupInsurance.loading" x-cloak>
+                          {% render 'icon-alls', icon: 'icon-loading' %}
+                        </span>
+                        <div class="grow p-break-words">
+                          <label for="checkbox_shipping_insurance" class="cursor-pointer">
+                            {{- settings.title_shipping_insurance | default: settings.product_shipping_insurance.title | escape -}}
+                          </label>
+                          {%- if settings.description_shipping_insurance != blank -%}
+                            <div class="rte text-normal">{{ settings.description_shipping_insurance }}</div>
+                          {%- endif -%}
+                        </div>
+                        <div class="shrink-0">{%- render 'price', product: settings.product_shipping_insurance -%}</div>
+                      </div>
+                    {%- endif -%}
+
+                    {% comment %} Totals {% endcomment %}
+                    {%- liquid
+                      assign line_discount_applications = line_discount_allocations | map: 'discount_application'
+                      assign line_discount_types = line_discount_applications | map: 'type' | uniq
+                      assign total_discount = 0
+                      for allocation in line_discount_allocations
+                        assign total_discount = total_discount | plus: allocation.amount
+                      endfor
+                      for discount in cart.cart_level_discount_applications
+                        assign total_discount = total_discount | plus: discount.total_allocated_amount
+                      endfor
+                      assign subtotal_price = cart.total_price | plus: total_discount
+                    -%}
+                    <div class="cart-drawer-price-total">
+                      {%- if total_discount > 0 -%}
+                        <div class="flex justify-between gap-4 mb-2">
+                          <p>Subtotal</p>
+                          <p>{{ subtotal_price | money_with_currency }}</p>
+                        </div>
+                        <div class="border-t border-b py-3 mb-3" x-data="{ open: false }">
+                          <button
+                            type="button"
+                            class="flex w-full justify-between items-center gap-4 cursor-pointer"
+                            @click="open = !open"
+                            :aria-expanded="open"
+                          >
+                            <span>Discount</span>
+                            <span class="flex items-center gap-3">
+                              <span class="price-sale">- {{ total_discount | money_with_currency }}</span>
+                              <span class="w-3 block opacity-70 duration-500" :class="open ? 'rotate-180' : 'rotate-0'">
+                                {% render 'icon-alls', icon: 'icon-caret' %}
+                              </span>
+                            </span>
+                          </button>
+                          <div x-show="open" x-cloak>
+                            {%- if cart.cart_level_discount_applications.size > 0 -%}
+                              <p class="mt-3 opacity-70">Order discounts</p>
+                              <ul class="mt-1" role="list">
+                                {%- for discount in cart.cart_level_discount_applications -%}
+                                  <li class="x-discount flex items-center gap-3 min-h-8">
+                                    <span class="flex gap-1 grow min-w-0">
+                                      <span class="discount-title truncate">{{ discount.title | escape }}</span>
+                                      {%- if discount.value_type == 'percentage' -%}
+                                        <span class="shrink-0">(-{{ discount.value | floor }}%)</span>
+                                      {%- endif -%}
+                                    </span>
+                                    <span class="shrink-0">- {{ discount.total_allocated_amount | money_with_currency }}</span>
+                                    {%- if settings.enable_featured_discount and discount.type == 'discount_code' -%}
+                                      <button
+                                        type="button"
+                                        class="shrink-0 w-7 h-7 p-2 cursor-pointer hover-text-link"
+                                        @click="$store.xCouponCodeDetail.removeDiscountCode($el, true)"
+                                        :disabled="$store.xCouponCodeDetail.loading"
+                                        aria-label="{{ 'cart.remove' | t }}"
+                                      >
+                                        <span class="block" x-show="!$store.xCouponCodeDetail.loading">{% render 'icon-alls', icon: 'icon-trash-can' %}</span>
+                                        <span class="block" x-cloak x-show="$store.xCouponCodeDetail.loading">{% render 'icon-alls', icon: 'icon-loading' %}</span>
+                                      </button>
+                                    {%- endif -%}
+                                  </li>
+                                {%- endfor -%}
+                              </ul>
+                            {%- endif -%}
+                            {%- if line_discount_allocations.size > 0 -%}
+                              <p class="mt-3 opacity-70">Product discounts</p>
+                              <ul class="mt-1" role="list">
+                                {%- for line_discount_type in line_discount_types -%}
+                                  {%- assign line_discount_titles = line_discount_applications | where: 'type', line_discount_type | map: 'title' | uniq -%}
+                                  {%- for line_discount_title in line_discount_titles -%}
+                                    {%- liquid
+                                      assign line_discount_amount = 0
+                                      for allocation in line_discount_allocations
+                                        if allocation.discount_application.type == line_discount_type and allocation.discount_application.title == line_discount_title
+                                          assign line_discount_amount = line_discount_amount | plus: allocation.amount
+                                        endif
+                                      endfor
+                                    -%}
+                                    <li class="x-discount flex items-center gap-3 min-h-8">
+                                      <span class="discount-title grow min-w-0 truncate">{{ line_discount_title | escape }}</span>
+                                      <span class="shrink-0">- {{ line_discount_amount | money_with_currency }}</span>
+                                      {%- if settings.enable_featured_discount and line_discount_type == 'discount_code' -%}
+                                        <button
+                                          type="button"
+                                          class="shrink-0 w-7 h-7 p-2 cursor-pointer hover-text-link"
+                                          @click="$store.xCouponCodeDetail.removeDiscountCode($el, true)"
+                                          :disabled="$store.xCouponCodeDetail.loading"
+                                          aria-label="{{ 'cart.remove' | t }}"
+                                        >
+                                          <span class="block" x-show="!$store.xCouponCodeDetail.loading">{% render 'icon-alls', icon: 'icon-trash-can' %}</span>
+                                          <span class="block" x-cloak x-show="$store.xCouponCodeDetail.loading">{% render 'icon-alls', icon: 'icon-loading' %}</span>
+                                        </button>
+                                      {%- endif -%}
+                                    </li>
+                                  {%- endfor -%}
+                                {%- endfor -%}
+                              </ul>
+                            {%- endif -%}
+                          </div>
+                        </div>
+                      {%- endif -%}
+
+                      <div class="flex justify-between gap-4" role="status">
+                        <p class="h6">Total</p>
+                        <p class="h6" id="total-price">{{ cart.total_price | money_with_currency }}</p>
+                      </div>
+                      {%- if settings.cart_enable_savings_amount and total_original_price > cart.total_price -%}
+                        <div class="flex justify-between items-end gap-4 pt-3" role="status">
+                          <p>You've saved {{ total_original_price | minus: cart.total_price | money_with_currency }}!</p>
+                          <s>{{ total_original_price | money_with_currency }}</s>
+                        </div>
+                      {%- endif -%}
+                      <p class="mt-3 text-normal">
+                        {%- if cart.taxes_included and shop.shipping_policy.body != blank -%}
+                          Tax included. <a target="_blank" href="{{ shop.shipping_policy.url }}" class="relative effect-inline">Shipping</a> calculated at checkout.
+                        {%- elsif cart.taxes_included -%}
+                          Tax included and shipping calculated at checkout
+                        {%- elsif shop.shipping_policy.body != blank -%}
+                          Taxes and <a target="_blank" href="{{ shop.shipping_policy.url }}" class="relative effect-inline">shipping</a> calculated at checkout
+                        {%- else -%}
+                          Taxes and shipping calculated at checkout
+                        {%- endif -%}
+                      </p>
+                    </div>
+                  </div>
+                {%- when 'buttons' -%}
+                  <div {{ block.shopify_attributes }}>
+                    {% comment %} Terms and conditions {% endcomment %}
+                    {%- if settings.cart_enable_terms_and_conditions -%}
+                      <div x-data="xCartTerm" class="mb-4">
+                        <div class="flex items-center gap-2">
+                          <input
+                            id="x-cart-agree"
+                            class="checkbox-checked relative appearance-none shrink-0 w-5 h-5 cursor-pointer border bg-(--color-background) checked:border-(--color-primary-button) checked:bg-(--color-primary-button){% if settings.edges_type == 'rounded_corners' %} rounded{% endif %}"
+                            type="checkbox"
+                            x-model="checked"
+                          >
+                          <label for="x-cart-agree" class="cursor-pointer">
+                            {%- if settings.cart_terms_and_conditions_page != blank -%}
+                              I agree with the <a href="{{ settings.cart_terms_and_conditions_page.url }}" target="_blank" class="relative effect-inline">terms and conditions</a>
+                            {%- else -%}
+                              I agree with the terms and conditions
+                            {%- endif -%}
+                          </label>
+                        </div>
+                        <p class="mt-2 text-(--color-error) text-normal" x-show="!checked" x-cloak>Please agree to terms and conditions.</p>
+                      </div>
+                    {%- endif -%}
+                    <button
+                      id="checkout-submit"
+                      class="button button-solid relative w-full justify-center py-2.5 md:py-3 cursor-pointer"
+                      type="submit"
+                      name="checkout"
+                      form="cart"
+                      @click="$store.xCartHelper.goToCheckout($event)"
+                    >
+                      {%- assign checkout_label = 'cart.checkout' | t -%}
+                      <span class="flex items-center justify-center">
+                        {% render 'button-label', button_label: checkout_label, show_button_style: 'primary' %}
+                      </span>
+                    </button>
+                    {%- if additional_checkout_buttons and block.settings.show_dynamic_checkout -%}
+                      <div class="mt-3">{{ content_for_additional_checkout_buttons }}</div>
+                    {%- endif -%}
+                    {%- if settings.show_cart_payment_methods and shop.enabled_payment_types.size > 0 -%}
+                      <ul class="icon-payment flex justify-center gap-2 flex-wrap mt-4" role="list">
+                        {%- for type in shop.enabled_payment_types -%}
+                          <li>{{ type | payment_type_svg_tag }}</li>
+                        {%- endfor -%}
+                      </ul>
+                    {%- endif -%}
+                    {%- if settings.custom_additional_text != blank -%}
+                      <div class="rte mt-4 text-center">{{ settings.custom_additional_text }}</div>
+                    {%- endif -%}
+                  </div>
+                {%- when 'message' -%}
+                  {%- if block.settings.cart_custom_message != blank -%}
+                    <div class="rte w-full p-break-words text-{{ block.settings.text_alignment }}" {{ block.shopify_attributes }}>
+                      {{ block.settings.cart_custom_message }}
+                    </div>
+                  {%- endif -%}
+              {%- endcase -%}
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- else -%}
+    <div
+      class="text-center py-9"
+      {% if settings.countdown_timer_message != blank and settings.enable_cart_timer %}
+        x-data='xCartCountdownTimer({{ settings.countdown_timer_message | escape | json }}, {{ settings.countdown_minute_number }})'
+        x-init="clearLocalStorage()"
+      {% endif %}
+    >
+      <h1 class="{{ section.settings.heading_style }} mb-3">Your cart is empty</h1>
+      <div class="rte mb-6">{{ settings.empty_cart_recommendation_text }}</div>
+      {%- if settings.collection_list_recommendation == blank -%}
+        <a
+          href="{{ settings.continue_shopping }}"
+          class="button button-solid relative py-2.5 px-7 md:px-9 md:py-3 text-center inline-block border"
+        >
+          {% render 'button-label', button_label: 'Continue shopping', show_button_style: 'primary' %}
+        </a>
+      {%- else -%}
+        <ul class="flex list-none flex-col items-center gap-y-3">
+          {%- for recommend_collection in settings.collection_list_recommendation -%}
+            <li>
+              <a
+                href="{{ recommend_collection.url }}"
+                class="button button-solid relative py-2.5 px-7 md:px-9 md:py-3 text-center inline-block border"
+              >
+                {% render 'button-label', button_label: recommend_collection.title, show_button_style: 'primary' %}
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+      {%- if shop.customer_accounts_enabled and customer == nil -%}
+        <p class="mt-10 mb-2">Have an account?</p>
+        <p><a href="{{ routes.account_login_url }}" class="effect-inline hover-text-link relative">Log in</a> to checkout faster.</p>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Cart",
+  "class": "x-section-main-cart-items x-section section-padding",
+  "settings": [
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "Heading 1",
+          "group": "Headings"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2",
+          "group": "Headings"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3",
+          "group": "Headings"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4",
+          "group": "Headings"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5",
+          "group": "Headings"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6",
+          "group": "Headings"
+        }
+      ],
+      "default": "h2"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "subtotal",
+      "name": "Subtotal price",
+      "limit": 1
+    },
+    {
+      "type": "buttons",
+      "name": "Checkout button",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_dynamic_checkout",
+          "default": true,
+          "label": "Show dynamic checkout buttons"
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "name": "Cart message",
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "cart_custom_message",
+          "label": "Message"
+        },
+        {
+          "type": "select",
+          "id": "text_alignment",
+          "default": "left",
+          "label": "Text alignment",
+          "options": [
+            {
+              "value": "left",
+              "label": "Left"
+            },
+            {
+              "value": "center",
+              "label": "Center"
+            },
+            {
+              "value": "right",
+              "label": "Right"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "@app"
+    }
+  ]
+}
+{% endschema %}

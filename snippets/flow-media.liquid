@@ -1,0 +1,87 @@
+{% doc %}
+  Media of a Flow step. Rendered inside the step on mobile and in the media column on desktop.
+
+  @param {object} block - Section block: product, collection or media
+  @param {string} sizes - Image sizes attribute
+  @param {string} [loading] - Image loading attribute
+  @param {string} [fetchpriority] - Image fetchpriority attribute
+
+  @example
+  {% render 'flow-media', block: block, sizes: '100vw' %}
+{% enddoc %}
+{%- liquid
+  assign loading = loading | default: 'lazy'
+  assign fetchpriority = fetchpriority | default: 'auto'
+
+  assign rounded_class = ''
+  if settings.edges_type == 'rounded_corners'
+    assign rounded_class = ' rounded-[10px]'
+  endif
+
+  assign image = nil
+  assign placeholder = 'icon-image'
+  assign video_type = false
+  assign video_id = nil
+  case block.type
+    when 'product'
+      assign image = block.settings.product.featured_media.preview_image
+      assign placeholder = 'icon-product'
+    when 'collection'
+      assign image = block.settings.collection.featured_image
+      assign placeholder = 'icon-collection'
+    else
+      assign image = block.settings.image
+      if block.settings.video != blank
+        assign video_type = 'video_select'
+      elsif block.settings.video_url != blank
+        assign video_type = block.settings.video_url.type
+        assign video_id = block.settings.video_url.id
+      endif
+  endcase
+  assign video_autoplay = block.settings.enable_video_autoplay
+-%}
+{%- if video_type -%}
+  {%- comment -%} A hidden step never intersects, so only the copy on screen plays {%- endcomment -%}
+  <div
+    class="external-video absolute top-0 left-0 w-full h-full overflow-hidden{{ rounded_class }}{% if video_autoplay %} video-hero{% endif %}"
+    x-intersect:leave="$store.xVideo?.pause($el)"
+    {% if video_autoplay %}
+      {% if video_type == 'youtube' %}
+        x-intersect.once="$store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+      {% endif %}
+      x-intersect:enter="$store.xVideo?.play($el)"
+      @click.stop="$store.xVideo?.togglePlay($el, $event)"
+    {% elsif video_type == 'youtube' %}
+      @click.prevent="hold(); $store.xVideo?.externalLoad($el, 'youtube', '{{ video_id }}', false)"
+    {% else %}
+      @click.prevent="hold(); $store.xVideo?.mp4Thumbnail($el, $event)"
+    {% endif %}
+  >
+    {% render 'media-video',
+      enable_video_autoplay: video_autoplay,
+      video_type: video_type,
+      video_id: video_id,
+      video: block.settings.video,
+      cover_image: image,
+      show_sound_control: block.settings.show_sound_control
+    %}
+  </div>
+{%- elsif image != blank -%}
+  <div class="absolute top-0 left-0 w-full h-full{% if loading != 'eager' %} animate_transition_card__image{% endif %}">
+    {{
+      image
+      | image_url: width: 3840
+      | image_tag:
+        widths: '375, 450, 750, 900, 1100, 1500, 1780, 2000, 3000, 3840',
+        sizes: sizes,
+        loading: loading,
+        fetchpriority: fetchpriority,
+        class: 'w-full h-full object-cover',
+        onload: "this.parentElement.classList.add('active', 'lazy_active')"
+    }}
+  </div>
+{%- else -%}
+  <div class="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-[#c9c9c9]">
+    {% render 'icon-placeholder', icon: placeholder, class: 'w-full h-full' %}
+  </div>
+{%- endif -%}

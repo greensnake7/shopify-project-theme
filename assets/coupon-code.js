@@ -34,6 +34,7 @@ if (!window.XTheme.loadedScript.has('coupon-code.js')) {
         appliedDiscountCode: false,
         onDiscountCodeChange: null,
         emptyCartErrorTimer: null,
+        requestFailed: false,
         load(discountCode) {
           this.setAppliedButton(discountCode)
           if (this.onDiscountCodeChange) {
@@ -90,10 +91,9 @@ if (!window.XTheme.loadedScript.has('coupon-code.js')) {
           this.errorMessage = true;
           clearTimeout(this.emptyCartErrorTimer);
           if (!elementError) {
-            Alpine.store('xCouponCodeDetail').discountFaild = true;
+            Alpine.store('xCouponCodeDetail').showMessage('discountFaild', 5000);
             this.emptyCartErrorTimer = setTimeout(() => {
               this.errorMessage = false;
-              Alpine.store('xCouponCodeDetail').discountFaild = false;
             }, 5000);
             return;
           }
@@ -105,96 +105,52 @@ if (!window.XTheme.loadedScript.has('coupon-code.js')) {
             elementError.classList.add('hidden', 'opacity-0');
           }, 3000);
         },
-        applyCouponCode(discountCode, isCart=false) {
-          Alpine.store('xCouponCodeDetail').discountFaild = false;
-          Alpine.store('xCouponCodeDetail').discountApplied = false;
-          Alpine.store('xCouponCodeDetail').discountCorrect = false;
-          Alpine.store('xCouponCodeDetail').getDiscountCode();
-          let appliedDiscountCodes = JSON.parse(JSON.stringify(Alpine.store('xCouponCodeDetail').appliedDiscountCodes));
-          let checkedDiscount = !!discountCode && appliedDiscountCodes.some(code => String(code).toLowerCase() === discountCode.toLowerCase());
-          if (freeShippingCodes) {
-            if (freeShippingCodes.includes(discountCode)) {
-              Alpine.store('xCouponCodeDetail').freeShippingApplied = true;
-              setTimeout(() => {
-                Alpine.store('xCouponCodeDetail').freeShippingApplied = false;
-              }, 5000);
-              return;
-            }
-          }
+        applyCouponCode(code, isCart=false) {
+          const detail = Alpine.store('xCouponCodeDetail');
+          const discountCode = String(code || '').trim();
+          if (!discountCode || this.loading) return;
 
-          if (checkedDiscount) {
-            Alpine.store('xCouponCodeDetail').discountApplied = true;
-            const discountField = document.getElementById("x-cart-discount-field");
-            if (discountField) discountField.value = '';
-            this.discountCode = '';
-            setTimeout(() => {
-              Alpine.store('xCouponCodeDetail').discountApplied = false;
-            }, 3000);
-            return true;
-          }
-
-          if (Alpine.store('xCouponCodeDetail').cartEmpty) {
-            this.showEmptyCartError();
+          detail.clearMessages();
+          this.requestFailed = false;
+          if (freeShippingCodes && detail.hasCode(freeShippingCodes, discountCode)) {
+            detail.showMessage('freeShippingApplied', 5000);
             return;
           }
 
-          if (discountCode) {
-            let discountCodes = appliedDiscountCodes.length > 0 ? [...new Set([...appliedDiscountCodes, discountCode])].join(",") : discountCode;
-            this.loading = true;
-            return Alpine.store('xCartHelper').withCartLock(() => fetch(`${Shopify.routes.root}cart/update.js`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                "discount": discountCodes,
-                "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
-              }),
-            }).then(response=>{
-              return Alpine.store('xCartHelper').cartJson(response);
-            }).then((response) => {
-              if (response.status != '422') {
-                Alpine.store('xCartHelper').reRenderSections(response.sections);
-                Alpine.store('xCouponCodeDetail').appliedDiscountCodes = []
-                response.discount_codes.forEach(code => {
-                  if (code.applicable) {
-                    Alpine.store('xCouponCodeDetail').appliedDiscountCodes.push(code.code);
-                    if (code.code === discountCode) {
-                      checkedDiscount = true;
-                    }
-                  }
-                })
-                document.cookie = `discount_code=${Alpine.store('xCouponCodeDetail').appliedDiscountCodes}; path=/`;
-                if (checkedDiscount) {
-                  Alpine.store('xCouponCodeDetail').discountCorrect = true;
-                } else {
-                  Alpine.store('xCouponCodeDetail').discountFaild = true;
-                }
-                if (checkedDiscount && !Alpine.store('xCouponCodeDetail').appliedDiscountCodes.includes(discountCode)) {
-                  Alpine.store('xCouponCodeDetail').appliedDiscountCodes.push(discountCode);
-                }
-                Alpine.store('xCartHelper').currentItemCount = response.item_count;
-                Alpine.store('xCouponCodeDetail').cartEmpty = response.item_count === 0;
-                document.dispatchEvent(new CustomEvent(`cart:discount-code:change`));
-                if (isCart == false) {
-                  this.setAppliedButton(discountCode)
-                  if (!checkedDiscount && response.item_count === 0) {
-                    this.showEmptyCartError();
-                  } else {
-                    this.errorMessage = false;
-                    if (response.item_count > 0) Alpine.store('xMiniCart').openCart();
-                  }
-                }
+          this.loading = true;
+          return Alpine.store('xCartHelper').withCartLock(() => detail.fetchCart().then((cart) => {
+            const currentCodes = detail.getCartCodes(cart);
+            if (detail.hasCode(currentCodes, discountCode)) {
+              detail.setAppliedCodes(currentCodes);
+              detail.showMessage('discountApplied', 3000);
+              const discountField = document.getElementById("x-cart-discount-field");
+              if (discountField) discountField.value = '';
+              this.discountCode = '';
+              return;
+            }
+
+            if (cart.item_count === 0) {
+              detail.cartEmpty = true;
+              this.showEmptyCartError();
+              return;
+            }
+
+            return detail.updateDiscount([...currentCodes, discountCode]).then((response) => {
+              const applied = detail.hasCode(detail.appliedDiscountCodes, discountCode);
+              detail.showMessage(applied ? 'discountCorrect' : 'discountFaild', applied ? 3000 : 5000);
+              if (isCart == false) {
+                this.errorMessage = false;
+                if (response.item_count > 0) Alpine.store('xMiniCart').openCart();
               }
-            }).finally(() => {
-              this.loading = false;
-              Alpine.store('xCouponCodeDetail').removedDiscountCode = '';
-              setTimeout(() => {
-                Alpine.store('xCouponCodeDetail').discountFaild = false;
-              }, 5000);
-              setTimeout(() => {
-                Alpine.store('xCouponCodeDetail').discountCorrect = false;
-              }, 3000);
-            }));
-          }
+            });
+          }).catch((error) => {
+            console.error('Error:', error);
+            this.requestFailed = true;
+            detail.showMessage('requestFailed', 5000);
+          }).finally(() => {
+            this.loading = false;
+            detail.removedDiscountCode = '';
+          }));
         },
         handleScheduleCoupon(el) {
           let settings = xParseJSON(el.getAttribute('x-countdown-data'));
@@ -240,18 +196,13 @@ if (!window.XTheme.loadedScript.has('coupon-code.js')) {
         discountApplied: false,
         freeShippingApplied: false,
         discountCorrect: false,
+        requestFailed: false,
+        messageTimer: null,
+        syncId: 0,
         init() {
           const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1000));
-          const updateCartEmpty = () => {
-            fetch(`${Shopify.routes.root}cart.js`)
-              .then((response) => (response.ok ? response.json() : null))
-              .then((cart) => {
-                if (cart) this.cartEmpty = cart.item_count === 0;
-              })
-              .catch(() => {});
-          };
-          idle(updateCartEmpty);
-          document.addEventListener('cart:items-changed', updateCartEmpty);
+          idle(() => this.syncCart());
+          document.addEventListener('cart:items-changed', () => this.syncCart());
         },
         handleCouponSelect(shopUrl) {
           var _this = this;
@@ -329,78 +280,101 @@ if (!window.XTheme.loadedScript.has('coupon-code.js')) {
           Alpine.store('xOverlay').close();
         },
         removeDiscountCode(el, isCart=false) {
-          Alpine.store('xCouponCodeDetail').discountFaild = false;
-          Alpine.store('xCouponCodeDetail').discountApplied = false;
-          Alpine.store('xCouponCodeDetail').discountCorrect = false;
-          
-          this.getDiscountCode();
+          if (this.loading) return;
+          this.clearMessages();
 
-          const discountCode = el.closest('li.x-discount').querySelector('.discount-title:not(.hidden)').textContent.toLowerCase();
-
-          let discountIndex = this.appliedDiscountCodes.findIndex(code => code.toLowerCase() === discountCode);
-          if (discountIndex !== -1) {
-            this.appliedDiscountCodes.splice(discountIndex, 1);
-          } 
+          const discountCode = el.closest('li.x-discount').querySelector('.discount-title:not(.hidden)').textContent.trim();
 
           this.loading = true;
-          const remainingCodes = this.appliedDiscountCodes.slice();
-          return Alpine.store('xCartHelper').withCartLock(() => fetch(`${Shopify.routes.root}cart/update.js`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              "discount": this.appliedDiscountCodes.join(','),
-              "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
-            }),
-          }).then(response=>{
-            return Alpine.store('xCartHelper').cartJson(response);
+          return Alpine.store('xCartHelper').withCartLock(() => this.fetchCart().then((cart) => {
+            const remainingCodes = this.getCartCodes(cart).filter((code) => !this.hasCode([code], discountCode));
+            return this.updateDiscount(remainingCodes);
           }).then((response) => {
-            if (response.status != '422') {
-              Alpine.store('xCartHelper').reRenderSections(response.sections);
-              this.appliedDiscountCodes = []
-              response.discount_codes.forEach(code => {
-                if (code.applicable) this.appliedDiscountCodes.push(code.code);
-              })
-              document.cookie = `discount_code=${this.appliedDiscountCodes}; path=/`;
-              Alpine.store('xCartHelper').currentItemCount = response.item_count;
-              this.cartEmpty = response.item_count === 0;
-              document.dispatchEvent(new CustomEvent(`cart:discount-code:change`));
-              if (isCart == false) {
-                if (Alpine.store('xCartHelper').currentItemCount == 0) {
-                  const elementError = el.closest('.promo-code-item')?.querySelector('.error-message');
-                  if (elementError) {
-                    elementError.classList.remove('hidden', 'opacity-0');
-                    elementError.classList.add('block', 'opacity-100');
-
-                    setTimeout(function() {
-                      elementError.classList.remove('block', 'opacity-100');
-                      elementError.classList.add('hidden', 'opacity-0');
-                    }, 3000);
-                  }
-                } else {
-                  Alpine.store('xMiniCart').openCart();
-                }
-              }
-            }
+            this.removedDiscountCode = discountCode;
+            if (isCart == false && response.item_count > 0) Alpine.store('xMiniCart').openCart();
+          }).catch((error) => {
+            console.error('Error:', error);
+            this.showMessage('requestFailed', 5000);
           }).finally(() => {
             this.loading = false;
-            this.removedDiscountCode = discountCode;
-            setTimeout(() => {
-              Alpine.store('xCouponCodeDetail').discountFaild = false;
-            }, 5000);
-            setTimeout(() => {
-              Alpine.store('xCouponCodeDetail').discountCorrect = false;
-            }, 3000);
           }));
         },
         clearRemovedDiscount() {
           this.removedDiscountCode = '';
         },
-        getDiscountCode() {
-          let cookieValue = document.cookie.match('(^|;)\\s*' + 'discount_code' + '\\s*=\\s*([^;]+)');
-          let appliedDiscountCodes = cookieValue ? cookieValue.pop() : '';
-          if (appliedDiscountCodes) {
-            this.appliedDiscountCodes = appliedDiscountCodes.split(",");
+        hasCode(codes, discountCode) {
+          const currentCode = String(discountCode).trim().toLowerCase();
+          return codes.some((code) => String(code).trim().toLowerCase() === currentCode);
+        },
+        clearMessages() {
+          clearTimeout(this.messageTimer);
+          ['discountFaild', 'discountApplied', 'discountCorrect', 'freeShippingApplied', 'requestFailed'].forEach((name) => {
+            this[name] = false;
+          });
+        },
+        showMessage(name, duration) {
+          this.clearMessages();
+          this[name] = true;
+          this.messageTimer = setTimeout(() => {
+            this[name] = false;
+          }, duration);
+        },
+        fetchCart() {
+          return fetch(`${Shopify.routes.root}cart.js`, { cache: 'no-store' }).then((response) => {
+            if (!response.ok) throw new Error(`Cart request failed: ${response.status}`);
+            return response.json();
+          });
+        },
+        // The cart is the source of truth, the cookie is only used when the cart does not return its codes
+        getCartCodes(cart) {
+          if (!Array.isArray(cart.discount_codes)) {
+            this.getDiscountCode();
+            return this.appliedDiscountCodes.slice();
           }
+          return cart.discount_codes.filter((code) => code.applicable).map((code) => code.code);
+        },
+        setAppliedCodes(codes) {
+          this.syncId++;
+          this.appliedDiscountCodes = codes;
+          document.dispatchEvent(new CustomEvent(`cart:discount-code:change`));
+        },
+        syncCart() {
+          const syncId = ++this.syncId;
+          return this.fetchCart().then((cart) => {
+            if (syncId !== this.syncId) return;
+            this.cartEmpty = cart.item_count === 0;
+            this.setAppliedCodes(this.getCartCodes(cart));
+          }).catch(() => {});
+        },
+        updateDiscount(codes) {
+          return fetch(`${Shopify.routes.root}cart/update.js`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              "discount": codes.join(','),
+              "sections":  Alpine.store('xCartHelper').getSectionsToRender().map((section) => section.id)
+            }),
+          }).then((response) => {
+            return Alpine.store('xCartHelper').cartJson(response);
+          }).then((response) => {
+            if (response.status == '422') throw new Error(response.description || response.message);
+            Alpine.store('xCartHelper').reRenderSections(response.sections);
+            Alpine.store('xCartHelper').currentItemCount = response.item_count;
+            this.cartEmpty = response.item_count === 0;
+            const appliedCodes = this.getCartCodes(response);
+            document.cookie = `discount_code=${appliedCodes.map(encodeURIComponent).join(',')}; path=/`;
+            this.setAppliedCodes(appliedCodes);
+            return response;
+          });
+        },
+        getDiscountCode() {
+          const cookieValue = document.cookie.match('(^|;)\\s*' + 'discount_code' + '\\s*=\\s*([^;]+)');
+          if (!cookieValue) return;
+          let codes = cookieValue.pop();
+          try {
+            codes = decodeURIComponent(codes);
+          } catch (error) {}
+          this.appliedDiscountCodes = codes.split(",");
         }
       });
     });

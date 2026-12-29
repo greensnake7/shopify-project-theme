@@ -65,12 +65,16 @@ if (!window.XTheme.loadedScript.has('share-cart.js')) {
             body: JSON.stringify(formData)
           }).then(response => Alpine.store('xCartHelper').cartJson(response))
             .then(response => {
+              // Drop the shared items from the URL so that a reload does not add them again
+              this.shared = true;
+              window.history.replaceState({}, '', window.location.pathname + window.location.hash);
               if (response.status == '422') {
                 document.dispatchEvent(new CustomEvent("product:add-failed", {
                   detail: {
                     errorMessage: response.description
                   }
                 }));
+                return;
               }
               Alpine.store('xCartHelper').reRenderSections(response.sections);
               Alpine.store('xMiniCart').openCart();
@@ -81,7 +85,6 @@ if (!window.XTheme.loadedScript.has('share-cart.js')) {
                   product: response.items
                 }
               }));
-              this.shared = true;
             })
             .catch(error => {
               document.dispatchEvent(new CustomEvent("product:add-failed", {

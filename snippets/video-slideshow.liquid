@@ -1,0 +1,232 @@
+<script src="{{ 'video.js' | asset_url }}" defer></script>
+{%- assign theme_edges_type = settings.edges_type -%}
+{% liquid
+  assign image_cover = blank
+  if video_type == 'video_select'
+    assign image_cover = video_select_object.preview_image
+  endif
+  assign video_loading = 'lazy'
+  if is_first_block
+    assign video_loading = 'eager'
+  endif
+  assign video_alt = block.settings.heading | strip_html
+%}
+{%- liquid
+  assign sizes = '100vw'
+  unless section.settings.full_width
+    assign sizes = '(min-width: ' | append: settings.page_width | append: 'px) ' | append: settings.page_width | append: 'px, 100vw'
+  endunless
+-%}
+{% capture button_play %}
+  <div class="button-play z-20 absolute top-1/2 left-1/2">
+    <div class="cursor-pointer absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-15 h-15 md:w-15 md:h-15 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transparent)] bg-opacity-30 disabled:cursor-not-allowed">
+      <span class="pointer-events-none duration-200 bg-button-play absolute w-4 h-5 md:w-4 md:h-5 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-primary-button-text)">
+        {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
+      </span>
+    </div>
+  </div>
+{% endcapture %}
+{% if block.settings.enable_video_autoplay %}
+  <div 
+    class="video-slideshow-{{ video_mode }} video-hero external-video w-full object-cover{% if video_mode == 'desktop' %} hidden md:block{% elsif video_mode == 'mobile' %} block md:hidden{% endif %}{% unless content_below_image %} absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-full{% endunless %} md:h-full md:absolute md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2"
+    x-data="{ inView: false }"
+    x-intersect="inView = true"
+    x-intersect:leave="inView = false"
+    @click.stop="$store.xVideo.togglePlay($el, $event)"
+    {% if video_type == 'video_select' %}
+      x-effect="inView && slideActive ? $store.xVideo.play($el) : $store.xVideo?.pause($el)"
+    {% elsif video_type == 'youtube' %}
+      x-effect="
+        if (inView && slideActive) {
+          if ($el.dataset.loaded) {
+            $store.xVideo.play($el);
+          } else {
+            $el.dataset.loaded = 'true';
+            $store.xVideo.externalLoad($el, '{{ video_type }}', '{{ video_id }}', true);
+          }
+        } else {
+          $store.xVideo?.pause($el);
+        }
+      "
+    {% endif %}
+    {% if video_type == 'video_select' and content_below_image %}
+      style="padding-bottom: {{ 100.0 | divided_by: video_select_object.aspect_ratio }}%;"
+    {% elsif video_type == 'youtube' %}
+      style="padding-bottom: 56.25%;"
+    {% endif %}
+  >
+    {%- if video_type == 'youtube' -%}
+      <div class="w-full h-full absolute"></div>
+    {%- endif -%}
+    {% if video_type == 'video_select' %}
+      {% if image_cover != blank %}
+      {% # theme-check-disable ImgLazyLoading %}
+        {%- if video_mode == 'desktop' or video_mode == 'mobile' -%}
+          <picture>
+            <source media="{%- if video_mode == 'desktop' -%}(max-width: 767px){%- else -%}(min-width: 768px){%- endif -%}" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        {%- endif -%}
+        <img
+          srcset="{{ image_cover | image_url: width: 375 }} 375w,
+          {{ image_cover | image_url: width: 450 }} 450w,
+          {{ image_cover | image_url: width: 750 }} 750w,
+          {{ image_cover | image_url: width: 900 }} 900w,
+          {{ image_cover | image_url: width: 1100 }} 1100w,
+          {{ image_cover | image_url: width: 1500 }} 1500w,
+          {{ image_cover | image_url: width: 1780 }} 1780w"
+          sizes="{{ sizes }}"
+          src="{{ image_cover | image_url: width: 1780 }}"
+          alt="{{ image_cover.alt | escape }}"
+          class="object-cover absolute top-0 left-0 h-full w-full img-thumbnail animate-Xpulse skeleton-image"
+          {% if loading and is_first_block %}
+            loading="eager"
+            fetchpriority="high"
+            decoding="sync"
+          {% else %}
+            loading="lazy"
+          {% endif %}
+          onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); })"
+          width="{{ image_cover.width }}"
+          height="{{ image_cover.height }}"
+          style="object-position:{{ image_cover.presentation.focal_point }};"
+        >
+        {%- if video_mode == 'desktop' or video_mode == 'mobile' -%}
+          </picture>
+        {%- endif -%}
+      {% # theme-check-enable ImgLazyLoading %}
+      {% endif %}
+      <template x-if="intersect && videoActive{% if video_mode == 'desktop' %} && $store.xVideo.isDesktop{% elsif video_mode == 'mobile' %} && !$store.xVideo.isDesktop{% endif %}">
+        {% render 'video-element',
+          video: video_select_object,
+          loading: video_loading,
+          autoplay: block.settings.enable_video_autoplay,
+          loop: true,
+          muted: true,
+          class: 'w-full h-full absolute top-0 left-0 video z-10 object-cover',
+          alt: video_select_object.alt,
+          attributes: 'x-init="$nextTick(() => $store.xVideo.play($el.parentElement))"'
+        %}
+      </template>
+    {% endif %}
+    {% if block.settings.show_sound_control and video_type == 'video_select' %}
+      <button x-data="{ muted: true }" class="z-20 button-sound-control bg-[color-mix(in_srgb,var(--image-treatment-text)_6%,transparent)]! hover:bg-[color-mix(in_srgb,var(--image-treatment-text)_10%,transparent)]! bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-2 cursor-pointer w-8.75 h-8.75 md:w-8.5 md:h-8.5{% if section.settings.slider_visual == 'image' %} top-2 {% else %} bottom-2 {% endif %}" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" aria-label="{{ 'accessibility.sound_control' | t }}">
+        <span class="w-4.5 h-4.5 lg:w-4.5 lg:h-4.5 text-(--image-treatment-text)" x-show="muted">
+          {% render 'icon-media', icon: 'icon-unmute' %}
+        </span>
+        <span class="w-4.5 h-4.5 lg:w-4.5 lg:h-4.5 text-(--image-treatment-text)" x-show="!muted" x-cloak>
+          {% render 'icon-media', icon: 'icon-mute' %}
+        </span>
+      </button>
+    {% endif %}
+    {%- if video_type == 'video_select' -%}
+      {%- render 'video-toggle-button', video_type: video_type -%}
+    {%- endif -%}
+  </div>
+{% else %}
+  <div
+    class="video-slideshow-{{ video_mode }} video-hero external-video w-full object-cover{% if video_mode == 'desktop' %} hidden md:block{% elsif video_mode == 'mobile' %} block md:hidden{% else %}{% endif %}{% unless content_below_image %} absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-full{% endunless %} md:h-full md:absolute md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2"
+    x-intersect:leave="$store.xVideo.pause($el)"
+    x-data="{ isHovered: false }"
+    x-effect="slideActive || $store.xVideo?.pause($el)"
+    @play.capture="$store.xVideo.holdSlider($el, true)"
+    @pause.capture="$store.xVideo.holdSlider($el, false)"
+    @video:state="$store.xVideo.holdSlider($el, $event.detail.playing)"
+    {% if video_type == 'video_select' %}@click.prevent="$store.xVideo.mp4Thumbnail($el, $event)"{% endif %}
+    {% if video_type == 'youtube' %}
+      @click.prevent="$store.xVideo.externalLoad($el, '{{ video_type }}', '{{ video_id }}', false)"
+      {% if content_below_image %}
+        style="padding-bottom: 56.25%"
+      {% endif %}
+    {% endif %}
+    {% if video_type == 'video_select' and content_below_image %}
+      style="padding-bottom: {{ 100.0 | divided_by: video_select_object.aspect_ratio }}%;"
+    {% endif %}
+  >
+    {% if image_cover != blank %}
+      {% # theme-check-disable ImgLazyLoading %}
+      {%- if video_mode == 'desktop' or video_mode == 'mobile' -%}
+        <picture>
+          <source media="{%- if video_mode == 'desktop' -%}(max-width: 767px){%- else -%}(min-width: 768px){%- endif -%}" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+      {%- endif -%}
+      <img
+        srcset="{{ image_cover | image_url: width: 375 }} 375w,
+        {{ image_cover | image_url: width: 450 }} 450w,
+        {{ image_cover | image_url: width: 750 }} 750w,
+        {{ image_cover | image_url: width: 900 }} 900w,
+        {{ image_cover | image_url: width: 1100 }} 1100w,
+        {{ image_cover | image_url: width: 1500 }} 1500w,
+        {{ image_cover | image_url: width: 1780 }} 1780w"
+        sizes="{{ sizes }}"
+        src="{{ image_cover | image_url: width: 1780 }}"
+        alt="{{ image_cover.alt | escape }}"
+        class="object-cover z-10 absolute top-0 left-0 h-full w-full img-thumbnail animate-Xpulse skeleton-image"
+        {% if loading and is_first_block %}
+          loading="eager"
+          fetchpriority="high"
+          decoding="sync"
+        {% else %}
+          loading="lazy"
+        {% endif %}
+        onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
+        width="{{ image_cover.width }}"
+        height="{{ image_cover.height }}"
+        style="object-position:{{ image_cover.presentation.focal_point }};"
+      >
+      {%- if video_mode == 'desktop' or video_mode == 'mobile' -%}
+        </picture>
+      {%- endif -%}
+      {% # theme-check-enable ImgLazyLoading %}
+      {% if video_type == 'video_select' %}
+        {% render 'video-element',
+          video: video_select_object,
+          loading: video_loading,
+          class: 'w-full h-full absolute top-0 left-0 video object-cover',
+          alt: video_select_object.alt,
+          attributes: 'x-on:mouseover="isHovered = true" x-on:mouseleave="isHovered = false" :controls="isHovered"'
+        %}
+        {{ button_play }}{%- render 'video-toggle-button', video_type: video_type -%}
+      {% endif %}
+    {% else %}
+      {% unless video_mode == 'desktop' %}
+        <div class="w-full h-full flex justify-center items-center absolute bg-[#c9c9c9]">
+          <span class="w-20 md:w-40 h-20 md:h-40 flex items-center">
+            {% render 'icon-placeholder', icon: 'icon-image', class: 'text-[#acacac] w-full h-full' %}
+          </span>
+        </div>
+      {% endunless %}
+      {% if video_type == 'youtube' %}
+        {% # theme-check-disable %}
+        <div class="absolute h-full w-full video">
+          <picture>
+            <source type="image/webp" srcset="{{ video_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}">
+            <source type="image/jpeg" srcset="{{ video_id | prepend: 'https://i.ytimg.com/vi/' | append: '/maxresdefault.jpg' }}">
+            <img 
+              src="{{ video_id | prepend: 'https://i.ytimg.com/vi_webp/' | append: '/maxresdefault.webp' }}" 
+              class="w-full h-full object-cover animate-Xpulse skeleton-image" alt="{{ video_alt | escape }}" width="1280" height="890"
+              {% if loading and is_first_block %}
+                loading="eager"
+                fetchpriority="high"
+                decoding="sync"
+              {% else %}
+                loading="lazy"
+              {% endif %}
+              onload="requestAnimationFrame(() => { this.closest('.skeleton-image')?.classList.remove('animate-Xpulse', 'skeleton-image'); });"
+            />
+          </picture>
+        </div>
+        {% # theme-check-enable %}
+        {{ button_play }}{%- render 'video-toggle-button', video_type: video_type -%}
+      {% elsif video_type == 'video_select' %}
+        {% render 'video-element',
+          video: video_select_object,
+          loading: video_loading,
+          controls: true,
+          poster: true,
+          class: 'w-full h-full absolute video',
+          alt: video_select_object.alt,
+          attributes: 'x-on:mouseover="isHovered = true" x-on:mouseleave="isHovered = false" :controls="isHovered"'
+        %}
+        {{ button_play }}{%- render 'video-toggle-button', video_type: video_type -%}
+      {% endif %}
+    {% endif %}
+  </div>
+{% endif %}

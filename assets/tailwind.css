@@ -12,3 +12,16 @@
 @source "../templates";
 @source "../layout";
 @source "../assets";
+
+/* Classes built dynamically in Liquid (promotion block in the product grid) */
+@source inline("col-span-{1,2}");
+@source inline("row-span-{1,2}");
+@source inline("lg:col-span-{1,2,3,4,5}");
+@source inline("lg:row-span-{1,2,3}");
+
+/* Classes built dynamically in Liquid (slideshow), invisible to the source scanner */
+@source inline("{md:,}align-{top,middle,bottom}");
+@source inline("{md:,}float-{left,right,none}");
+@source inline("{md:,lg:,}text-{left,center,right}");
+@source inline("{md:,}justify-center");
+@source inline("{lg:,}justify-{start,center,end}");

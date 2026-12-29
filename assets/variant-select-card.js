@@ -18,10 +18,13 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
         loadingEls: '',
         currentVariant: {},
         cachedResults: [],
+        onClear: null,
         init() {
-          document.addEventListener(`product-card:clear:${productId}`, () => { 
-            this._reloadCardProduct();
-          })
+          this.onClear = () => this._reloadCardProduct();
+          document.addEventListener(`product-card:clear:${productId}`, this.onClear);
+        },
+        destroy() {
+          document.removeEventListener(`product-card:clear:${productId}`, this.onClear);
         },
         _dispatchUpdateVariant(html="") {
           window.requestAnimationFrame(() => {
@@ -207,7 +210,7 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
           }
         },
         _renderCardProductImage(html) {
-          const variantImageSrc = html.getElementById('x-variant-image').dataset.imageUrl;
+          const variantImageSrc = html.getElementById('x-variant-image')?.dataset.imageUrl || '';
           const cardProduct = element.closest('.card-product');
           if (variantImageSrc != '') {
             let media = cardProduct.querySelector(`[media="${variantImageSrc}"]`);
@@ -424,7 +427,7 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
             params = `option_values=${selectedOptionValues.join(',')}&page=${pageParam}`;
           }
           link = `${url.split("?")[0]}?section_id=card-product&${params}`;
-          Alpine.store('xHelper').cancelRequest(`product_card_request:${productId}`);
+          Alpine.store('xHelper').cancelRequest(`product_card_request:${sectionId}:${chooseOption}:${productId}`);
           const render = (html) => {
             callback(html);
           };
@@ -435,7 +438,7 @@ if (!window.XTheme.loadedScript.has('variant-select-card.js')) {
             });
           } else {
             const controller = new AbortController();
-            Alpine.store('xHelper').requestControllers.set(`product_card_request:${productId}`, controller);
+            Alpine.store('xHelper').requestControllers.set(`product_card_request:${sectionId}:${chooseOption}:${productId}`, controller);
             fetch(link, { signal: controller.signal })
               .then((response) => response.text())
               .then((responseText) => {

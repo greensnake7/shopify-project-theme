@@ -10,7 +10,7 @@
 %}
 {%- capture button_play -%}
   <div class="button-play absolute top-1/2 left-1/2{% if enable_video_autoplay %} hidden{% endif %}" aria-hidden="true">
-    <div class="cursor-pointer absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-15 h-15 md:w-15 md:h-15 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transaprent)] bg-opacity-30 disabled:cursor-not-allowed">
+    <div class="cursor-pointer absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-15 h-15 md:w-15 md:h-15 rounded-full pt-5 pb-5 pl-5 pr-5 bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transparent)] bg-opacity-30 disabled:cursor-not-allowed">
       <span class="pointer-events-none duration-200 bg-button-play absolute w-4 h-5 md:w-4 md:h-5 top-1/2 left-1/2 -translate-y-1/2 -translate-x-1/2 text-(--color-primary-button-text)">
         {% render 'icon-media', icon: 'icon-play', class: 'w-full h-full' %}
       </span>
@@ -61,7 +61,7 @@
       {% endif %}
       {% if show_sound_control %}
         {% if is_social_feeds %}
-          <button x-data="{ muted: true }" class="button-sound-control max-w-12 max-h-12 {% if columns_mobile == 1 %}w-12 h-12 pt-4 pb-4 pl-4 pr-4{% else %}w-7.5 h-7.5 pt-2 pb-2 pl-2 pr-2{% endif %} lg:p-0 lg:w-1/5 lg:h-auto lg:aspect-square bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transaprent)] bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-3 cursor-pointer bottom-3" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" aria-label="{{ 'accessibility.sound_control' | t }}">
+          <button x-data="{ muted: true }" class="button-sound-control max-w-12 max-h-12 {% if columns_mobile == 1 %}w-12 h-12 pt-4 pb-4 pl-4 pr-4{% else %}w-7.5 h-7.5 pt-2 pb-2 pl-2 pr-2{% endif %} lg:p-0 lg:w-1/5 lg:h-auto lg:aspect-square bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transparent)] bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-3 cursor-pointer bottom-3" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" aria-label="{{ 'accessibility.sound_control' | t }}">
             <span class="{% if columns_mobile == 1 %}w-4 h-5{% else %}w-auto h-auto{% endif %} lg:w-1/3 lg:h-1/3 text-(--color-primary-button-text)" x-show="muted">
               {% render 'icon-media', icon: 'icon-unmute' %}
             </span>
@@ -70,7 +70,7 @@
             </span>
           </button>
         {% else %}
-          <div tabindex="0" role="button" x-data="{ muted: true }" class="button-sound-control {% if video_looping %} lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300{% endif %} bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transaprent)] bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-2 cursor-pointer w-8.75 h-8.75 md:w-8.5 md:h-8.5{% if section.settings.product_card_position == 'on' and section.settings.video_layout == 'aspect-9/16' %} top-2 {% else %} {% if video_looping %}top-2{% else %}bottom-2{% endif %}{% endif %}" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()" aria-label="{{ 'accessibility.sound_control' | t }}">
+          <div tabindex="0" role="button" x-data="{ muted: true }" class="button-sound-control {% if video_looping %} lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300{% endif %} bg-[color-mix(in_srgb,var(--color-primary-button)_10%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-primary-button)_30%,transparent)] bg-opacity-30 {% if theme_edges_type == 'rounded_corners' %}rounded-[10px] {% endif %}flex items-center justify-center absolute right-2 cursor-pointer w-8.75 h-8.75 md:w-8.5 md:h-8.5{% if section.settings.product_card_position == 'on' and section.settings.video_layout == 'aspect-9/16' %} top-2 {% else %} {% if video_looping %}top-2{% else %}bottom-2{% endif %}{% endif %}" @click.stop="$store.xVideo.toggleMute($el); muted=!muted" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()" aria-label="{{ 'accessibility.sound_control' | t }}">
             <span class="w-4.5 h-4.5 lg:w-4.5 lg:h-4.5 text-(--color-primary-button-text)" x-show="muted">
               {% render 'icon-media', icon: 'icon-unmute' %}
             </span>

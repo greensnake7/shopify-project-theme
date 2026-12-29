@@ -198,7 +198,7 @@
             "id": "error_color",
             "label": "Error",
             "default": "#A94600"
-          },
+          }
         ],
         "role": {
           "text": "text_color",
@@ -1018,7 +1018,7 @@
         "type": "checkbox",
         "id": "search_refined",
         "default": false,
-        "label": "Enable refined search box",
+        "label": "Enable refined search box"
       },
       {
         "type": "select",
@@ -1401,7 +1401,7 @@
         "type": "checkbox",
         "id": "show_atc_button",
         "default": true,
-        "label": "Show Quick add button",
+        "label": "Show Quick add button"
       },
       {
         "type": "select",
@@ -1508,7 +1508,7 @@
         "id": "message_preorder",
         "default": "Ships in 2 weeks",
         "label": "Pre-order message in shopping cart"
-      },
+      }
     ]
   },
   {
@@ -2243,6 +2243,86 @@
           }
         ],
         "default": "everyday"
+      }
+    ]
+  },
+  {
+    "name": "Scroll to top",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "enable_scroll_top_desktop",
+        "default": true,
+        "label": "Enable on desktop"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_scroll_top_mobile",
+        "default": false,
+        "label": "Enable on mobile"
+      },
+      {
+        "type": "select",
+        "id": "scroll_top_visibility",
+        "options": [
+          {
+            "value": "always",
+            "label": "Always"
+          },
+          {
+            "value": "scroll_up",
+            "label": "On scroll up"
+          }
+        ],
+        "default": "always",
+        "label": "Show button"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_background_scroll_top",
+        "default": true,
+        "label": "Show background color"
+      },
+      {
+        "type": "html",
+        "id": "svg_code_scroll_top",
+        "label": "Custom icon (SVG code)"
+      },
+      {
+        "type": "select",
+        "id": "position_scroll_top",
+        "options": [
+          {
+            "value": "left",
+            "label": "Left"
+          },
+          {
+            "value": "right",
+            "label": "Right"
+          }
+        ],
+        "default": "right",
+        "label": "Position"
+      },
+      {
+        "type": "range",
+        "id": "position_scroll",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "%",
+        "label": "Desktop vertical position",
+        "default": 10
+      },
+      {
+        "type": "range",
+        "id": "position_scroll_mobile",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "%",
+        "label": "Mobile vertical position",
+        "default": 10
       }
     ]
   },

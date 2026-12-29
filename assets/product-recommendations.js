@@ -31,7 +31,7 @@ if (!window.XTheme.loadedScript.has('product-recommendations.js')) {
                 this.listOfUpsellProducts = [...newUpsellProducts, ...this.listOfUpsellProducts];
       
                 for (let index = 0; index < this.listOfUpsellProducts.length; index++) {
-                  if (this.productCount >= maxItems) {s
+                  if (this.productCount >= maxItems) {
                     break;
                   }
                   

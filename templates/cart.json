@@ -10,7 +10,23 @@
 {
   "sections": {
     "main": {
-      "type": "cart",
+      "type": "main-cart",
+      "blocks": {
+        "subtotal": {
+          "type": "subtotal",
+          "settings": {}
+        },
+        "buttons": {
+          "type": "buttons",
+          "settings": {
+            "show_dynamic_checkout": true
+          }
+        }
+      },
+      "block_order": [
+        "subtotal",
+        "buttons"
+      ],
       "settings": {}
     }
   },
