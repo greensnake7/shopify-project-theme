@@ -353,7 +353,7 @@ button.button-text-link::before {
   bottom: 0;
   width: 100%;
   height: 2px;
-  background-color: var(--color-link);
+  background-color: currentColor;
   transition: all ease 0.4s;
 }
 .button.button-text-link::after,
@@ -903,8 +903,20 @@ a.effect-inline, button.effect-inline {
 .image-treatment-overlay {
   background: var(--image-treatment-overlay);
 }
+/* Text placed on an image overlay: remaps the scheme colors so nested headings, rich text and links follow it */
 .image-treatment-text {
+  --color-heading: var(--image-treatment-text);
+  --color-text: var(--image-treatment-text);
+  --color-link: var(--image-treatment-text);
   color: var(--image-treatment-text);
+}
+@media (min-width: 768px) {
+  .md\:image-treatment-text {
+    --color-heading: var(--image-treatment-text);
+    --color-text: var(--image-treatment-text);
+    --color-link: var(--image-treatment-text);
+    color: var(--image-treatment-text);
+  }
 }
 @media (min-width: 768px) {
   .filter-aside .filter-aside\:md\:hidden {

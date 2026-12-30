@@ -118,7 +118,7 @@
   {%- endif -%}
 </div>
 {%- if has_text or block.settings.button_label != blank -%}
-  <div class="mg-media__content text-{{ block.settings.text_align }}{% if overlay and has_media %} mg-media__content--on-image{% endif %}">
+  <div class="mg-media__content text-{{ block.settings.text_align }}{% if overlay and has_media %} image-treatment-text{% endif %}">
     {%- if block.settings.custom_icon != blank -%}
       <span class="mg-media__icon" style="--mg-icon-size: {{ block.settings.icon_size }}px;" aria-hidden="true">
         {{- block.settings.custom_icon -}}

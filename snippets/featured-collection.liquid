@@ -284,7 +284,7 @@
               {%- endif -%}
             </div>
             {%- if block.settings.heading != blank or block.settings.content != blank or block.settings.button_label != blank -%}
-              <div class="fc-promotion-content text-{{ block.settings.content_alignment }}{% if text_overlay %} absolute top-0 left-0 w-full h-full z-20 p-5 overflow-hidden pointer-events-none{% else %} pt-5{% endif %}"{% if text_overlay %} style="justify-content: {{ content_position }};"{% endif %}>
+              <div class="fc-promotion-content text-{{ block.settings.content_alignment }}{% if text_overlay %} absolute top-0 left-0 w-full h-full z-20 p-5 overflow-hidden pointer-events-none image-treatment-text{% else %} pt-5{% endif %}"{% if text_overlay %} style="justify-content: {{ content_position }};"{% endif %}>
                 {%- if block.settings.heading != blank -%}
                   {%- assign promotion_heading_class = 'x-heading block p-break-words ' | append: block.settings.heading_style -%}
                   <div>

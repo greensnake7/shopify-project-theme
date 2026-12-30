@@ -10,6 +10,11 @@
     }
   {% endif %}
   {% if section.settings.sticky_header == "scroll-up" %}
+    {%- comment -%} The transform on #x-header-container traps the dropdown menu, so the header itself must sit above the sections below {%- endcomment -%}
+    .section-header {
+      position: relative;
+      z-index: 60;
+    }
     .section-header:has(#x-header-container.is-sticky) {
       position: sticky;
       z-index: 60;

@@ -220,7 +220,7 @@
                       {% else %}
                         role="link" aria-disabled="true"
                       {% endif %}
-                      class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{% else %} button-solid{% endif %} text-center pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
+                      class="button{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{{ text_class }}{% else %} button-solid{% endif %} text-center pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% if button_link == blank %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endif %}"
                     >
                       {% render 'button-label', button_label: block.settings.button_label, show_button_style: button_style %}
                     </a>

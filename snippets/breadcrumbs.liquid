@@ -2,7 +2,7 @@
   assign icon_breadcrumbs = settings.breadcrumbs_separator
 %}
 {% if show_below_title %}
-  <div class="{{ text_alignment }} w-full pt-5 pb-3.5 text-(--color-text) breadcrumb-below-title">
+  <div class="{{ text_alignment }} w-full pt-5 pb-3.5 text-(--color-text) breadcrumb-below-title{{ color_breadcrumb }}">
     <div class="md:pl-0 md:pr-0">
       {% unless template.name == 'index' or template.name == 'cart' %}
         <div class="block" role="navigation" aria-label="{{ 'accessibility.breadcrumb' | t }}">

@@ -462,6 +462,16 @@
           if subheading_class == 'subheading'
             assign subheading_class = 'x-subheading'
           endif
+          assign overlay_text_class = ''
+          if block.type == 'slide'
+            assign overlay_text_class = ' image-treatment-text'
+            if block.settings.enable_bakground and block.settings.content_background_type == 'solid'
+              assign overlay_text_class = ''
+            elsif content_below_image
+              assign overlay_text_class = ' md:image-treatment-text'
+            endif
+          endif
+          assign heading_class = heading_class | append: overlay_text_class
           assign button_link = block.settings.button_link_1
           assign button_style = block.settings.show_button_style_1
           assign product_count = block.settings.list_products.count
@@ -486,7 +496,7 @@
         {%- comment -%} Shared by slide, slide_text and three_fold {%- endcomment -%}
         {%- capture slide_text_content -%}
           {%- if block.settings.subheading != blank -%}
-            <p class="{{ subheading_class }} sub-heading-{{ block.id }} p-break-words">{{ subheading }}</p>
+            <p class="{{ subheading_class }} sub-heading-{{ block.id }} p-break-words{{ overlay_text_class }}">{{ subheading }}</p>
           {%- endif -%}
           {%- if block.settings.heading != blank -%}
             {% render 'heading-highlight',
@@ -500,14 +510,14 @@
             %}
           {%- endif -%}
           {%- if block.settings.text != blank -%}
-            <div class="p-break-words pointer-events-auto rte p2 rte-flush">
+            <div class="p-break-words pointer-events-auto rte p2 rte-flush{{ overlay_text_class }}">
               {{ block.settings.text }}
             </div>
           {%- endif -%}
           {%- if has_button -%}
             <div{% if has_text %} class="content-spacing-before-cta"{% endif %}>
               <div class="pointer-events-auto inline-flex flex-wrap gap-y-3 p-break-words gap-x-3 md:justify-{{ position[1] }} justify-{{ alignment_mobile }}" {{ block.shopify_attributes }}>
-                <a{% if button_link %} href="{{ button_link }}"{% if block.settings.open_new_window_button %} target="_blank"{% endif %}{% else %} role="link" aria-disabled="true"{% endif %} class="button button--{{ block.id }}{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link {% else %} button-solid{% endif %} border empty:hidden pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% unless button_link %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endunless %}">
+                <a{% if button_link %} href="{{ button_link }}"{% if block.settings.open_new_window_button %} target="_blank"{% endif %}{% else %} role="link" aria-disabled="true"{% endif %} class="button button--{{ block.id }}{% if button_style == 'secondary' %} button-outline{% elsif button_style == 'text-link' %} button-text-link{{ overlay_text_class }}{% else %} button-solid{% endif %} border empty:hidden pl-6 pr-6 lg:pl-9 lg:pr-9 pt-2.5 pb-2.5 md:pt-3 md:pb-3{% unless button_link %} hover:cursor-not-allowed disable-btn-animation opacity-70{% endunless %}">
                   {% render 'button-label', button_label: block.settings.button_label_1, show_button_style: button_style %}
                 </a>
               </div>
@@ -680,7 +690,7 @@
                       {% if block.settings.list_products != blank %}
                         <div class="border-t{% if has_button %} content-spacing-before-group{% elsif has_text %} content-spacing-before-related{% endif %} pt-4 pointer-events-auto">
                           {% if block.settings.text_product != blank %}
-                            <p class="mb-2 md:mb-4">{{ block.settings.text_product }}</p>
+                            <p class="mb-2 md:mb-4{{ overlay_text_class }}">{{ block.settings.text_product }}</p>
                           {% endif %}
                           <div class="ltr flex{% if product_count != 1 %} md:block{% endif %} justify-{{ alignment_mobile }} md:justify-{{ alignment }}">
                             <div {% if product_count > 1 %}x-data="{ prev: false, next: true}"{% endif %} class="slideshow-scroll-product relative{% if product_count > 1 %} pl-4 pr-4 md:pl-0 md:pr-0{% endif %}">
