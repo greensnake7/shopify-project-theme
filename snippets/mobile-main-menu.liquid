@@ -1,7 +1,5 @@
 {% liquid
-  if section.settings.enable_highlight
-    assign menus = section.settings.menus | newline_to_br | strip_newlines | split: '<br />'
-  endif
+  assign menus = section.settings.menus | newline_to_br | strip_newlines | split: '<br />'
   if start_level == 0 
     assign sub_menus = section.settings.applied_menus | newline_to_br | strip_newlines | split: '<br />'
     assign list_sub_menu = sub_menus | join: '||' | prepend: '||' | append: '||' | escape

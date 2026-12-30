@@ -9,7 +9,7 @@
         <path fill="none" stroke="var(--color-highlight)" vector-effect="non-scaling-stroke" stroke-width="1px" d="M139.989 39.4C90.6978 39.0613 -6.15681 33.812 0.751102 15.524C1.11063 11.46 10.6805 2.82397 46.0835 0.791969C43.9248 0.791969 186.4 -4.28803 186.4 22.128C186.4 22.636 176.686 40.4159 81.7024 32.7959" />
       </svg>
     </span>
-  {% else %}
+  {% elsif highlight_type != "font_highlight" %}
     <svg aria-hidden="true" class="svg-highlight svg-star opacity-0 svg-highlight-{{ section_id }} absolute -top-1 -left-2" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M6.54054 5.87135L5.99035 4L5.35328 5.87135L3.5 6.52437L5.35328 7.19688L5.99035 9L6.63707 7.19688L8.5 6.52437L6.54054 5.87135Z" stroke="var(--color-highlight)" stroke-width="2"/>
     </svg>
@@ -23,7 +23,7 @@
 {% endcapture %}
 
 <span 
-  class="highlight relative inline-block" 
+  class="highlight relative inline-block{% if highlight_type == "font_highlight" %} hl-font svg-highlight-{{ section_id }}{% endif %}" 
   x-data="{ isIntersecting: false }" 
   x-intersect.once="isIntersecting = true"
   :class="isIntersecting && 'highlight-anm-start'"

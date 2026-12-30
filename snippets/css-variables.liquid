@@ -18,6 +18,7 @@
 %}
 {%- render 'typography-sizes' -%}
 {% style %}
+  {{ settings.heading_highlight_font | font_face: font_display: 'swap' }}
   :root,
   *:before {
     --font-size-h1-desktop:calc(max(10, var(--text-size-h1-desktop)) * 1px);
