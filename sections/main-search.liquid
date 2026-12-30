@@ -57,10 +57,11 @@
   </div>
   {% if search.performed %}
     <p id="SearchResultsSummary" class="text-center mt-5 p-break-words" role="status">
+      {%- assign escaped_terms = search.terms | escape -%}
       {%- if search.results_count == 0 -%}
-        {{ 'search.no_results_html' | t: terms: search.terms }}
+        {{ 'search.no_results_html' | t: terms: escaped_terms }}
       {%- else -%}
-        {{ 'search.results_for_html' | t: terms: search.terms, count: search.results_count }}
+        {{ 'search.results_for_html' | t: terms: escaped_terms, count: search.results_count }}
       {%- endif -%}
     </p>
   {% endif %}
@@ -115,7 +116,7 @@
           enable_collection_count: section.settings.enable_collection_count
         %}
         <div id="ProductCount" class="hidden" data-total-count="{{ search.results_count }}">
-          {{- search.results_count }} {% if search.results_count <= 1 %}result{% else %}results{% endif -%}
+          {{- 'facets.result_count' | t: count: search.results_count -}}
         </div>
       </div>
       <div
@@ -136,8 +137,9 @@
               <div id="product-grid">
                 {% if search.filters != blank %}
                   <p class="text-center">
-                    No results found<br>
-                    Use fewer filters or <a class="text-(--color-link)" href="{{ routes.search_url }}?q={{ search.terms | url_encode }}" data-no-instant>remove all</a>
+                    {{ 'search.no_results' | t }}<br>
+                    {%- capture clear_link -%}<a class="text-(--color-link)" href="{{ routes.search_url }}?q={{ search.terms | url_encode }}" data-no-instant>{{ 'facets.remove_all' | t }}</a>{%- endcapture -%}
+              {{ 'facets.use_fewer_filters_html' | t: link: clear_link }}
                   </p>
                 {% endif %}
                 <div class="hidden" id="perpage-collection"></div>
@@ -183,14 +185,14 @@
                       {% when 'page' %}
                         <div class="h-full w-full">
                           <div class="pt-10 pb-7 pl-7 pr-7 w-full h-full bg-(--color-background-secondary) relative{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
-                            <span class="absolute top-2 left-2 z-10 px-2 py-1 text-normal uppercase bg-(--color-label-background) text-(--color-label-text){% if settings.edges_type == 'rounded_corners' %} rounded{% endif %}">Page</span>
+                            <span class="absolute top-2 left-2 z-10 px-2 py-1 text-normal uppercase bg-(--color-label-background) text-(--color-label-text){% if settings.edges_type == 'rounded_corners' %} rounded{% endif %}">{{ 'search.page_badge' | t }}</span>
                             <p class="p-break-words line-clamp-3 mb-2 text-(--color-heading)">
                               <a href="{{ item.url }}" class="h5 disable-effect hover:text-(--color-link) text-(--color-heading)">
                                 {{ item.title | truncate: 50 | escape }}
                               </a>
                             </p>
                             <div class="line-clamp-2">{{ item.content | strip_html }}</div>
-                            <p class="mt-2 text-normal tracking-wider p-break-words">on {{ item.published_at | time_tag: format: 'date' }}</p>
+                            <p class="mt-2 text-normal tracking-wider p-break-words">{% assign published_date = item.published_at | time_tag: format: 'date' %}{{ 'blog.published_on_html' | t: date: published_date }}</p>
                           </div>
                         </div>
                     {% endcase %}

@@ -156,11 +156,11 @@
                             {% elsif form.posted_successfully? %}
                               aria-describedby="Newsletter-success--{{ section.id }}"
                             {% endif %}
-                            placeholder="Email"
+                            placeholder="{{ 'customer.email' | t }}"
                             required
                           >
                           <label class="absolute top-1/2 left-2.5 -translate-y-1/2 pointer-events-none input_focus:text-normal input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:text-normal" for="NewsletterForm--{{ section.id }}">
-                            Email
+                            {{ 'customer.email' | t }}
                           </label>
                         </div>
                         <div class="ml-1 border-b-2 border-current">
@@ -178,7 +178,7 @@
                       {%- if form.posted_successfully? -%}
                         <div class="flex items-center text-left pl-4 pr-4 pt-3 pb-3 mt-4 bg-[color-mix(in_srgb,var(--color-success)_20%,transparent)] focus:outline-none{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}" id="Newsletter-success--{{ section.id }}" tabindex="-1" autofocus>
                           <span class="inline-block w-4 h-4 mr-2 text-(--color-success) fill-current">{% render 'icon-alls', icon: 'icon-success' %}</span>
-                          <p class="flex-1">Thanks for subscribing</p>
+                          <p class="flex-1">{{ 'newsletter.success' | t }}</p>
                         </div>
                       {%- endif -%}
                     {%- endform -%}

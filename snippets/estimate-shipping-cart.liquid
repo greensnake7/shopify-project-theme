@@ -266,7 +266,7 @@
   <input
     class="hidden cart-edt-properties-{{ product.id }} cart-edt-properties-{{ product.selected_or_first_available_variant.id }} cart-edt-{{ section.id }}"
     name="properties[{{ name_edt }}]"
-    x-init="$store.xEstimateDelivery.calculateCutOffTime($el, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, `hours`, `minutes`, '{{ settings.cutoff_calculation_type }}', 'Days', 'Day', 'hour', 'minute', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}')"
+    x-init="$store.xEstimateDelivery.calculateCutOffTime($el, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, {{ 'date_time.units.hours' | t | json | escape }}, {{ 'date_time.units.minutes' | t | json | escape }}, '{{ settings.cutoff_calculation_type }}', {{ 'date_time.units.days' | t | json | escape }}, {{ 'date_time.units.day' | t | json | escape }}, {{ 'date_time.units.hour' | t | json | escape }}, {{ 'date_time.units.minute' | t | json | escape }}, '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}')"
     value="{{ message | replace: 'earliest_delivery_date', min_date_string | replace: 'latest_delivery_date', max_date_string | strip_html }}"
     aria-hidden="true"
     {% if product_form_id != blank %}

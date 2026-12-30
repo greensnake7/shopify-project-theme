@@ -97,7 +97,7 @@
                 "
               >
                 {%- unless is_single -%}
-                  <option selected disabled>Choose options</option>
+                  <option selected disabled>{{ 'products.product.choose_options' | t }}</option>
                 {%- endunless -%}
                 {%- for value in option.values -%}
                   <option
@@ -105,7 +105,7 @@
                     data-option-value-id="{{ value.id }}"
                     {% if is_single %}selected{% endif %}
                   >
-                    {{- value | escape }}{% unless value.available %} - Unavailable{% endunless -%}
+                    {{- value | escape }}{% unless value.available %} - {{ 'products.product.unavailable' | t }}{% endunless -%}
                   </option>
                 {%- endfor -%}
               </select>

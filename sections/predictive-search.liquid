@@ -21,7 +21,7 @@
           <div class="predictive-search-results-list search-result-query-and-page flex {% if settings.search_style == 'carousel' %}flex-row{% else %}flex-col{% endif %} pb-6 gap-6">
             {%- if predictive_search.resources.queries.size > 0 -%}
               <div class="query-and-page-content flex-1 flex flex-col pl-3 pr-3 lg:pl-6 lg:pr-6">
-                <h5 id="predictive-search-queries" class="predictive-search-heading pb-5 px-3">Suggestions</h5>
+                <h5 id="predictive-search-queries" class="predictive-search-heading pb-5 px-3">{{ 'search.suggestions' | t }}</h5>
                 <ul id="predictive-search-results-queries-list" class="predictive-result-item predictive-search-results-list flex flex-wrap gap-5" role="group" aria-labelledby="predictive-search-queries">
                   {%- for query in predictive_search.resources.queries -%}
                     <li id="predictive-search-option-query-{{ forloop.index }}" class="predictive-search__list-item" role="option" aria-selected="false">
@@ -35,7 +35,7 @@
             {%- endif -%}
             {%- if results_size > 0 and predictive_search.resources.pages.size > 0 -%}
               <div class="query-and-page-content flex-1 flex flex-col pl-3 pr-3 lg:pl-6 lg:pr-6">
-                <h5 id="predictive-search-pages" class="predictive-search-heading pb-5 px-3">Pages</h5>
+                <h5 id="predictive-search-pages" class="predictive-search-heading pb-5 px-3">{{ 'search.pages' | t }}</h5>
                 <div class="predictive-result-item gap-5 flex flex-wrap">
                   {%- for page in predictive_search.resources.pages -%} 
                     <div class="inline-block rounded-(--edges-radius)">
@@ -64,7 +64,7 @@
               endif
             %}
             <div class="pl-3 pr-3 lg:pl-6 lg:pr-6 pb-6">
-              <h5 id="predictive-search-products" class="predictive-search-heading pb-5 px-3">Products</h5>
+              <h5 id="predictive-search-products" class="predictive-search-heading pb-5 px-3">{{ 'search.products' | t }}</h5>
               <div id="predictive-search-products-{{ section.id }}" class="splide visible overflow-hidden" x-show="openResults"
                 {% if enable_desktop_slider or swiper_on_mobile %}
                   x-intersect.once.margin.200px='$store.xSplide.load($el, {
@@ -103,11 +103,11 @@
                 {% if enable_desktop_slider %}
                   <div class="splide__arrows hidden md:block order-2">
                     <button type="button" class="splide__arrow splide__arrow--prev button-arrow pt-3 pb-3 pr-3 pl-3 rounded-full z-10 w-11 h-11 border border-solid disabled:cursor-not-allowed disabled:opacity-30 hidden md:block md:absolute md:top-1/2 md:-mt-6 md:left-0 md:duration-200 hover:opacity-100 md:transition-all md:ease-in-out md:-translate-x-full">
-                      <span class="hidden">Previous slide</span>
+                      <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
                       {% render 'icon-alls', icon: 'chevron-right' %}
                     </button>
                     <button type="button" class="splide__arrow splide__arrow--next button-arrow pt-3 pb-3 pr-3 pl-3 rounded-full z-10 w-11 h-11 border border-solid disabled:cursor-not-allowed disabled:opacity-30 hidden md:block md:absolute md:top-1/2 md:-mt-6 md:right-0 md:duration-200 hover:opacity-100 md:transition-all md:ease-in-out md:translate-x-full">
-                      <span class="hidden">Next slide</span>
+                      <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
                       {% render 'icon-alls', icon: 'chevron-right' %}
                     </button>
                   </div>
@@ -167,7 +167,7 @@
               endif
             %}
             <div class="pl-3 pr-3 lg:pl-6 lg:pr-6 pb-6">
-              <h5 id="predictive-search-collections" class="predictive-search-heading pb-5 px-3">Collections</h5>
+              <h5 id="predictive-search-collections" class="predictive-search-heading pb-5 px-3">{{ 'search.collections' | t }}</h5>
               <div id="predictive-search-collections-{{ section.id }}" class="splide visible overflow-hidden" x-show="openResults"
                 {% if enable_desktop_slider or swiper_on_mobile %}
                   x-intersect.once.margin.200px='$store.xSplide.load($el, {
@@ -206,11 +206,11 @@
                 {% if enable_desktop_slider %}
                   <div class="splide__arrows hidden md:block order-2">
                     <button type="button" class="splide__arrow splide__arrow--prev button-arrow pt-3 pb-3 pr-3 pl-3 rounded-full z-10 w-11 h-11 border border-solid disabled:cursor-not-allowed disabled:opacity-30 hidden md:block md:absolute md:top-1/2 md:-mt-6 md:left-0 md:duration-200 hover:opacity-100 md:transition-all md:ease-in-out md:-translate-x-full">
-                      <span class="hidden">Previous slide</span>
+                      <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
                       {% render 'icon-alls', icon: 'chevron-right' %}
                     </button>
                     <button type="button" class="splide__arrow splide__arrow--next button-arrow pt-3 pb-3 pr-3 pl-3 rounded-full z-10 w-11 h-11 border border-solid disabled:cursor-not-allowed disabled:opacity-30 hidden md:block md:absolute md:top-1/2 md:-mt-6 md:right-0 md:duration-200 hover:opacity-100 md:transition-all md:ease-in-out md:translate-x-full">
-                      <span class="hidden">Next slide</span>
+                      <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
                       {% render 'icon-alls', icon: 'chevron-right' %}
                     </button>
                   </div>
@@ -264,7 +264,7 @@
               endif
             %}
             <div class="pl-3 pr-3 lg:pl-6 lg:pr-6 pb-6">
-              <h5 id="predictive-search-articles" class="predictive-search-heading pb-5 px-3">Articles</h5>
+              <h5 id="predictive-search-articles" class="predictive-search-heading pb-5 px-3">{{ 'search.articles' | t }}</h5>
               <div id="predictive-search-collections-{{ section.id }}" class="splide visible overflow-hidden" x-show="openResults"
                 {% if enable_desktop_slider or swiper_on_mobile %}
                   x-intersect.once.margin.200px='$store.xSplide.load($el, {
@@ -303,11 +303,11 @@
                 {% if enable_desktop_slider %}
                   <div class="splide__arrows hidden md:block order-2">
                     <button type="button" class="splide__arrow splide__arrow--prev button-arrow pt-3 pb-3 pr-3 pl-3 rounded-full z-10 w-11 h-11 border border-solid disabled:cursor-not-allowed disabled:opacity-30 hidden md:block md:absolute md:top-1/2 md:-mt-6 md:left-0 md:duration-200 hover:opacity-100 md:transition-all md:ease-in-out md:-translate-x-full">
-                      <span class="hidden">Previous slide</span>
+                      <span class="hidden">{{ 'accessibility.previous_slide' | t }}</span>
                       {% render 'icon-alls', icon: 'chevron-right' %}
                     </button>
                     <button type="button" class="splide__arrow splide__arrow--next button-arrow pt-3 pb-3 pr-3 pl-3 rounded-full z-10 w-11 h-11 border border-solid disabled:cursor-not-allowed disabled:opacity-30 hidden md:block md:absolute md:top-1/2 md:-mt-6 md:right-0 md:duration-200 hover:opacity-100 md:transition-all md:ease-in-out md:translate-x-full">
-                      <span class="hidden">Next slide</span>
+                      <span class="hidden">{{ 'accessibility.next_slide' | t }}</span>
                       {% render 'icon-alls', icon: 'chevron-right' %}
                     </button>
                   </div>
@@ -349,14 +349,14 @@
           {%- endif -%}
         {%- else -%} 
           <div class="text-center pt-5 pb-5 pl-5 pr-5" data-predictive-search-live-region-count-value>
-            No results found for "{{ predictive_search.terms }}"
+            {{ 'search.no_results_for' | t: terms: predictive_search.terms }}
           </div>
         {%- endif -%}
       </div>
     </div>
     {% if settings.search_show_view_more and results_size > 0 %}
       <button type="submit" class="background-header pt-6 pl-6 pr-6 border-solid rounded-none inline-block cursor-pointer hover-text-link text-center w-full text-current border-t">
-        View all results
+        {{ 'search.view_all' | t }}
       </button>
     {%- endif -%}
   </div>

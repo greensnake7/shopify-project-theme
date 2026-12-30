@@ -29,7 +29,7 @@
     endif
   endif 
 
-  assign message_preorder = 'This product is pre-ordered'
+  assign message_preorder = 'products.product.pre_order_message' | t
   if settings.message_preorder != blank
     assign message_preorder = settings.message_preorder
   endif 
@@ -196,9 +196,9 @@
               <span :class="loading && 'opacity-0'" class="block">
                 {% if layout == 'horizontal' %}
                   {%- if variant_available == false -%}
-                    {%- assign button_label = 'Sold out' -%}
+                    {%- assign button_label = 'products.product.sold_out' | t -%}
                   {%- else -%}
-                    {%- assign button_label = 'Add to cart' -%}
+                    {%- assign button_label = 'products.product.add_to_cart' | t -%}
                   {%- endif -%}
                   {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                 {% else %}
@@ -226,7 +226,7 @@
           >
             <span>
               {% if layout == 'horizontal' %}
-                {%- assign button_label = 'Choose options' -%}
+                {%- assign button_label = 'products.product.choose_options' | t -%}
                 {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
               {% else %}
                 {% render 'icon-alls', icon: 'icon-add-complementary' %}

@@ -28,7 +28,7 @@ if (!window.XTheme.loadedScript.has('recently-viewed-tab.js')) {
           return html.getElementById(`x-pr-recent-${sectionId}`);
         },
         clearStory() {
-          if (!confirm('Are you sure you want to clear your recently viewed products?')) return false;
+          if (!confirm(window.XTheme.clear_history_confirm)) return false;
           localStorage.removeItem('recently-viewed');
           return true;
         }

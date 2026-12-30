@@ -41,7 +41,8 @@
   assign card_image = custom_image | default: card_collection.featured_image
   assign card_title = custom_title
   if card_title == blank
-    assign card_title = card_collection.title | default: 'Collection title'
+    assign default_title = 'collections.onboarding_title' | t
+    assign card_title = card_collection.title | default: default_title
   endif
 -%}
 {%- capture card_content -%}
@@ -52,7 +53,7 @@
       </p>
       {%- if show_item_count and card_collection != blank -%}
         <p class="mt-1{% if count_style != blank %} {{ count_style }}{% endif %}">
-          {{- card_collection.all_products_count }} {% if card_collection.all_products_count == 1 %}item{% else %}items{% endif -%}
+          {{- 'collections.item_count' | t: count: card_collection.all_products_count -}}
         </p>
       {%- endif -%}
     </div>

@@ -58,9 +58,9 @@
                 <span class="w-4 h-3 mr-2 ml-5">
                   {% render 'icon-alls', icon: 'icon-filter' %}
                 </span>
-                <span class="pr-5 pt-2 pb-2{% if enable_sorting %} hidden md:block{% endif %}" tabindex="-1">Show filter</span>
+                <span class="pr-5 pt-2 pb-2{% if enable_sorting %} hidden md:block{% endif %}" tabindex="-1">{{ 'facets.show_filter' | t }}</span>
                 {% if enable_sorting %}
-                  <span class="pr-5 pt-2 pb-2 md:hidden" tabindex="-1">Filter and sort</span>
+                  <span class="pr-5 pt-2 pb-2 md:hidden" tabindex="-1">{{ 'facets.filter_and_sort' | t }}</span>
                 {% endif %}
               </button>
               {% if filter_type != 'drawer' %}
@@ -72,8 +72,8 @@
                     {% render 'icon-alls', icon: 'icon-filter' %}
                   </span>
                   <span class="pr-5 pt-2 pb-2" tabindex="-1">
-                    <span x-show="showFilterAside">Hide filter</span>
-                    <span x-show="!showFilterAside">Show filter</span>
+                    <span x-show="showFilterAside">{{ 'facets.hide_filter' | t }}</span>
+                    <span x-show="!showFilterAside">{{ 'facets.show_filter' | t }}</span>
                   </span>
                 </button>
               {% endif %}
@@ -83,11 +83,11 @@
             <p id="ProductCount_header" class="hidden md:block pl-4 border-solid border-l w-max">
               {% if search_page %}
                 {%- if result_size != nil -%}
-                  {% if result_size <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
+                  {{ 'facets.result_count' | t: count: result_size }}
                 {%- elsif results.products_count == results.all_products_count -%}
-                  {% if product_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
+                  {{ 'facets.product_count' | t: count: results.products_count }}
                 {%- else -%}
-                  {% if product_count <= 1 %}{{ results.products_count }} of {{ results.all_products_count }} product{% else %}{{ results.products_count }} of {{ results.all_products_count }} products{% endif %}
+                  {{ 'facets.product_count_of' | t: product_count: results.products_count, count: results.all_products_count }}
                 {%- endif -%}
               {% else %}
                 {% liquid               
@@ -95,9 +95,9 @@
                   assign all_products_count = collection.all_products_count
                 %}
                 {%- if product_count == all_products_count -%}
-                  {% if product_count <= 1 %}{{ product_count }} product{% else %}{{ product_count }} products{% endif %}
+                  {{ 'facets.product_count' | t: count: product_count }}
                 {%- else -%}
-                  {% if product_count <= 1 %}{{ product_count }} of {{ all_products_count }} product{% else %}{{ product_count }} of {{ all_products_count }} products{% endif %}
+                  {{ 'facets.product_count_of' | t: product_count: product_count, count: all_products_count }}
                 {%- endif -%}
               {% endif %}
             </p>
@@ -108,7 +108,7 @@
             {%- if enable_sorting -%}
               <div class="{% if enable_filtering and show_filter %}hidden{% else %}flex{% endif %} md:flex items-center bg-(--color-background-secondary) rounded-(--border-radius)">
                 <p class="whitespace-nowrap ml-2">
-                  Sort by:
+                  {{ 'facets.sort_by' | t }}
                 </p>
                 <div class="flex relative ml-1 x-theme">
                   {%- assign sort_by = results.sort_by | default: results.default_sort_by -%}
@@ -135,11 +135,11 @@
             <p id="ProductCount_header" class="md:hidden w-max pr-4">
               {% if search_page %}
                 {%- if result_size != nil -%}
-                  {% if result_size <= 1 %}{{ result_size }} result{% else %}{{ result_size }} results{% endif %}
+                  {{ 'facets.result_count' | t: count: result_size }}
                 {%- elsif results.products_count == results.all_products_count -%}
-                  {% if product_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
+                  {{ 'facets.product_count' | t: count: results.products_count }}
                 {%- else -%}
-                  {% if product_count <= 1 %}{{ results.products_count }} of {{ results.all_products_count }} product{% else %}{{ results.products_count }} of {{ results.all_products_count }} products{% endif %}
+                  {{ 'facets.product_count_of' | t: product_count: results.products_count, count: results.all_products_count }}
                 {%- endif -%}
               {% else %}
                 {% liquid               
@@ -147,9 +147,9 @@
                   assign all_products_count = collection.all_products_count
                 %}
                 {%- if product_count == all_products_count -%}
-                  {% if product_count <= 1 %}{{ product_count }} product{% else %}{{ product_count }} products{% endif %}
+                  {{ 'facets.product_count' | t: count: product_count }}
                 {%- else -%}
-                  {% if product_count <= 1 %}{{ product_count }} of {{ all_products_count }} product{% else %}{{ product_count }} of {{ all_products_count }} products{% endif %}
+                  {{ 'facets.product_count_of' | t: product_count: product_count, count: all_products_count }}
                 {%- endif -%}
               {% endif %}
             </p>
@@ -217,7 +217,7 @@
           {%- endfor -%}
           <li class="flex items-center type-aside:hidden ml-2 md:ml-4">
             <button @click.prevent="removeFilter(`{{ results_url }}`)" class="cursor-pointer hover-text-link underline underline-offset-2">
-              <span>Clear all</span>
+              <span>{{ 'facets.clear_all' | t }}</span>
             </button>
           </li>
         </ul>
@@ -239,15 +239,15 @@
                   <div data-active-filter-tag>
                     {% if active_filters_html contains 'active-filter-control' %}
                       <div class="flex justify-between pb-3 border-b">
-                        <p class="p3 text-(--color-heading) font-semibold">Filter</p>
+                        <p class="p3 text-(--color-heading) font-semibold">{{ 'facets.filter' | t }}</p>
                         <button @click.prevent="removeFilter(`{{ results_url }}`)" class="cursor-pointer hover-text-link underline underline-offset-2">
-                          <span>Clear all</span>
+                          <span>{{ 'facets.clear_all' | t }}</span>
                         </button>
                       </div>
                       {{ active_filters_html }}
                     {% else %}
                       <div class="flex justify-between pb-3 border-b">
-                        <p class="p3 text-(--color-heading) font-semibold">Filter</p>
+                        <p class="p3 text-(--color-heading) font-semibold">{{ 'facets.filter' | t }}</p>
                       </div>
                     {% endif %}
                   </div>
@@ -328,17 +328,17 @@
         </button>
         <div class="md:hidden pb-5 ml-5 mr-5 pt-5">
           {%- unless results.filters == empty -%}
-            <p class="font-semibold p1 mb-2" tabindex="-1">Filter and sort</p>
+            <p class="font-semibold p1 mb-2" tabindex="-1">{{ 'facets.filter_and_sort' | t }}</p>
           {%- endunless -%}
           <div>
             {%- if section.settings.enable_collection_count -%}
               <p id="ProductCountDrawer" class="md:border-l md:border-solid">
                 {%- if results.results_count -%}
-                  {% if results.results_count <= 1 %}{{ results.results_count }} result{% else %}{{ results.results_count }} results{% endif %}
+                  {{ 'facets.result_count' | t: count: results.results_count }}
                 {%- elsif results.products_count == results.all_products_count -%}
-                  {% if results.products_count <= 1 %}{{ results.products_count }} product{% else %}{{ results.products_count }} products{% endif %}
+                  {{ 'facets.product_count' | t: count: results.products_count }}
                 {%- else -%}
-                  {% if results.all_products_count <= 1 %}{{ results.products_count }} of {{ results.all_products_count }} product{% else %}{{ results.products_count }} of {{ results.all_products_count }} product{% endif %}
+                  {{ 'facets.product_count_of' | t: product_count: results.products_count, count: results.all_products_count }}
                 {%- endif -%}
               </p>
             {%- endif -%}
@@ -349,7 +349,7 @@
             <div class="md:hidden">
               <div class="flex border-b border-solid pt-3 pb-7 relative justify-between items-center">
                 <p>
-                  <label for="SortBy">Sort by:</label>
+                  <label for="SortBy">{{ 'facets.sort_by' | t }}</label>
                 </p>
                 <div class="flex justify-between relative x-theme">
                   {%- assign sort_by = results.sort_by | default: results.default_sort_by -%}
@@ -398,7 +398,7 @@
     <div id="ProductPerPage">
       <template x-teleport="#perpage-collection">
         <div class="flex items-center justify-center md:justify-start mb-5 lg:mb-0{% if number_products.size < 2 %} hidden{% endif %}">
-          <p class="w-max font-normal">Show</p>
+          <p class="w-max font-normal">{{ 'facets.show' | t }}</p>
           <div class="w-fit relative flex items-center mr-3 ml-3 x-theme">
             <select 
               class="cursor-pointer font-medium pt-1 pb-1 bg-transparent border border-solid pl-3 pr-8{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}" 
@@ -418,7 +418,7 @@
               {% render 'icon-alls', icon: 'icon-caret' %}
             </span>
           </div>
-          <p class="w-max font-normal">per page</p>
+          <p class="w-max font-normal">{{ 'facets.per_page' | t }}</p>
         </div>
       </template>
     </div>

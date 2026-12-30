@@ -34,7 +34,8 @@
   elsif can_show_preorder and settings.hide_when_pre_order
     assign disable_cart_edt = true
   endif
-  assign message_preorder = settings.message_preorder | default: 'This product is pre-ordered'
+  assign default_message_preorder = 'products.product.pre_order_message' | t
+  assign message_preorder = settings.message_preorder | default: default_message_preorder
 -%}
 {%- form 'product', product, id: form_id, class: 'hidden', novalidate: 'novalidate' -%}
   <input type="hidden" name="id" value="{{ variant.id }}">

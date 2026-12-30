@@ -321,7 +321,7 @@
       <div class="absolute inset-0 bg-[#acacac]/30" @click="closeVariants()"></div>
       <div class="relative flex flex-col gap-5 w-full md:max-w-150 max-h-[85vh] p-5 md:p-8 shadow-popup bg-(--color-background){% if rounded_class != blank %} rounded-t-[10px] md:rounded-[10px]{% endif %}">
         <div class="flex items-center justify-between gap-4">
-          <p id="stl-variants-title-{{ section.id }}" class="x-heading h4 p-break-words">Choose options</p>
+          <p id="stl-variants-title-{{ section.id }}" class="x-heading h4 p-break-words">{{ 'products.product.choose_options' | t }}</p>
           <button type="button" x-ref="closeModal" class="group-close-btn shrink-0 cursor-pointer" aria-label="{{ 'accessibility.close' | t }}" @click="closeVariants()">
             <span class="block icon-close-container w-fit rounded-full">
               {% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}
@@ -359,7 +359,8 @@
             @click="addAll(activeList)"
           >
             <span class="block" :class="loading && 'invisible'">
-              {% render 'button-label', button_label: 'Add all to cart', show_button_style: 'primary' %}
+              {%- assign add_all_label = 'products.product.add_all_to_cart' | t -%}
+                      {% render 'button-label', button_label: add_all_label, show_button_style: 'primary' %}
             </span>
             <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5" x-show="loading" x-cloak>
               {% render 'icon-alls', icon: 'icon-loading' %}

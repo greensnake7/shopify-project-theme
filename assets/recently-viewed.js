@@ -67,7 +67,7 @@ if (!window.XTheme.loadedScript.has('recently-viewed.js')) {
           });
         },
         clearStory() {
-          var result = confirm('Are you sure you want to clear your recently viewed products?');
+          var result = confirm(window.XTheme.clear_history_confirm);
           if (result === true) {
             localStorage.removeItem("recently-viewed");
             this.show = false;

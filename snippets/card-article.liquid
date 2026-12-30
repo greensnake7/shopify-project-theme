@@ -39,7 +39,7 @@
 -%}
 <div class="card-product card flex flex-col relative h-full{% if settings.edges_type == 'rounded_corners' %} rounded-[10px]{% endif %}">
   {%- if show_badge -%}
-    <p class="{% if settings.edges_type == 'rounded_corners' %}rounded {% endif %}absolute top-2 left-2 z-10 px-2 text-normal py-1 uppercase bg-(--color-label-background) text-(--color-label-text)">Blog</p>
+    <p class="{% if settings.edges_type == 'rounded_corners' %}rounded {% endif %}absolute top-2 left-2 z-10 px-2 text-normal py-1 uppercase bg-(--color-label-background) text-(--color-label-text)">{{ 'blog.badge' | t }}</p>
   {% endif %}
   {%- if show_image -%}
     <a
@@ -82,10 +82,10 @@
     {%- if has_meta or has_comments -%}
       <p class="mb-2.5 p-break-words">
         {%- if has_author -%}
-          <span class="mr-2">by <span class="font-bold">{{ item.author | escape }}</span></span>
+          <span class="mr-2">{%- capture author_name -%}<span class="font-bold">{{ item.author | escape }}</span>{%- endcapture -%}{{ 'blog.author_html' | t: author: author_name }}</span>
         {%- endif -%}
         {%- if has_date -%}
-          <span>on {{ item.published_at | time_tag: format: 'date' }}</span>
+          <span>{%- assign published_date = item.published_at | time_tag: format: 'date' -%}{{ 'blog.published_on_html' | t: date: published_date }}</span>
         {%- endif -%}
         {%- if has_comments -%}
           <span class="inline-flex items-center align-middle{% if has_meta %} border-l border-solid pl-2{% endif %}{% if has_date %} ml-2{% endif %}">

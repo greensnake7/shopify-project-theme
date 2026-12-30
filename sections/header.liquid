@@ -105,7 +105,7 @@
           tabindex="0"
           @keydown.enter="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
           @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
-          aria-label="Menu"
+          aria-label="{{ 'accessibility.menu' | t }}"
           aria-controls="mobile-navigation"
           :aria-expanded="$store.xMobileNav.show.toString()"
         >
@@ -184,7 +184,7 @@
           tabindex="0"
           @keydown.enter="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
           @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.open($el) }, 0)"
-          aria-label="Menu"
+          aria-label="{{ 'accessibility.menu' | t }}"
           aria-controls="mobile-navigation"
           :aria-expanded="$store.xMobileNav.show.toString()"
         >

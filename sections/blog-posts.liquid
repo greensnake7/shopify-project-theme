@@ -295,8 +295,8 @@
           }
         "
       >
-        <span x-show="!expanded">Show more</span>
-        <span x-show="expanded" x-cloak>Show less</span>
+        <span x-show="!expanded">{{ 'general.show_more' | t }}</span>
+        <span x-show="expanded" x-cloak>{{ 'general.show_less' | t }}</span>
       </button>
     </div>
   {%- endif -%}

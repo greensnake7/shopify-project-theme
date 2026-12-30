@@ -1,4 +1,4 @@
-<div id="gift-card-recipient-{{ section.id }}" class="customer mb-5 lg:mb-7" x-data="xGiftCardRecipient('{{ section.id }}', 'Email is required', 'Email is invalid', 'Send on must be within 90 days from now', error_message_wrapper)"
+<div id="gift-card-recipient-{{ section.id }}" class="customer mb-5 lg:mb-7" x-data="xGiftCardRecipient('{{ section.id }}', {{ 'products.gift_card_recipient.email_required' | t | json | escape }}, {{ 'products.gift_card_recipient.email_invalid' | t | json | escape }}, {{ 'products.gift_card_recipient.send_on_error' | t | json | escape }}, error_message_wrapper)"
   x-effect="
     if (Object.entries(error_message_wrapper).length <= 0) { 
       showForm = false; 
@@ -26,7 +26,7 @@
         x-on:change="onChange()"
       >
       <label class="recipient-checkbox" for="Recipient-checkbox-{{ section.id }}">
-        <span>I want to send this as a gift</span>
+        <span>{{ 'products.gift_card_recipient.checkbox' | t }}</span>
       </label>
     </div>
     <div
@@ -37,7 +37,7 @@
     >
       <p class="form__message relative flex items-center mb-3" tabindex="-1" autofocus>
         <span class="text-(--color-error) pb-0.5 absolute left-0 top-1/2 -translate-y-1/2 w-3">{% render 'icon-alls', icon: 'icon-error' %}</span>
-        <span class="error-message pl-5">Please adjust the following:</span>
+        <span class="error-message pl-5">{{ 'products.gift_card_recipient.error_title' | t }}</span>
       </p>
       <ul class="list-disc list-inside pl-5 mt-4 mb-4">
         <template x-for="([key, value]) in Object.entries(error_message_wrapper)" :key="index">
@@ -58,7 +58,7 @@
             value="{{ form.email }}"
             id="Recipient-email-{{ section.id }}"
             class="recipient_input bg-(--color-background) border w-full pl-5 pr-5 lg:pl-6 lg:pr-6 pt-5 pb-1.5 focus:outline-none focus:border-current input placeholder:opacity-0{% if settings.edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
-            placeholder="Email"
+            placeholder="{{ 'customer.email' | t }}"
             x-on:change="onChangeInput($el)"
             :disabled="!showForm"
             :required="showForm"
@@ -67,7 +67,7 @@
               class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:text-normal input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:text-normal" 
               for="Recipient-email-{{ section.id }}"
             >
-              <span class="recipient-email-label required">Recipient email</span>
+              <span class="recipient-email-label required">{{ 'products.gift_card_recipient.email' | t }}</span>
             </label>
         </div>
 
@@ -92,14 +92,14 @@
             id="Recipient-name-{{ section.id }}"
             name="properties[Recipient name]"
             form="{{ product_form_id }}"
-            placeholder="Name"
+            placeholder="{{ 'products.gift_card_recipient.name_placeholder' | t }}"
             value="{{ form.name }}"
             :disabled="!showForm"
           >
           <label 
             class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:text-normal input_focus:top-2.5 input_not_empty:top-2.5 input_not_empty:text-normal" 
             for="Recipient-name-{{ section.id }}">
-            Recipient name (optional)
+            {{ 'products.gift_card_recipient.name' | t }}
           </label>
         </div>
       </div>
@@ -107,8 +107,8 @@
       <div class="recipient-field">
         {% liquid
           assign max_chars_message = 200
-          assign max_chars_message_rendered = max_chars_message | append: ' characters max'
-          assign message_label_rendered = 'Message (optional)'
+          assign max_chars_message_rendered = 'products.gift_card_recipient.max_characters' | t: max_chars: max_chars_message
+          assign message_label_rendered = 'products.gift_card_recipient.message' | t
         %}
         <div class="mb-3 relative">
           <textarea
@@ -118,7 +118,7 @@
             name="properties[Message]"
             form="{{ product_form_id }}"
             maxlength="{{ max_chars_message }}"
-            placeholder="Message (optional)"
+            placeholder="{{ 'products.gift_card_recipient.message' | t }}"
             aria-label="{{ message_label_rendered }} {{ max_chars_message_rendered }}"
             :disabled="!showForm"
           >
@@ -152,7 +152,7 @@
           <label
             class="absolute top-1/2 left-5 lg:left-6 -translate-y-1/2 input_focus:text-normal input_focus:top-3 input_not_empty:top-3 input_not_empty:text-normal"
             for="Recipient-send-on-{{ section.id }}">
-            Send on (optional)
+            {{ 'products.gift_card_recipient.send_on' | t }}
           </label>
           <span class="absolute inline-block w-8 h-8 bg-(--color-background) pointer-events-none top-1/2 right-4 pr-2 pl-2 pt-2 pb-2 -translate-y-1/2">{%- render 'icon-alls', icon: 'icon-calendar' -%}</span>
         </div>

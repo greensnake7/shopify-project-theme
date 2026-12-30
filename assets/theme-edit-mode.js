@@ -228,7 +228,7 @@ document.addEventListener('alpine:init', () => {
       });
     },
     clearStory() {
-      var result = confirm('Are you sure you want to clear your recently viewed products?');
+      var result = confirm(window.XTheme.clear_history_confirm);
       if (result === true) {
         localStorage.removeItem("recently-viewed");
         this.show = false;
@@ -447,7 +447,7 @@ document.addEventListener('alpine:init', () => {
       return html.getElementById(`x-pr-recent-${sectionId}`);
     },
     clearStory() {
-      if (!confirm('Are you sure you want to clear your recently viewed products?')) return false;
+      if (!confirm(window.XTheme.clear_history_confirm)) return false;
       localStorage.removeItem('recently-viewed');
       return true;
     }
@@ -2201,7 +2201,7 @@ document.addEventListener('alpine:init', () => {
     tDeliveryDate: '',
     cartDeliveryDateField: '',
     deliveryDateFieldError: false,
-    deliveryDateString: 'Select date',
+    deliveryDateString: window.XTheme.select_date,
     deliveryDateValidationError: false,
 
     loadDeliveryFieldData(required) {

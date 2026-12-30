@@ -13,7 +13,7 @@ if (!window.XTheme.loadedScript.has('cart-fields.js')) {
         tDeliveryDate: '',
         cartDeliveryDateField: '',
         deliveryDateFieldError: false,
-        deliveryDateString: 'Select date',
+        deliveryDateString: window.XTheme.select_date,
         deliveryDateValidationError: false,
 
         loadDeliveryFieldData(required) {

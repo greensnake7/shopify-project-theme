@@ -84,9 +84,9 @@
                   </div>
                   {% if amount_to_freeshipping > 0 %}
                     {% assign amount_to_freeshipping_money = amount_to_freeshipping | times: 100 | money %}
-                    <span>Add {{ amount_to_freeshipping_money }} more to get FREE shipping</span>
+                    <span>{{ 'cart.offers.shipping_remaining_html' | t: amount: amount_to_freeshipping_money }}</span>
                   {% else %}
-                    <span>Congratulations! You are eligible for free shipping!</span>
+                    <span>{{ 'cart.offers.shipping_reached' | t }}</span>
                   {% endif %}
                 </div>
               {% endif %}
@@ -101,9 +101,9 @@
                   </div>
                   {% if amount_to_freegift > 0 %}
                     {% assign amount_to_freegift_money = amount_to_freegift | times: 100 | money %}
-                    <span>Add {{ amount_to_freegift_money }} more to get {{ settings.other_offer }}</span>
+                    <span>{% assign other_offer = settings.other_offer | escape %}{{ 'cart.offers.gift_remaining_html' | t: amount: amount_to_freegift_money, offer: other_offer }}</span>
                   {% else %}
-                    <span>Congratulations! You are eligible for {{ settings.other_offer }}</span>
+                    <span>{{ 'cart.offers.gift_reached' | t: offer: settings.other_offer }}</span>
                   {% endif %}
                 </div>
               {% endif %}
@@ -113,13 +113,13 @@
               {% if amount_to_freeshipping <= 0 and amount_to_freegift <= 0 and settings.order_amount_freeshipping != blank and settings.order_amount_freegift != blank and freeshipping_threshold and freegift_threshold %}
                 <div class="flex items-center gap-2">
                   <div class="w-5 h-5 shrink-0">{% render 'icon-alls', icon: 'icon-gift' %}</div>
-                  <span>Congratulations! You are eligible for free shipping and {{ settings.other_offer }}!</span>
+                  <span>{{ 'cart.offers.both_reached' | t: offer: settings.other_offer }}</span>
                 </div>
               {% else %}
                 {% if amount_to_freeshipping <= 0 and settings.order_amount_freeshipping != blank and freeshipping_threshold %}
                   <div class="flex items-center gap-2">
                     <div class="w-5 h-5 shrink-0">{% render 'icon-alls', icon: 'delivery-truck' %}</div>
-                    <span>Congratulations! You are eligible for free shipping!</span>
+                    <span>{{ 'cart.offers.shipping_reached' | t }}</span>
                   </div>
                 {% endif %}
                 {% if amount_to_freegift <= 0 and settings.order_amount_freegift != blank and freegift_threshold %}
@@ -131,7 +131,7 @@
                         {{ settings.custom_icon_other_offer }}
                       {% endif %}
                     </div>
-                    <span>Congratulations! You are eligible for {{ settings.other_offer }}</span>
+                    <span>{{ 'cart.offers.gift_reached' | t: offer: settings.other_offer }}</span>
                   </div>
                 {% endif %}
               {% endif %}

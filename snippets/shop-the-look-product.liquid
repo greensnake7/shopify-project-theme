@@ -48,7 +48,7 @@
         {{- card_product.title | escape -}}
       </a>
     {%- else -%}
-      <p class="x-card-title mb-1.5 text-(--color-heading)">Product title</p>
+      <p class="x-card-title mb-1.5 text-(--color-heading)">{{ 'products.product.onboarding_title' | t }}</p>
     {%- endif -%}
     {% render 'price', product: card_product, price_id: option_id, mini_card: true %}
   </div>
@@ -57,7 +57,7 @@
       <button
         type="button"
         class="button button-solid disable-action-btn-animation not-icon shrink-0 w-9 h-9 p-2.5 cursor-pointer{{ rounded_class }}"
-        aria-label="Quick view: {{ card_product.title | escape }}"
+        aria-label="{{ 'products.product.quick_view_product' | t: product: card_product.title }}"
         @mouseover="$store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
         @focus="$store.xQuickView.load('{{ quick_view_url }}', $el, '{{ option_id }}')"
         @click.prevent="$store.xQuickView.open()"

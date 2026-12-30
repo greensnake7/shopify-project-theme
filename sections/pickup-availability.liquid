@@ -14,10 +14,10 @@
     </span>
     <div class="grow min-w-0">
       {%- if closest_location.available -%}
-        <p class="p-break-words">Pickup available at <span class="font-medium">{{ closest_location.location.name | escape }}</span></p>
+        <p class="p-break-words">{%- capture location_name -%}<span class="font-medium">{{ closest_location.location.name | escape }}</span>{%- endcapture -%}{{ 'products.pickup.available_at_html' | t: location: location_name }}</p>
         <p class="text-normal opacity-70">{{ closest_location.pick_up_time }}</p>
       {%- else -%}
-        <p class="p-break-words">Pickup currently unavailable at <span class="font-medium">{{ closest_location.location.name | escape }}</span></p>
+        <p class="p-break-words">{%- capture location_name -%}<span class="font-medium">{{ closest_location.location.name | escape }}</span>{%- endcapture -%}{{ 'products.pickup.unavailable_at_html' | t: location: location_name }}</p>
       {%- endif -%}
       <button
         type="button"
@@ -27,9 +27,9 @@
       >
         <span>
           {%- if pick_up_availabilities.size > 1 -%}
-            Check availability at other stores
+            {{ 'products.pickup.check_other_stores' | t }}
           {%- else -%}
-            View store information
+            {{ 'products.pickup.view_store_info' | t }}
           {%- endif -%}
         </span>
         <span class="w-2.5 block duration-500" :class="open ? 'rotate-180' : 'rotate-0'">
@@ -42,9 +42,10 @@
             <p class="font-medium">{{ availability.location.name | escape }}</p>
             <p class="text-normal">
               {%- if availability.available -%}
-                Pickup available, {{ availability.pick_up_time | downcase }}
+                {%- assign pick_up_time = availability.pick_up_time | downcase -%}
+                {{ 'products.pickup.available_time' | t: time: pick_up_time }}
               {%- else -%}
-                Pickup currently unavailable
+                {{ 'products.pickup.unavailable' | t }}
               {%- endif -%}
             </p>
             <address class="mt-1 not-italic text-normal opacity-70">{{ availability.location.address | format_address }}</address>

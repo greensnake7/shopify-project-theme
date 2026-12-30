@@ -193,7 +193,7 @@
                   @keydown.enter="$store.xMobileNav.removeActiveLink('{{ menu_level_1 }}');"
                   @keydown.space.prevent="$store.xMobileNav.removeActiveLink('{{ menu_level_1 }}');"
                   role="button" tabindex="0"
-                  aria-label="Back"
+                  aria-label="{{ 'accessibility.back' | t }}"
                   data-menu-back="{{ menu_level_1 }}"
                 >
                   {% render 'icon-alls', icon: 'icon-caret' %}
@@ -238,7 +238,7 @@
                 @keydown.enter="setTimeout(() => { $store.xMobileNav.close() }, 0)"
                 @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.close() }, 0)"
                 role="button" tabindex="0"
-                aria-label="Close"
+                aria-label="{{ 'accessibility.close' | t }}"
               >{% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}</span>
             </div>
             <ul 
@@ -388,7 +388,7 @@
                               @keydown.enter="$store.xMobileNav.removeActiveLink('{{ menu_level_2 }}')"
                               @keydown.space.prevent="$store.xMobileNav.removeActiveLink('{{ menu_level_2 }}')"
                               role="button" tabindex="0"
-                              aria-label="Back"
+                              aria-label="{{ 'accessibility.back' | t }}"
                               data-menu-back="{{ menu_level_2 }}"
                             >{% render 'icon-alls', icon: 'icon-caret' %}</span>
                             <a href="{{ childlink.url }}" class="p-break-words flex flex-wrap gap-x-2 flex-1 font-menu-level-0 font-medium disable-effect{% if childlink.current %} effect-inline active{% endif %}">
@@ -429,7 +429,7 @@
                             @keydown.enter="setTimeout(() => { $store.xMobileNav.close() }, 0)"
                             @keydown.space.prevent="setTimeout(() => { $store.xMobileNav.close() }, 0)"
                             role="button" tabindex="0"
-                            aria-label="Close"
+                            aria-label="{{ 'accessibility.close' | t }}"
                           >{% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}</span>
                         </div>
                         <ul

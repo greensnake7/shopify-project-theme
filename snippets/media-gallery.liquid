@@ -503,7 +503,7 @@
             tabindex="-1" 
             role="dialog" 
             aria-modal="true" 
-            aria-label="Media gallery"
+            aria-label="{{ 'accessibility.media_gallery' | t }}"
           >
             <div class="absolute top-4 right-4 overflow-hidden rounded-full z-50">
               <button 
@@ -725,14 +725,14 @@
                                     <button
                                       class="button button--full-width product__xr-button hidden"
                                       type="button"
-                                      aria-label="View in your space, loads item in augmented reality window"
+                                      aria-label="{{ 'products.product.view_in_space_label' | t }}"
                                       data-shopify-xr
                                       data-shopify-model3d-id="zoom-{{ first_media.id }}"
-                                      data-shopify-title="title"
+                                      data-shopify-title="{{ product.title | escape }}"
                                       data-shopify-xr-hidden
                                     >
                                       {% render 'icon-media', icon: 'icon-3d-model' %}
-                                      View in your space
+                                      {{ 'products.product.view_in_space' | t }}
                                     </button>
                                   </div>
                                 </div>
@@ -901,14 +901,14 @@
                                       <button
                                         class="button button--full-width product__xr-button hidden"
                                         type="button"
-                                        aria-label="View in your space, loads item in augmented reality window"
+                                        aria-label="{{ 'products.product.view_in_space_label' | t }}"
                                         data-shopify-xr
                                         data-shopify-model3d-id="zoom-{{ media.id }}"
-                                        data-shopify-title="title"
+                                        data-shopify-title="{{ product.title | escape }}"
                                         data-shopify-xr-hidden
                                       >
                                         {% render 'icon-media', icon: 'icon-3d-model' %}
-                                        View in your space
+                                        {{ 'products.product.view_in_space' | t }}
                                       </button>
                                     </div>
                                   </div>

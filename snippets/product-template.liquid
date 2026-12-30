@@ -2,7 +2,7 @@
 <noscript><link rel="stylesheet" href="{{ 'model-css.css' | asset_url }}"></noscript> {% endcomment %}
 
 {%-liquid
-  assign unavailable_text = 'Unavailable'
+  assign unavailable_text = 'products.product.unavailable' | t
   assign product_form_id = 'product-form-' | append: section.id
   assign product_form_id_sticky = 'product-form-sticky-' | append: section.id
   assign rounded_corner_image = false
@@ -435,21 +435,23 @@
                       {%- if cart.taxes_included or shop.shipping_policy.body != blank -%}
                         <div class="flex flex-wrap mt-3{% if show_content_center %} justify-center{% endif %}">
                           {%- if cart.taxes_included -%}
-                            <span class="mr-1">Tax included.</span>
+                            <span class="mr-1">{{ 'products.product.tax_included' | t }}</span>
                           {%- else -%}
-                            <span class="mr-1">Tax not included.</span>
+                            <span class="mr-1">{{ 'products.product.tax_not_included' | t }}</span>
                           {%- endif -%}
                           {%- if shop.shipping_policy.body != blank -%}
                             {%- if quick_view -%}
-                              <a href="{{ shop.shipping_policy.url }}" class='nav-link hover-text-link relative effect-inline mr-1'>Shipping</a> calculated at checkout.
+                              {%- capture policy_link -%}<a href="{{ shop.shipping_policy.url }}" class="nav-link hover-text-link relative effect-inline">{{ 'cart.taxes.shipping' | t }}</a>{%- endcapture -%}
+                              <span>{{ 'products.product.shipping_at_checkout_html' | t: link: policy_link }}</span>
                             {%- else -%}
                               <div x-data="xShippingPolicy( '{{ shop.shipping_policy.url }}' )">
-                                <a 
+                                {%- capture policy_link -%}<a 
                                   id="LoadShoppingPolicy"
                                   href="{{ shop.shipping_policy.url }}" 
                                   class="button-link effect-inline relative cursor-pointer hover-text-link" 
                                   @click.prevent="loadShipping()"
-                                >Shipping</a> calculated at checkout.
+                                >{{ 'cart.taxes.shipping' | t }}</a>{%- endcapture -%}
+                                {{ 'products.product.shipping_at_checkout_html' | t: link: policy_link }}
                                 <template x-teleport="body">
                                   <div 
                                     id="ShippingPolicyPopup"
@@ -525,7 +527,7 @@
                                 x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-atc-{{ section.id }}'); updatePrice();"
                                 :class="errInventory && 'border-(--color-error)'"
                               >
-                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
+                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="{{ 'accessibility.decrease_quantity' | t }}" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
                                   {% render 'icon-alls', icon: 'icon-minus' %}
                                 </button>
                                 <input class="outer-spin-button hide-spin-input w-8 md:w-10 pt-2 pb-2 md:pt-2.5 md:pb-2.5 text-center bg-transparent"
@@ -535,7 +537,7 @@
                                   data-inventory-quantity="{{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }}"
                                   data-tracked-inventory="{{ is_tracked_inventory }}"
                                   data-cart-qty="{{ cart_qty_variant }}"
-                                  aria-label="Quantity"
+                                  aria-label="{{ 'cart.quantity' | t }}"
                                   min="1"
                                   step="1"
                                   value="1"
@@ -544,7 +546,7 @@
                                   x-on:blur="invalid($el)"
                                   {% if disable_atc %}disabled{% endif %}
                                 >
-                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
+                                <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="{{ 'accessibility.increase_quantity' | t }}" {% if disable_atc %}disabled{% endif %}>
                                   {% render 'icon-alls', icon: 'icon-plus' %}
                                 </button>
                               </div>
@@ -612,7 +614,7 @@
                                   <path fill="currentColor" d="M5 7.34668C5.29124 7.34668 5.52734 7.11058 5.52734 6.81934C5.52734 6.52809 5.29124 6.29199 5 6.29199C4.70876 6.29199 4.47266 6.52809 4.47266 6.81934C4.47266 7.11058 4.70876 7.34668 5 7.34668Z M5 2.51709C4.78426 2.51709 4.60938 2.69197 4.60938 2.90771V5.4232C4.60938 5.63895 4.78426 5.81383 5 5.81383C5.21574 5.81383 5.39062 5.63895 5.39062 5.4232V2.90771C5.39062 2.69197 5.21574 2.51709 5 2.51709Z M5 0C2.23627 0 0 2.23646 0 5C0 7.76373 2.23646 10 5 10C7.76373 10 10 7.76354 10 5C10 2.23627 7.76354 0 5 0ZM5 9.21875C2.66811 9.21875 0.78125 7.33174 0.78125 5C0.78125 2.66811 2.66826 0.78125 5 0.78125C7.33189 0.78125 9.21875 2.66826 9.21875 5C9.21875 7.33189 7.33174 9.21875 5 9.21875Z"/>
                                 </svg>
                               </div>
-                              <span>Please select a variant before adding to cart</span>
+                              <span>{{ 'products.product.select_variant' | t }}</span>
                             </div>
                           {% endunless %}
                           {%- if block.settings.show_price -%}
@@ -645,15 +647,15 @@
                           <span class="flex justify-center" :class="loading &&'invisible'">
                             <span class="x-atc-text button-text w-fit">
                               {%- if product.selected_or_first_available_variant == nil -%}
-                                Unavailable{{ add_to_cart_price }}
+                                {{ 'products.product.unavailable' | t }}{{ add_to_cart_price }}
                               {%- elsif product.selected_or_first_available_variant.available == false or quantity_rule_soldout -%}
-                                Sold Out{{ add_to_cart_price }}
+                                {{ 'products.product.sold_out' | t }}{{ add_to_cart_price }}
                               {%- else -%}
                                 {%- if can_show_preorder -%}
-                                  {%- assign default_preorder_text = 'Pre-order' -%}
+                                  {%- assign default_preorder_text = 'products.product.pre_order' | t -%}
                                   {{ block.settings.preorder_button_label | default: default_preorder_text }}{{ add_to_cart_price }}
                                 {%- else -%}
-                                  Add to cart{{ add_to_cart_price }}
+                                  {{ 'products.product.add_to_cart' | t }}{{ add_to_cart_price }}
                                 {%- endif -%}
                               {%- endif -%}
                             </span>
@@ -677,7 +679,7 @@
                         {% if block.settings.show_atc_quantity %}
                           </div>
                           <div class="quantity-err font-bold w-full text-start mb-3 text-normal text-(--color-error)" role="alert" x-cloak x-show="errInventory">
-                            <span x-cloak class="quantity-err-inventory">Only {{ inventory_left }} left in stock. Please reduce your quantity.</span>
+                            <span x-cloak class="quantity-err-inventory">{{ 'products.product.quantity_left_error' | t: quantity: inventory_left }}</span>
                           </div>
                           </div>
                         {% endif %}
@@ -899,12 +901,12 @@
                       ></div>
                     {% endif %}
                     <label id="x-quantity-{{ section.id }}" class="p1 font-bold" for="Quantity-{{ section.id }}">
-                      Quantity
+                      {{ 'cart.quantity' | t }}
                       <span class="quantity__rules-cart unavailable:hidden no-js-hidden relative{% if cart_qty == 0 %} hidden{% endif %}">
                         <span class="loading-overlay hidden absolute top-0 right-0 z-10 w-4 md:left-0">
                           {% render 'icon-alls', icon: 'icon-loading' %}
                         </span>
-                        <span>(<span class="quantity-cart">{{ cart_qty  }}</span> in cart)</span>
+                        <span>{%- capture in_cart_quantity -%}<span class="quantity-cart">{{ cart_qty }}</span>{%- endcapture -%}({{ 'products.product.in_cart_html' | t: quantity: in_cart_quantity }})</span>
                       </span>
                     </label>
                     <div class="w-full"
@@ -914,7 +916,7 @@
                         x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-{{ section.id }}'); updatePrice()"
                         :class="{ 'border-(--color-error) mb-2': errInventory, 'mb-7': !errInventory }"
                       >
-                        <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
+                        <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pl-3.5 pr-3.5 select-none opacity-70" name="minus" aria-label="{{ 'accessibility.decrease_quantity' | t }}" @click.prevent="minus()" {% if disable_atc %}disabled{% endif %}>
                           {% render 'icon-alls', icon: 'icon-minus' %}
                         </button>
                         <input class="outer-spin-button hide-spin-input w-8 md:w-10 pt-2 pb-2 md:pt-2.5 md:pb-2.5 text-center bg-transparent"
@@ -929,12 +931,12 @@
                           x-on:blur="invalid($el)"
                           {% if disable_atc %}disabled{% endif %}
                         >
-                        <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="Increase quantity" {% if disable_atc %}disabled{% endif %}>
+                        <button class="w-10 cursor-pointer pt-2.5 pb-2.5 md:pt-3.5 md:pb-3.5 bg-transparent pr-3.5 pl-3.5 select-none opacity-70" name="plus" @click.prevent="plus()" aria-label="{{ 'accessibility.increase_quantity' | t }}" {% if disable_atc %}disabled{% endif %}>
                           {% render 'icon-alls', icon: 'icon-plus' %}
                         </button>
                       </div>
                       <div class="quantity-err font-bold w-full mb-7 text-normal text-(--color-error)" role="alert" x-cloak x-show="errInventory">
-                        <span x-cloak class="quantity-err-inventory">Only {{ inventory_left }} left in stock. Please reduce your quantity.</span>
+                        <span x-cloak class="quantity-err-inventory">{{ 'products.product.quantity_left_error' | t: quantity: inventory_left }}</span>
                       </div>
                     </div>
                   </div>
@@ -1243,7 +1245,7 @@
                   {% if mtf_data %}</div>{% endif %} {% endcomment %}
                 {%- when 'social_sharing' -%}
                   <div class="x-block-social-sharing flex gap-2 {% if show_content_center %}justify-center{% endif %} w-full items-center {% unless forloop.last %}mb-4 md:mb-6{% endunless %}"{{ block.shopify_attributes }}>
-                    <p class="mr-1 font-bold">Share:</p>
+                    <p class="mr-1 font-bold">{{ 'products.product.share' | t }}</p>
                     {% render 'social-sharing', share_title: product.title, share_permalink: product.url, share_image: product, animation_class: 'icon-animation' %}
                   </div>
                 {% comment %} {% when 'collection_link' %}
@@ -2271,7 +2273,7 @@
                 <div class="hidden" id="preorder-{{ section.id }}">
                   {% if can_show_preorder %}
                     {% liquid  
-                      assign message_preorder = "This product is pre-ordered"
+                      assign message_preorder = 'products.product.pre_order_message' | t
                       if settings.message_preorder != blank
                         assign message_preorder = settings.message_preorder
                       endif 
@@ -2476,15 +2478,15 @@
                         <span class="x-atc-text" :class="loading &&'opacity-0'">
                           {% liquid
                             if product.selected_or_first_available_variant == nil
-                              assign button_label = 'Unavailable'
+                              assign button_label = 'products.product.unavailable' | t
                             elsif product.available == false
-                              assign button_label = 'Sold out'
+                              assign button_label = 'products.product.sold_out' | t
                             elsif product.has_only_default_variant == false
-                              assign button_label = 'Choose variants'
+                              assign button_label = 'products.product.choose_variants' | t
                             elsif can_show_preorder
-                              assign button_label = 'Pre-order'
+                              assign button_label = 'products.product.pre_order' | t
                             else
-                              assign button_label = 'Add to cart'
+                              assign button_label = 'products.product.add_to_cart' | t
                             endif
                           %}
                           <span class="flex items-center justify-center">
@@ -2499,7 +2501,7 @@
                             x-data="xQuantitySelector('{{ product.id }}', '{{ section.id }}', {{ settings.currency_code_enable }}, window.XTheme.money_with_currency_format, window.XTheme.money_format, {{ cart_qty_variant }}, {{ is_tracked_inventory }}, {{ product.selected_or_first_available_variant.inventory_quantity | default: 0 }})"
                             x-intersect.once.margin.200px="initQtyChangeEvent('Quantity-sticky-{{ section.id }}')"
                           >
-                            <button class="w-8 lg:w-10 h-full cursor-pointer pt-3 pb-3 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="minus" aria-label="Decrease quantity" @click="minus()">
+                            <button class="w-8 lg:w-10 h-full cursor-pointer pt-3 pb-3 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="minus" aria-label="{{ 'accessibility.decrease_quantity' | t }}" @click="minus()">
                               {% render 'icon-alls', icon: 'icon-minus' %}
                             </button>
                             <input class="outer-spin-button hide-spin-input h-full w-8 lg:w-10 pt-1.5 pb-1.5 text-center bg-transparent"
@@ -2516,7 +2518,7 @@
                               x-model="qty"
                               x-on:blur="invalid($el)"
                             >
-                            <button class="w-8 lg:w-10 cursor-pointer pt-2.5 pb-2.5 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="plus" @click="plus()" aria-label="Increase quantity">
+                            <button class="w-8 lg:w-10 cursor-pointer pt-2.5 pb-2.5 bg-transparent pl-2.5 pr-2.5 lg:pl-3.5 lg:pr-3.5 select-none opacity-70" name="plus" @click="plus()" aria-label="{{ 'accessibility.increase_quantity' | t }}">
                               {% render 'icon-alls', icon: 'icon-plus' %}
                             </button>
                           </div>
@@ -2548,14 +2550,14 @@
                             <span class="x-atc-text" :class="loading &&'opacity-0'">
                               {% liquid
                                 if product.selected_or_first_available_variant == nil
-                                  assign button_label = 'Unavailable'
+                                  assign button_label = 'products.product.unavailable' | t
                                 elsif product.selected_or_first_available_variant.available == false or quantity_rule_soldout
-                                  assign button_label = 'Sold out'
+                                  assign button_label = 'products.product.sold_out' | t
                                 else
                                   if can_show_preorder
-                                    assign button_label = 'Pre-order'
+                                    assign button_label = 'products.product.pre_order' | t
                                   else
-                                    assign button_label = 'Add to cart'
+                                    assign button_label = 'products.product.add_to_cart' | t
                                   endif
                                 endif
                               %}

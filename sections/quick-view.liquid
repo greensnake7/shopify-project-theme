@@ -1,6 +1,6 @@
 {%- assign theme_edges_type = settings.edges_type -%}
 {%- liquid 
-  assign button_label = 'Quick view'
+  assign button_label = 'products.product.quick_view' | t
   if section.settings.quickview_label != blank
     assign button_label = section.settings.quickview_label
   endif
@@ -77,7 +77,7 @@
     >
       {% if section.settings.quick_view_type == 'drawer' %}
         <div class="x-container-quickview-header pl-4 pr-4 md:pl-5 md:pr-5 pt-5 pb-5 flex items-center justify-between">
-          <p class="h4 p-break-words w-[calc(100%-40px)]">Quick view</p>
+          <p class="h4 p-break-words w-[calc(100%-40px)]">{{ 'products.product.quick_view' | t }}</p>
           <button aria-label="{{ 'accessibility.close' | t }}" id="QuickViewClose" class="absolute group-close-btn cursor-pointer top-2 right-2 icon-close-container w-fit z-10 rounded-full" @click.prevent="$store.xQuickView.close()">
             {% render 'icon-alls', icon: 'icon-close', animation_class: 'icon-close-animation' %}
           </button>

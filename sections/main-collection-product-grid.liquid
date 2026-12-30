@@ -106,11 +106,12 @@
               <div id="product-grid">
                 {% if collection.filters != blank %}
                   <p class="text-center">
-                    No products found<br>
-                    Use fewer filters or <a class="text-(--color-link)" href="collection.url" data-no-instant>remove all</a>
+                    {{ 'collections.no_products' | t }}<br>
+                    {%- capture clear_link -%}<a class="text-(--color-link)" href="{{ collection.url }}" data-no-instant>{{ 'facets.remove_all' | t }}</a>{%- endcapture -%}
+              {{ 'facets.use_fewer_filters_html' | t: link: clear_link }}
                   </p>
                 {%- else -%}
-                  <p class="text-center">Sorry, there are no products in this collection </p>
+                  <p class="text-center">{{ 'collections.empty' | t }}</p>
                 {% endif %}
                 <div class="hidden" id="perpage-collection"></div>
               </div>

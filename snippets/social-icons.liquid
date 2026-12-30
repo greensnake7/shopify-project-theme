@@ -108,14 +108,14 @@
       {%- endif -%}
       {%- if settings.email_address != blank -%}
         <li>
-          <a href="mailto:{{ settings.email_address }}" aria-label="Email" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if enable_footer %} border border-solid rounded-full{% endif %}">
+          <a href="mailto:{{ settings.email_address }}" aria-label="{{ 'customer.email' | t }}" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if enable_footer %} border border-solid rounded-full{% endif %}">
             {%- render 'icon-alls', icon: 'icon-email', animation_class: animation_class -%}
           </a>
         </li>
       {%- endif -%}
       {%- if settings.phone_number != blank -%}
         <li>
-          <a aria-label="Phone" href="tel:{{ settings.phone_number }}" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if enable_footer %} border border-solid rounded-full{% endif %}">
+          <a aria-label="{{ 'general.phone' | t }}" href="tel:{{ settings.phone_number }}" class="flex disable-effect hover-text-link  w-11 h-11 pt-3 pr-3 pb-3 pl-3{% if enable_footer %} border border-solid rounded-full{% endif %}">
             {%- render 'icon-alls', icon: 'icon-phone', animation_class: animation_class -%}
           </a>
         </li>
@@ -243,18 +243,18 @@
       {%- endif -%}
       {%- if settings.email_address != blank -%}
         <li class="flex flex-row disable-effect hover-text-link">
-          <a href="mailto:{{ settings.email_address }}" aria-label="Email" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0">
+          <a href="mailto:{{ settings.email_address }}" aria-label="{{ 'customer.email' | t }}" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0">
             {%- render 'icon-alls', icon: 'icon-email', animation_class: animation_class -%}
           </a>
-          <a href="mailto:{{ settings.email_address }}" aria-label="Email" class="self-center">Email</a>
+          <a href="mailto:{{ settings.email_address }}" aria-label="{{ 'customer.email' | t }}" class="self-center">{{ 'customer.email' | t }}</a>
         </li>
       {%- endif -%}
       {%- if settings.phone_number != blank -%}
         <li class="flex flex-row disable-effect hover-text-link">
-          <a aria-label="Phone" href="tel:{{ settings.phone_number }}" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0">
+          <a aria-label="{{ 'general.phone' | t }}" href="tel:{{ settings.phone_number }}" class="flex w-11 h-11 pt-3 pb-3 pr-4 pl-0">
             {%- render 'icon-alls', icon: 'icon-phone', animation_class: animation_class -%}
           </a>
-          <a href="tel:{{ settings.phone_number }}" class="self-center">Phone</a>
+          <a href="tel:{{ settings.phone_number }}" class="self-center">{{ 'general.phone' | t }}</a>
         </li>
       {%- endif -%}
     {% endunless %}

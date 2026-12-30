@@ -3,7 +3,7 @@
 
   assign applied_button_label = block.settings.applied_button_label
   if applied_button_label == blank
-    assign applied_button_label = 'Applied'
+    assign applied_button_label = 'cart.discount.applied_label' | t
   endif
   if block.settings.enable_dynamic_coupon_code
     assign coupon_code_list = block.settings.coupon_code_list | replace: '</p>', '|||' | replace: '</li>', '|||' | split: '|||'
@@ -136,7 +136,7 @@
             <div class="flex{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} flex-row{% else %} flex-col{% endif %} items-center justify-center{% if block.settings.timer_style == 'rounded' %} absolute top-0 left-0{% endif %} h-full w-full">
               <span x-html="loading?textLoad:days" class="h5"></span>
               <span class="color-text-{{ block.id }}{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} -translate-y-2 ml-0.5{% endif %}">
-                DAYS
+                {{ 'date_time.units.days_short' | t }}
               </span>
             </div>
           </div>
@@ -153,7 +153,7 @@
             <div class="flex{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} flex-row{% else %} flex-col{% endif %} items-center justify-center{% if block.settings.timer_style == 'rounded' %} absolute top-0 left-0{% endif %} h-full w-full">
               <span x-html="loading?textLoad:hours" class="h5"></span>
               <span class="color-text-{{ block.id }}{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} -translate-y-2 ml-0.5{% endif %}">
-                HRS
+                {{ 'date_time.units.hours_short' | t }}
               </span>
             </div>
           </div>
@@ -170,7 +170,7 @@
             <div class="flex{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} flex-row{% else %} flex-col{% endif %} items-center justify-center{% if block.settings.timer_style == 'rounded' %} absolute top-0 left-0{% endif %} h-full w-full">
               <span x-html="loading?textLoad:minutes" class="h5"></span>
               <span class="color-text-{{ block.id }}{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} -translate-y-2 ml-0.5{% endif %}">
-                MINS
+                {{ 'date_time.units.minutes_short' | t }}
               </span>
             </div>
           </div>
@@ -187,7 +187,7 @@
             <div class="flex{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} flex-row{% else %} flex-col{% endif %} items-center justify-center{% if block.settings.timer_style == 'rounded' %} absolute top-0 left-0{% endif %} h-full w-full">
               <span x-html="loading?textLoad:seconds" class="h5"></span>
               <span class="color-text-{{ block.id }}{% if block.settings.text_position == 'aside' and block.settings.border_style == 'none' %} -translate-y-2 ml-0.5{% endif %}">
-                SECS
+                {{ 'date_time.units.seconds_short' | t }}
               </span>
             </div>
           </div>
@@ -237,12 +237,12 @@
             {%- if code != blank -%}
               <div class="flex flex-wrap items-center gap-3 md:gap-4 w-fit">
                 <div class="w-fit">
-                  <div :title="copySuccess?'Copied':'Copy code'" role="button" tabindex="0" aria-label="Copy code" x-on:click="copyCode()" x-on:keydown.enter.prevent="$el.click()" x-on:keydown.space.prevent="$el.click()" class="justify-center pl-3 pr-3 pt-2 pb-2 flex items-center gap-4 cursor-pointer coupon-edges-{{ block.id }} bg-(--color-background-secondary) border-dashed border" data-message="Copy failed">
+                  <div :title="copySuccess ? {{ 'cart.discount.copied' | t | json | escape }} : {{ 'cart.discount.copy_code' | t | json | escape }}" role="button" tabindex="0" aria-label="{{ 'cart.discount.copy_code' | t }}" x-on:click="copyCode()" x-on:keydown.enter.prevent="$el.click()" x-on:keydown.space.prevent="$el.click()" class="justify-center pl-3 pr-3 pt-2 pb-2 flex items-center gap-4 cursor-pointer coupon-edges-{{ block.id }} bg-(--color-background-secondary) border-dashed border" data-message="{{ 'cart.discount.copy_failed' | t }}">
                     <span class="relative inline-block max-w-fit break-all">
                       <span :class="copySuccess ? 'opacity-0' : ''" x-ref="code_value">{{ code }}</span>
-                      <span x-cloak class="absolute left-0 top-0" :class="copySuccess ? 'opacity-100' : 'opacity-0'">Copied</span>
+                      <span x-cloak class="absolute left-0 top-0" :class="copySuccess ? 'opacity-100' : 'opacity-0'">{{ 'cart.discount.copied' | t }}</span>
                     </span>
-                    <span class="sr-only" aria-live="polite" x-text="copySuccess ? 'Copied' : ''"></span>
+                    <span class="sr-only" aria-live="polite" x-text="copySuccess ? {{ 'cart.discount.copied' | t | json | escape }} : ''"></span>
                     {{ icon_copy }}
                   </div>
                 </div>
@@ -263,10 +263,10 @@
                 {% endif %}
               </div>
               <p class="error-message hidden opacity-0 w-full text-(--color-error)" x-cloak x-show="errorMessage">
-                Add items to cart to apply the discount code.
+                {{ 'cart.discount.empty_cart' | t }}
               </p>
               <p class="w-full text-(--color-error)" role="alert" x-cloak x-show="requestFailed">
-                Something went wrong. Please try again.
+                {{ 'general.error' | t }}
               </p>
             {%- endif -%}
           </div>

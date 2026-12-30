@@ -11,7 +11,7 @@
         selected
       {% endunless %}
     >
-      Choose options
+      {{ 'products.product.choose_options' | t }}
     </option>
   {% endif %}
 {% endunless %}
@@ -192,7 +192,7 @@
       {% endif %}
     >
       {% unless value.available -%}
-        {{ value }} - Unavailable
+        {{ value }} - {{ 'products.product.unavailable' | t }}
       {%- else -%}
         {{- value | escape -}}
       {%- endunless %}

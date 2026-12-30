@@ -336,7 +336,7 @@
         {% if min_date_string %} min="{{ min_date_string }}"{% endif %}
         {% if max_date_string and max_slot_delivery_visibility > 0 %} max="{{ max_date_string }}"{% endif %}
       />
-      <p x-cloak x-show="deliveryDateValidationError" class="mt-2">The selected date is not within the available delivery range and has been adjusted to the nearest available date.</p>
+      <p x-cloak x-show="deliveryDateValidationError" class="mt-2">{{ 'cart.delivery_date.adjusted' | t }}</p>
     {% else %}
       {% unless is_cart_drawer %}
         <label
@@ -347,11 +347,11 @@
             class="block p2 md:mb-2{% if settings.enable_estimate_shipping or settings.show_cart_note %} mt-4 md:mt-7{% endif %}"
           {% endif %}
         >
-          Delivery date{% if settings.delivery_date_required %}<span class="pl-1" aria-hidden="true">*</span>{% endif %}
+          {{ 'cart.delivery_date.label' | t }}{% if settings.delivery_date_required %}<span class="pl-1" aria-hidden="true">*</span>{% endif %}
         </label>  
         {% render 'cart-delivery-date-picker', items: cart.items, is_date_picker: true %}
         {% if settings.delivery_date_required %}
-          <p x-cloak x-show="deliveryDateFieldError" class="text-(--color-error) mt-2">Enter delivery date</p>
+          <p x-cloak x-show="deliveryDateFieldError" class="text-(--color-error) mt-2">{{ 'cart.delivery_date.required' | t }}</p>
         {% endif %}
       {% else %}
         <div
@@ -363,11 +363,11 @@
             class="flex items-center relative justify-between border-none lg:border-solid! border-t! w-full pt-3 pb-3 pr-5 pl-5 lg:pr-9 lg:pl-9 cursor-pointer"
             @click.prevent="$store.xCartHelper.openField = ($store.xCartHelper.openField == 'delivery_date_field') ? false : 'delivery_date_field'; localStorage.getItem('cart_delivery_date_field') ? (document.getElementById('x-cart-delivery-date-field').value = localStorage.getItem('cart_delivery_date_field')): (document.getElementById('x-cart-delivery-date-field').value = '')"
           >
-            <div class="summary__title text-left pr-5">Delivery date{% if settings.delivery_date_required %}<span class="pl-1" aria-hidden="true">*</span>{% endif %}</div>
+            <div class="summary__title text-left pr-5">{{ 'cart.delivery_date.label' | t }}{% if settings.delivery_date_required %}<span class="pl-1" aria-hidden="true">*</span>{% endif %}</div>
             <div class="flex gap-1 items-center">
               <span class="block" x-cloak x-show="!deliveryDateFieldError && cartDeliveryDateField" x-text="deliveryDateString"></span>
               {% if settings.delivery_date_required %}
-                <span class="block text-(--color-error)" x-cloak x-show="deliveryDateFieldError">Not filled delivery date</span>
+                <span class="block text-(--color-error)" x-cloak x-show="deliveryDateFieldError">{{ 'cart.delivery_date.not_filled' | t }}</span>
               {% endif %}
               <span
                 class="w-3 h-3 block duration-500"

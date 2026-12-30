@@ -46,7 +46,7 @@
     endif
   endif 
 
-  assign message_preorder = 'This product is pre-ordered'
+  assign message_preorder = 'products.product.pre_order_message' | t
   if settings.message_preorder != blank
     assign message_preorder = settings.message_preorder
   endif 
@@ -76,9 +76,9 @@
   assign variant_available = first_variant.available
   assign only_default_variant = card_product.has_only_default_variant
   assign swatch_enabled = settings.products_color_swatches_enable_on_collection_page
-  assign atc_text = 'Add to cart'
-  assign sold_out_text = 'Sold out'
-  assign choose_option_text = 'Choose options'
+  assign atc_text = 'products.product.add_to_cart' | t
+  assign sold_out_text = 'products.product.sold_out' | t
+  assign choose_option_text = 'products.product.choose_options' | t
   assign card_product_url = card_product.url | within: url_collection | split: "?" | first
 -%}
 <div 
@@ -421,7 +421,7 @@
                             assign button_label = ''
                             if only_default_variant or swatch_enabled
                               if can_show_preorder
-                                assign button_label = 'Pre-order'
+                                assign button_label = 'products.product.pre_order' | t
                                 if settings.card_button_preorder != blank
                                   assign button_label = settings.card_button_preorder
                                 endif
@@ -1085,7 +1085,7 @@
                       if variant_available == false
                         assign button_label = sold_out_text
                       elsif can_show_preorder
-                        assign button_label = 'Pre-order'
+                        assign button_label = 'products.product.pre_order' | t
                         if settings.card_button_preorder != blank
                           assign button_label = settings.card_button_preorder
                         endif
@@ -1106,7 +1106,7 @@
                             if only_default_variant or swatch_enabled
                               assign button_label = atc_text
                               if can_show_preorder
-                                assign button_label = 'Pre-order'
+                                assign button_label = 'products.product.pre_order' | t
                                 if settings.card_button_preorder != blank
                                   assign button_label = settings.card_button_preorder
                                 endif

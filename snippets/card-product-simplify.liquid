@@ -65,7 +65,7 @@
           assign quick_add_variant = product.selected_or_first_available_variant
           assign quick_add_id = 'side-bar-quick-add-' | append: product.id
           assign quick_add_url = product.url | split: '?' | first
-          assign quick_add_label = 'Add to cart'
+          assign quick_add_label = 'products.product.add_to_cart' | t
           assign quick_add_button_class = 'relative button button-solid disable-action-btn-animation not-icon w-[36px] inline-block pt-2.5 pb-2.5 pr-2.5 pl-2.5 disabled:opacity-60 disabled:cursor-not-allowed'
           if theme_edges_type == 'rounded_corners'
             assign quick_add_button_class = quick_add_button_class | append: ' rounded-[10px]'
@@ -95,13 +95,13 @@
           endif
           assign message_preorder = ''
           if quick_add_variant_can_preorder
-            assign message_preorder = 'This product is pre-ordered'
+            assign message_preorder = 'products.product.pre_order_message' | t
             if settings.message_preorder != blank
               assign message_preorder = settings.message_preorder
             endif
           endif
           if message_preorder != blank
-            assign quick_add_label = 'Pre-order'
+            assign quick_add_label = 'products.product.pre_order' | t
             if settings.card_button_preorder != blank
               assign quick_add_label = settings.card_button_preorder
             endif

@@ -177,7 +177,7 @@
         @keydown.enter.prevent="$el.click()"
         @keydown.space.prevent="$el.click()"
       >
-        Related products
+        {{ 'sections.product_recommendations.related_products' | t }}
       </div>
       <div
         class="pr-tab h6"
@@ -189,7 +189,7 @@
         @keydown.enter.prevent="$el.click()"
         @keydown.space.prevent="$el.click()"
       >
-        Recently viewed products
+        {{ 'sections.product_recommendations.recently_viewed_products' | t }}
       </div>
     </div>
   {%- endif -%}

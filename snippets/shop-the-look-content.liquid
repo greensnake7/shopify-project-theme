@@ -77,7 +77,8 @@
             {% endif %}
           >
             <span class="block" :class="loading && activeList == '{{ block.id }}' && 'invisible'">
-              {% render 'button-label', button_label: 'Add all to cart', show_button_style: 'primary' %}
+              {%- assign add_all_label = 'products.product.add_all_to_cart' | t -%}
+                      {% render 'button-label', button_label: add_all_label, show_button_style: 'primary' %}
             </span>
             <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5" x-show="loading && activeList == '{{ block.id }}'" x-cloak>
               {% render 'icon-alls', icon: 'icon-loading' %}

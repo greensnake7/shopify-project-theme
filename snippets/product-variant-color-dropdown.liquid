@@ -100,7 +100,7 @@
   >
     {%- if has_blank_option -%}
       <span x-show="selectedIndex === 0" class="p-break-words">
-        Choose options
+        {{ 'products.product.choose_options' | t }}
       </span>
     {%- endif -%}
     {%- for value in option.values -%}
@@ -115,7 +115,7 @@
         <span class="w-5 h-5 absolute left-0 top-1/2 -translate-y-1/2 border rounded-full" style="background: {{ swatch_backgrounds[forloop.index0] }};"></span>
         <span class="p-break-words text-(--color-text)">
           {%- unless value.available -%}
-            {{ value }} - Unavailable
+            {{ value }} - {{ 'products.product.unavailable' | t }}
           {%- else -%}
             {{- value | escape -}}
           {%- endunless -%}
@@ -146,7 +146,7 @@
         @mouseenter="activeIndex = 0"
       >
         <span class="p-break-words text-(--color-text)">
-          Choose options
+          {{ 'products.product.choose_options' | t }}
         </span>
       </li>
     {%- endif -%}
@@ -172,7 +172,7 @@
         ></span>
         <span class="p-break-words text-(--color-text)">
           {%- unless value.available -%}
-            {{ value }} - Unavailable
+            {{ value }} - {{ 'products.product.unavailable' | t }}
           {%- else -%}
             {{- value | escape -}}
           {%- endunless -%}

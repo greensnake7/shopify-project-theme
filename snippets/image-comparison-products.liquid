@@ -23,7 +23,7 @@
   assign list_product = settings.applied_products_preorder | map: 'id'
   assign list_collection = settings.applied_collections_preorder | map: 'id'
 
-  assign message_preorder = 'This product is pre-ordered'
+  assign message_preorder = 'products.product.pre_order_message' | t
   if settings.message_preorder != blank
     assign message_preorder = settings.message_preorder
   endif
@@ -127,11 +127,12 @@
               assign disable_cart_edt = true
             endif
 
-            assign atc_label = 'Add to cart'
+            assign atc_label = 'products.product.add_to_cart' | t
             if product.available == false
-              assign atc_label = 'Sold out'
+              assign atc_label = 'products.product.sold_out' | t
             elsif can_show_preorder
-              assign atc_label = settings.card_button_preorder | default: 'Pre-order'
+              assign pre_order_label = 'products.product.pre_order' | t
+          assign atc_label = settings.card_button_preorder | default: pre_order_label
             endif
           -%}
           <div

@@ -269,7 +269,7 @@
                           <button
                             type="button"
                             class="button button-solid button-disable-effect disable-action-btn-animation not-icon block w-9 h-9 p-2.5 cursor-pointer"
-                            aria-label="Quick view: {{ product.title | escape }}"
+                            aria-label="{{ 'products.product.quick_view_product' | t: product: product.title }}"
                             x-show="$store.xQuickView && $store.xQuickView.enabled"
                             x-cloak
                             @click.prevent="$store.xQuickView && $store.xQuickView.open()"

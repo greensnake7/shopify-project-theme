@@ -24,7 +24,7 @@
   endif
 
   if product.price_varies and target == product
-    assign money_price = 'From ' | append: money_price
+    assign money_price = 'products.product.price_from_html' | t: price: money_price
   endif
 
   assign price_element_id = price_id

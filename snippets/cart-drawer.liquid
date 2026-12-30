@@ -124,7 +124,7 @@
       </div>
       <div class="x-cart-heading pl-4 md:pl-9 pr-2 pt-1 pb-1 md:pt-2 md:pb-2 flex justify-between items-center">
         <div class="relative flex gap-5 items-center z-0">
-          <p class="h4 font-bold pl-4">YOUR CART</p>
+          <p class="h4 font-bold pl-4 uppercase">{{ 'cart.your_cart' | t }}</p>
           {%- if cart.item_count > 0 -%}
             <div class="x-cart-item-count pr-2 pl-2 pt-0.5 pb-0.5 bg-(--color-success) text-(--color-background) font-bold w-fit h-fit rounded-full">
               {%- if cart.item_count < 100 -%}
@@ -154,11 +154,11 @@
                 x-init="clearLocalStorage()"
               {% endif %}
             >
-              <h3 class="mb-3 h3">Your cart is empty</h3>
+              <h3 class="mb-3 h3">{{ 'cart.empty' | t }}</h3>
               <div class="rte mb-6">{{ settings.empty_cart_recommendation_text }}</div>
               {% if settings.collection_list_recommendation == blank %}
                 <div class="py-6 px-12 text-center">
-                  {% assign continue_shopping_button_label = 'Continue shopping' %}
+                  {% assign continue_shopping_button_label = 'cart.continue_shopping' | t %}
                   <a
                     href="{{ settings.continue_shopping }}"
                     class="button py-2.5 px-7 md:px-9 md:py-3 button-solid text-center inline-block border"
@@ -178,8 +178,8 @@
                 </ul>
               {% endif %}
               {%- if shop.customer_accounts_enabled and customer == nil -%}
-                <p class="mt-16 mb-2">Have an account?</p>
-                <p class="mt-3"><a href="{{ routes.account_login_url }}" class="effect-inline hover-text-link relative">Log in</a> to checkout faster.</p>
+                <p class="mt-16 mb-2">{{ 'cart.login.title' | t }}</p>
+                <p class="mt-3">{%- capture login_link -%}<a href="{{ routes.account_login_url }}" class="effect-inline hover-text-link relative">{{ 'cart.login.link' | t }}</a>{%- endcapture -%}{{ 'cart.login.paragraph_html' | t: link: login_link }}</p>
               {%- endif -%}
             </div>
           {%- else -%}
@@ -254,24 +254,24 @@
                         <tr role="row" class="bg-white table-row">
                           <th class="w-0 border-b border-solid uppercase text-left">
                             <span class="absolute overflow-hidden w-px h-px -mt-px -mb-px -mr-px -ml-px border-0">
-                              Product image
+                              {{ 'cart.product_image' | t }}
                             </span>
                           </th>
                           <th id="CartDrawer-ColumnProduct" 
                             class="hidden caption-with-letter-spacing w-1/2 pl-0 border-b border-solid uppercase text-left pb-4 opacity-80 font-normal" 
                             scope="col" 
                             role="columnheader">
-                            Product
+                            {{ 'cart.product' | t }}
                           </th>
                           <th id="CartDrawer-ColumnTotal" 
                             class="hidden right caption-with-letter-spacing text-right border-b border-solid uppercase pb-4 opacity-80 font-normal" 
                             scope="col" 
                             role="columnheader">
-                            Total
+                            {{ 'cart.total' | t }}
                           </th>
                           <th id="CartDrawer-ColumnQuantity" role="columnheader" class="w-0">
                             <span class="hidden">
-                              Quantity
+                              {{ 'cart.quantity' | t }}
                             </span>
                           </th>
                         </tr>
@@ -576,7 +576,7 @@
                           <tr x-data="{show: true}" class="flex flex-col-reverse relative pt-3 pb-3 lg:pt-4 lg:pb-4 cart-item" role="row" 
                             {%- if is_update_date -%}
                               {% if item.product.selected_or_first_available_variant.id != settings.product_shipping_insurance.selected_or_first_available_variant.id or settings.enable_shipping_insurance == false %}
-                                x-init="updateEstimateShipping($el, `{{ item_index }}`, `{{ item.quantity }}`, `{{ item.key }}`, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, 'hours', 'minutes', '{{ settings.cutoff_calculation_type }}', 'Days', 'Day', 'hour', 'minute', '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ request.locale.iso_code }}', `{{ shipping_insurance.key }}`, {{ cart.items.size }});"
+                                x-init="updateEstimateShipping($el, `{{ item_index }}`, `{{ item.quantity }}`, `{{ item.key }}`, `{{ settings.estimate_delivery_cutoff_hour }}`, `{{ settings.estimate_delivery_cutoff_minute }}`, {{ 'date_time.units.hours' | t | json | escape }}, {{ 'date_time.units.minutes' | t | json | escape }}, '{{ settings.cutoff_calculation_type }}', {{ 'date_time.units.days' | t | json | escape }}, {{ 'date_time.units.day' | t | json | escape }}, {{ 'date_time.units.hour' | t | json | escape }}, {{ 'date_time.units.minute' | t | json | escape }}, '{{ settings.weekend_delivery_exclusions }}', '{{ holiday_list }}', '{{ request.locale.iso_code }}', `{{ shipping_insurance.key }}`, {{ cart.items.size }});"
                                 x-data-update-estimate-key="{{ name_edt }}"
                                 x-data-update-estimate-property="{{ message_update }}"
                                 x-data-properties='{{ properties | escape }}'
@@ -690,16 +690,16 @@
                                               <dt class="p-break-words inline">
                                                 {% if property.first == name_edt and is_update_date %}
                                                   {% if requires_shipping %}
-                                                    {{ property.first }}:
+                                                    {% if property.first == name_edt %}{{ 'cart.properties.note' | t }}{% elsif property.first == 'Preorder' %}{{ 'cart.properties.preorder' | t }}{% else %}{{ property.first }}{% endif %}:
                                                   {% endif %}
                                                 {% else %}
-                                                  {{ property.first }}:
+                                                  {% if property.first == name_edt %}{{ 'cart.properties.note' | t }}{% elsif property.first == 'Preorder' %}{{ 'cart.properties.preorder' | t }}{% else %}{{ property.first }}{% endif %}:
                                                 {% endif %}
                                               </dt>
                                               <dd class="p-break-words inline" data-max="{{ data_max }}" delivery_date_max="{{ delivery_date_max }}">
                                                 {%- if property.last contains '/uploads/' -%}
                                                   <a href="{{ property.last }}" class="inline hover-text-link">
-                                                    FILE
+                                                    {{ 'cart.file' | t }}
                                                   </a>
                                                 {%- else -%}
                                                   {% if property.first == name_edt and is_update_date %}
@@ -1152,13 +1152,14 @@
                       />
                       <label for="x-cart-agree" class="cursor-pointer">
                         {% if settings.cart_terms_and_conditions_page != blank %}
-                          I agree with the <a href="{{ settings.cart_terms_and_conditions_page.url }}" target="_blank" class="relative effect-inline">terms and conditions</a>
+                          {%- capture terms_link -%}<a href="{{ settings.cart_terms_and_conditions_page.url }}" target="_blank" class="relative effect-inline">{{ 'cart.terms.link' | t }}</a>{%- endcapture -%}
+                        {{ 'cart.terms.agree_html' | t: link: terms_link }}
                         {% else %}
-                          I agree with the terms and conditions
+                          {{ 'cart.terms.agree' | t }}
                         {% endif %}
                       </label>
                     </div>
-                    <p class="clear-both text-(--color-error) text-normal" x-show="!checked" x-cloak>Please agree to terms and conditions.</p>
+                    <p class="clear-both text-(--color-error) text-normal" x-show="!checked" x-cloak>{{ 'cart.terms.error' | t }}</p>
                   </div>
                   <script src="{{ 'cart-term.js' | asset_url }}" defer></script>
                 {%- else -%}
@@ -1182,7 +1183,7 @@
                           <span class="w-4 h-4 hidden md:block">
                             {%- render 'icon-alls', icon: 'icon-share' -%}
                           </span>
-                          <p>Share cart</p>
+                          <p>{{ 'cart.share.title' | t }}</p>
                         </button>
                       {% endif %}
                       {% comment %} Cart note {% endcomment %}
@@ -1195,7 +1196,7 @@
                           <span class="w-4 h-4 hidden md:block">
                             {%- render 'icon-alls', icon: 'icon-note' -%}
                           </span>
-                          <div class="summary__title text-center">Order note</div>
+                          <div class="summary__title text-center">{{ 'cart.note' | t }}</div>
                         </button>
                       {%- endif -%}
                       {% comment %} Discount code {% endcomment %}
@@ -1209,7 +1210,7 @@
                             {%- render 'icon-alls', icon: 'icon-discount' -%}
                           </span>
                           <div class="summary__title p-break-words text-center">
-                            Discount<sup>({{ total_discount_code_num | plus: cart.cart_level_discount_applications.size }})</sup>
+                            {{ 'cart.discount.title' | t }}<sup>({{ total_discount_code_num | plus: cart.cart_level_discount_applications.size }})</sup>
                           </div>
                         </button>
                       {%- endif -%}
@@ -1222,7 +1223,7 @@
                   {% if settings.cart_upsell_position == 'aside' %}:class="show && ' lg:w-[calc((100%/12)*7)] pr-5 pl-5 lg:pr-9 lg:pl-9'"{% endif %}
                 >
                   <div class="flex justify-between items-end p2" role="status">
-                    <p class="h6">Total</p>
+                    <p class="h6">{{ 'cart.total' | t }}</p>
                     <div role="button" tabindex="0" :aria-expanded="show_saving_amounts" class="flex gap-3 cursor-pointer" @click="show_saving_amounts = !show_saving_amounts" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
                       <p class="h6 ml-8" id="total-price">{{ cart.total_price | money_with_currency }}</p>               
                     </div>                   
@@ -1244,20 +1245,22 @@
                     %}
                     {% if total_discount_num > 0 %}
                       <div class="flex justify-between items-end pt-3" role="status">
-                        <p>You've saved {{total_discount}}!</p>
+                        <p>{{ 'cart.saved_html' | t: amount: total_discount }}</p>
                         <s class="ml-8" id="total-price">{{ total_original_price | money_with_currency }}</s>
                       </div>   
                     {% endif %}
                   {%- endif -%}
                   <p class="mt-3 xl:mt-3 mb-3 xl:mb-4 block text-normal">
                     {%- if cart.taxes_included and shop.shipping_policy.body != blank -%}
-                      Tax included. <a target='_blank' href='{{ shop.shipping_policy.url }}' class='relative effect-inline'>Shipping</a> calculated at checkout.
+                      {%- capture policy_link -%}<a target="_blank" href="{{ shop.shipping_policy.url }}" class="relative effect-inline">{{ 'cart.taxes.shipping' | t }}</a>{%- endcapture -%}
+                {{ 'cart.taxes.included_with_policy_html' | t: link: policy_link }}
                     {%- elsif cart.taxes_included -%}
-                      Tax included and shipping calculated at checkout
+                      {{ 'cart.taxes.included' | t }}
                     {%- elsif shop.shipping_policy.body != blank -%}
-                      Taxes and <a target='_blank' href='{{ link }}' class='relative effect-inline'>shipping</a> calculated at checkout
+                      {%- capture policy_link -%}<a target="_blank" href="{{ shop.shipping_policy.url }}" class="relative effect-inline">{{ 'cart.taxes.shipping_inline' | t }}</a>{%- endcapture -%}
+                {{ 'cart.taxes.excluded_with_policy_html' | t: link: policy_link }}
                     {%- else -%}
-                      Taxes and shipping calculated at checkout
+                      {{ 'cart.taxes.excluded' | t }}
                     {%- endif -%}
                   </p>
                 </div>               
@@ -1266,7 +1269,7 @@
                 <div class="flex">
                   {% unless settings.hide_view_cart_button %}
                     <a href="{{ routes.cart_url }}" class="button button-outline py-2.5 md:py-3 cursor-pointer w-1/2 justify-center mr-1 inline-flex disable-effect">
-                      View Cart
+                      {{ 'cart.view_cart' | t }}
                     </a>
                   {%- endunless -%}
                   <button
@@ -1278,7 +1281,7 @@
                     @click="$store.xCartHelper.goToCheckout($event)"
                     {% if cart == empty %}disabled{% endif %}
                   >
-                    {% assign button_label = 'Check out' %}
+                    {% assign button_label = 'cart.checkout' | t %}
                     <span class="flex items-center justify-center">
                       {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                     </span>
@@ -1332,7 +1335,7 @@
             x-transition:leave="transition-all ease-in-out duration-300"
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
-              <p class="h5">Order note</p>
+              <p class="h5">{{ 'cart.note' | t }}</p>
               <span
                 role="button"
                 tabindex="0"
@@ -1346,7 +1349,7 @@
               </span>
             </div>
             <div class="w-full flex items-center justify-between mb-2">
-              <p class="text-normal font-medium">Order special instructions</p>
+              <p class="text-normal font-medium">{{ 'cart.note_placeholder' | t }}</p>
             </div>
             <textarea
               id="x-cart-note"
@@ -1355,14 +1358,14 @@
               rows="4" 
               cols="50" 
               class="w-full px-4 pt-4 pb-4 border border-solid bg-(--color-background) focus-within:outline-none placeholder:text-current placeholder:opacity-60{% if settings.edges_type == 'rounded_corners' %} rounded-md!{% endif %}"
-              placeholder="Order special instructions"
+              placeholder="{{ 'cart.note_placeholder' | t }}"
             >{{- cart.note -}}</textarea>
             <div class="flex mt-5">
               <button
                 class="button button-solid w-full justify-center py-2.5 md:py-3 cursor-pointer" 
                 @click="$store.xCartHelper.openField = false; $store.xCartHelper.updateCart({ note: cart_note})"
               >
-                {% assign button_label = 'Save' %}
+                {% assign button_label = 'general.save' | t %}
                 <span class="flex items-center justify-center">
                   {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                 </span>
@@ -1388,7 +1391,7 @@
             x-transition:leave-end="transform translate-y-full"
           >
             <div class="w-full flex items-center justify-between mb-5">
-              <p class="h5">Discount</p>
+              <p class="h5">{{ 'cart.discount.title' | t }}</p>
               <span
                 role="button"
                 tabindex="0"
@@ -1410,13 +1413,13 @@
                 :class="($store.xCouponCodeDetail.discountFaild || $store.xCouponCodeDetail.freeShippingApplied) && 'border-(--color-error)'"
                 class="flex pt-1 pb-1 pl-1 pr-1 border border-solid rounded-(--border-radius)">
                 <div class="grow">
-                  <label class="hidden" for="x-cart-discount-field">Discount Code</label>
+                  <label class="hidden" for="x-cart-discount-field">{{ 'cart.discount.code' | t }}</label>
                   <input
                     id="x-cart-discount-field"
                     x-model="discount_field"
                     type="text"
                     class="w-full px-5 py-2.5 focus:outline-none focus-within:outline-none focus:border-0 bg-transparent placeholder:text-current placeholder:opacity-60"
-                    placeholder="Discount Code"
+                    placeholder="{{ 'cart.discount.code' | t }}"
                     x-on:change="onChange()"
                     @keyup.enter="applyDiscountToCart()"
                   />
@@ -1427,7 +1430,7 @@
                 >
                   <span :class="{ 'lg:block opacity-0 is-focus-button' : loading }">
                     <span class="flex items-center justify-center">
-                      {% assign button_label = 'Apply' %}
+                      {% assign button_label = 'cart.discount.apply' | t %}
                       {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                     </span>
                   </span>
@@ -1436,11 +1439,11 @@
                   </div>
                 </button>
               </div>
-              <p x-show="$store.xCouponCodeDetail.discountFaild" x-cloak class="text-(--color-error) mt-2">Discount invalid. Please make sure the discount details are correct.</p>
-              <p x-show="$store.xCouponCodeDetail.freeShippingApplied" x-cloak class="text-(--color-error) mt-2">Free shipping code should be applied later on Checkout page.</p>
-              <p x-show="$store.xCouponCodeDetail.discountApplied" x-cloak class="text-(--color-success) mt-2">Discount code is already applied.</p>
-              <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-(--color-success) mt-2">Discount code has been applied.</p>
-              <p x-show="$store.xCouponCodeDetail.requestFailed" x-cloak class="text-(--color-error) mt-2">Something went wrong. Please try again.</p>
+              <p x-show="$store.xCouponCodeDetail.discountFaild" x-cloak class="text-(--color-error) mt-2">{{ 'cart.discount.invalid' | t }}</p>
+              <p x-show="$store.xCouponCodeDetail.freeShippingApplied" x-cloak class="text-(--color-error) mt-2">{{ 'cart.discount.free_shipping_at_checkout' | t }}</p>
+              <p x-show="$store.xCouponCodeDetail.discountApplied" x-cloak class="text-(--color-success) mt-2">{{ 'cart.discount.already_applied' | t }}</p>
+              <p x-show="$store.xCouponCodeDetail.discountCorrect" x-cloak class="text-(--color-success) mt-2">{{ 'cart.discount.applied' | t }}</p>
+              <p x-show="$store.xCouponCodeDetail.requestFailed" x-cloak class="text-(--color-error) mt-2">{{ 'general.error' | t }}</p>
             </div>
             {%- liquid
               assign applied_codes_count = total_discount_code_num | plus: cart.cart_level_discount_applications.size
@@ -1459,15 +1462,15 @@
                 <div role="button" tabindex="0" :aria-expanded="open" class="flex justify-between items-end cursor-pointer relative font-medium" @click="open = !open" @keydown.enter.prevent="$el.click()" @keydown.space.prevent="$el.click()">
                   <p>
                     {%- if applied_codes_count > 1 -%}
-                      {{ applied_codes_count }} codes applied
+                      {{ 'cart.discount.codes_applied' | t: count: applied_codes_count }}
                     {% else %}
-                      {{ applied_codes_count }} code applied
+                      {{ 'cart.discount.codes_applied' | t: count: applied_codes_count }}
                     {%- endif -%}
                   </p>
                   <p id="total-price">- {{ total_discount | money_with_currency }}</p>
                 </div>
                 {%- if cart.cart_level_discount_applications.size > 0 -%}
-                <p class="mt-3 opacity-70">Order discounts</p>
+                <p class="mt-3 opacity-70">{{ 'cart.discount.order_discounts' | t }}</p>
                 <ul class="mt-2 x-list-discounts flex flex-col gap-2" role="list" >
                   {%- for discount in cart.cart_level_discount_applications -%}
                     <li class="x-discount bg-[color-mix(in_srgb, var(--color-border)_40%, transparent)] {% if settings.edges_type == 'rounded_corners' %}rounded overflow-hidden{% endif %}">
@@ -1486,7 +1489,7 @@
                 </ul>
                 {%- endif -%}
                 {%- if total_discount_code_num > 0 -%}
-                <p class="mt-3 opacity-70">Product discounts</p>
+                <p class="mt-3 opacity-70">{{ 'cart.discount.product_discounts' | t }}</p>
                 <ul class="mt-2 x-list-discounts flex flex-col gap-2" role="list" >
                   {%- for line_discount_type in line_discount_types -%}
                   {%- assign line_discount_titles = line_discount_applications | where: 'type', line_discount_type | map: 'title' | uniq -%}
@@ -1536,7 +1539,7 @@
           >
             <div class="text-(--color-background) bg-(--color-heading) w-full pt-1 pb-1 pl-3 pr-2 flex justify-between gap-3 rounded-(--border-radius) z-50">
               <div class="grow self-center text-removed-discount text-normal">
-                Discount code has been removed.
+                {{ 'cart.discount.removed' | t }}
               </div>
               <div class="flex gap-0.5">
                 <button 
@@ -1616,7 +1619,7 @@
                 {% if settings.description_shipping_insurance != blank %}
                   <div class="rte shipping-insurance-text">{{ settings.description_shipping_insurance }}</div>
                 {% else %}
-                  <div class="rte shipping-insurance-text opacity-80 italic">No description</div>
+                  <div class="rte shipping-insurance-text opacity-80 italic">{{ 'cart.no_description' | t }}</div>
                 {% endif %}
               </div>
             </div>           
@@ -1637,7 +1640,7 @@
             x-transition:leave="transition-all ease-in-out duration-300"
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
-              <label class="h5" for="x-cart-delivery_date_field">Delivery date{% if settings.delivery_date_required %}<span class="pl-1 text-[#A90000]" aria-hidden="true">*</span>{% endif %}</label>
+              <label class="h5" for="x-cart-delivery_date_field">{{ 'cart.delivery_date.label' | t }}{% if settings.delivery_date_required %}<span class="pl-1 text-[#A90000]" aria-hidden="true">*</span>{% endif %}</label>
               <span
                 role="button"
                 tabindex="0"
@@ -1652,14 +1655,14 @@
             </div>
             {% render 'cart-delivery-date-picker', items: cart.items, is_cart_drawer: true, is_date_picker: true %}
             {% if settings.delivery_date_required %}
-              <p x-cloak x-show="deliveryDateFieldError" class="text-(--color-error) mt-2">Enter Delivery date</p>
+              <p x-cloak x-show="deliveryDateFieldError" class="text-(--color-error) mt-2">{{ 'cart.delivery_date.required' | t }}</p>
             {% endif %}
             <div class="flex mt-5">
               <button
                 class="button button-solid button w-full justify-center py-2.5 md:py-3 cursor-pointer" 
                 @click="$store.xCartHelper.openField = false; $store.xCartHelper.openDeliveryDateField = false; saveDeliveryDateField(cartDeliveryDateField)"
               >
-                {% assign button_label = 'Save' %}
+                {% assign button_label = 'general.save' | t %}
                 <span class="flex items-center justify-center">
                   {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                 </span>
@@ -1683,7 +1686,7 @@
             x-transition:leave="transition-all ease-in-out duration-300"
             x-transition:leave-end="transform translate-y-full">
             <div class="w-full flex items-center justify-between mb-5">
-              <p class="h5">Share cart</p>
+              <p class="h5">{{ 'cart.share.title' | t }}</p>
               <span
                 role="button"
                 tabindex="0"
@@ -1698,12 +1701,12 @@
             </div>
             <div class="w-full flex items-center justify-between mb-2">
               <p class="text-normal font-medium">
-                Share link
+                {{ 'cart.share.link' | t }}
               </p>
             </div>
             <div class="flex pt-1 pb-1 pl-1 pr-1 border border-solid rounded-(--border-radius)">
               <div class="grow">
-                <label class="hidden" for="x-share-cart-field">Discount code</label>
+                <label class="hidden" for="x-share-cart-field">{{ 'cart.share.link' | t }}</label>
                 <input
                   id="x-share-cart-field"
                   type="text"
@@ -1721,15 +1724,15 @@
                   :class="$store.xCartShare.copySuccess ? 'translate-y-[-150%] opacity-0' : 'translate-y-0 opacity-100'"
                   class="flex flex-row shrink items-center text-copy justify-center text-center ease-in-out duration-300"
                 >
-                    {% assign button_label = 'Apply' %}
-                    {% assign button_label = 'Copy link' %}
+                    {% assign button_label = 'cart.discount.apply' | t %}
+                    {% assign button_label = 'cart.share.copy_link' | t %}
                     {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                 </span>
                 <span
                   :class="$store.xCartShare.copySuccess ? '-translate-y-full opacity-100' : 'translate-y-[150%] opacity-0'" 
                   class="flex w-full flex-row items-center text-copied justify-center absolute text-center ease-in-out duration-300" 
                   x-cloak>
-                    {% assign button_label = 'Copied!' %}
+                    {% assign button_label = 'cart.share.copied' | t %}
                     {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                 </span>
               </button>

@@ -118,7 +118,7 @@
           {%- unless product.has_only_default_variant -%}
             <div
               class="variant-selects hover-option-value x-variants-data-js x-product-data-container mt-2.5"
-              x-data='xVariantSelectCard($el,"{{ section_id }}", "{{ product.id }}", "{{ product.url }}", true, false, "{{ paginate.current_page }}", "Choose options", "Add to cart", "{{ section.id }}")'
+              x-data='xVariantSelectCard($el,"{{ section_id }}", "{{ product.id }}", "{{ product.url }}", true, false, "{{ paginate.current_page }}", "{{ 'products.product.choose_options' | t }}", "{{ 'products.product.add_to_cart' | t }}", "{{ section.id }}")'
               data-url="{{ product.url }}"
               {% for option in product.options_with_values %}
                 data-option{{ forloop.index }}="{{ option.selected_value | escape }}"
@@ -375,7 +375,7 @@
                       <div class="hidden" id="preorder-{{ section_id }}">
                         {% if can_show_preorder %}
                           {% liquid  
-                            assign message_preorder = 'This product is pre-ordered'
+                            assign message_preorder = 'products.product.pre_order_message' | t
                             if settings.message_preorder != blank
                               assign message_preorder = settings.message_preorder
                             endif 
@@ -409,21 +409,21 @@
                     >
                       <span class="x-atc-text" :class="{ 'opacity-0 is-focus-button' : loading, 'hidden' : errorMessage}">
                         {%- if product.selected_or_first_available_variant == nil -%}
-                          Unavailable
+                          {{ 'products.product.unavailable' | t }}
                         {%- elsif product.selected_or_first_available_variant.available == false -%}
-                          {% assign button_label = 'Sold out' %}
+                          {% assign button_label = 'products.product.sold_out' | t %}
                           <span class="flex items-center justify-center">
                             {% render 'button-label', button_label: button_label, show_button_style: 'primary' %}
                           </span>
                         {%- else -%}
                           {% liquid 
                             if can_show_preorder
-                              assign button_label = 'Pre-order'
+                              assign button_label = 'products.product.pre_order' | t
                               if settings.card_button_preorder != blank
                                 assign button_label = settings.card_button_preorder
                               endif
                             else 
-                              assign button_label = 'Add to cart'
+                              assign button_label = 'products.product.add_to_cart' | t
                             endif
                           %}
                           <span class="flex items-center justify-center">
@@ -437,7 +437,7 @@
                         x-cloak
                         x-show="errorMessage"
                       >
-                        Sold out
+                        {{ 'products.product.sold_out' | t }}
                       </div>
                       <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]" x-show="loading" x-cloak>
                         {% render 'icon-alls', icon: 'icon-loading' %}
@@ -476,7 +476,7 @@
                 </div>
               </div>
               <a href="{{ product.url }}" class="view_product_detail hover-text-link nav-link relative inline-block">
-                View full details
+                {{ 'products.product.view_full_details' | t }}
               </a>
             </div>
             <div class="flex items-center gap-x-2 text-left p-break-words md:hidden md:mb-2 mt-2 pl-4 pr-4 pt-3 pb-3 bg-[color-mix(in_srgb,var(--color-error)_20%,transparent)]{% if theme_edges_type == 'rounded_corners' %} rounded-md{% endif %}" role="alert" x-cloak x-show="errorMessage" @click.away="errorMessage=false">

@@ -13,16 +13,17 @@
     assign search_type = search_type | append: 'article,'
   endif
   assign search_type = search_type | remove_last: ','
+  assign all_types = 'search.all_types' | t | json | escape
   assign initial_query = search_terms | default: '' | json | escape
 %}
 
-<div x-data="xModalSearch('{{ search_type }}','{{ settings.search_desktop_maximun_results }}',{{ settings.search_mobile_maximun_results }}, 'All types')"
+<div x-data="xModalSearch('{{ search_type }}','{{ settings.search_desktop_maximun_results }}',{{ settings.search_mobile_maximun_results }}, {{ all_types }})"
   class="x-container-header-search justify-center items-center w-full header-search"
   x-init="query = {{ initial_query }}"
   @click.away="openResults = false; query = {{ initial_query }};"
 >
   {%- if settings.predictive_search_enabled -%}
-    <div class="relative w-full" data-loading-text="Loading...">
+    <div class="relative w-full" data-loading-text="{{ 'accessibility.loading' | t }}">
   {%- endif -%}
   <div class="mr-auto ml-auto w-full border border-solid rounded-(--edges-radius)">
     <div class="relative field flex">
@@ -61,15 +62,15 @@
                   <li tabindex="0"
                     role="button"
                     class="cursor-pointer pt-1 pb-1 duration-200 transition text-(--color-heading)"
-                    @click="setProductType('All types', 'product_type'); open = false"
+                    @click="setProductType({{ all_types }}, 'product_type'); open = false"
                     @keydown.enter.prevent="$el.click()"
                     @keydown.space.prevent="$el.click()"
                   >
                     <p class="nav-link inline-block hover-text-link relative p-break-words"
-                      :class="productTypeSelected == 'All types' && 'border-b link-active'"
+                      :class="productTypeSelected == {{ all_types }} && 'border-b link-active'"
                       data-no-instant
                     >
-                      All types
+                      {{ 'search.all_types' | t }}
                     </p>
                   </li>
                   {% for product_type in shop.types %}

@@ -11,13 +11,99 @@
     "comment_form_email": "Email",
     "comment_form_name": "Name",
     "comment_form_submit": "Post",
-    "comment_form_title": "Add a comment"
+    "comment_form_title": "Add a comment",
+    "badge": "Blog",
+    "author_html": "by {{ author }}",
+    "published_on_html": "on {{ date }}"
   },
   "cart": {
-    "checkout": "Checkout",
+    "checkout": "Check out",
     "title": "Cart",
     "update": "Update",
-    "remove": "Remove"
+    "remove": "Remove",
+    "your_cart": "Your cart",
+    "view_cart": "View cart",
+    "empty": "Your cart is empty",
+    "continue_shopping": "Continue shopping",
+    "item_added": "Item added to cart",
+    "product_image": "Product image",
+    "product": "Product",
+    "price": "Price",
+    "quantity": "Quantity",
+    "quantity_for": "Quantity for {{ product }}",
+    "subtotal": "Subtotal",
+    "total": "Total",
+    "saved_html": "You've saved {{ amount }}!",
+    "file": "FILE",
+    "note": "Order note",
+    "note_placeholder": "Order special instructions",
+    "no_description": "No description",
+    "error": "There was an error while updating your cart. Please try again.",
+    "quantity_error": "You can only add {{ quantity }} of this item to your cart.",
+    "properties": {
+      "note": "Note",
+      "preorder": "Preorder"
+    },
+    "login": {
+      "title": "Have an account?",
+      "link": "Log in",
+      "paragraph_html": "{{ link }} to checkout faster."
+    },
+    "taxes": {
+      "shipping": "Shipping",
+      "shipping_inline": "shipping",
+      "included": "Tax included and shipping calculated at checkout",
+      "included_with_policy_html": "Tax included. {{ link }} calculated at checkout.",
+      "excluded": "Taxes and shipping calculated at checkout",
+      "excluded_with_policy_html": "Taxes and {{ link }} calculated at checkout"
+    },
+    "terms": {
+      "link": "terms and conditions",
+      "agree": "I agree with the terms and conditions",
+      "agree_html": "I agree with the {{ link }}",
+      "error": "Please agree to terms and conditions."
+    },
+    "share": {
+      "title": "Share cart",
+      "link": "Share link",
+      "copy_link": "Copy link",
+      "copied": "Copied!"
+    },
+    "discount": {
+      "title": "Discount",
+      "code": "Discount code",
+      "apply": "Apply",
+      "applied_label": "Applied",
+      "codes_applied": {
+        "one": "{{ count }} code applied",
+        "other": "{{ count }} codes applied"
+      },
+      "order_discounts": "Order discounts",
+      "product_discounts": "Product discounts",
+      "invalid": "Discount invalid. Please make sure the discount details are correct.",
+      "free_shipping_at_checkout": "Free shipping code should be applied later on Checkout page.",
+      "already_applied": "Discount code is already applied.",
+      "applied": "Discount code has been applied.",
+      "removed": "Discount code has been removed.",
+      "empty_cart": "Add items to cart to apply the discount code.",
+      "copy_code": "Copy code",
+      "copied": "Copied",
+      "copy_failed": "Copy failed"
+    },
+    "delivery_date": {
+      "label": "Delivery date",
+      "select": "Select date",
+      "required": "Enter delivery date",
+      "not_filled": "Not filled delivery date",
+      "adjusted": "The selected date is not within the available delivery range and has been adjusted to the nearest available date."
+    },
+    "offers": {
+      "shipping_remaining_html": "Add {{ amount }} more to get FREE shipping",
+      "shipping_reached": "Congratulations! You are eligible for free shipping!",
+      "gift_remaining_html": "Add {{ amount }} more to get {{ offer }}",
+      "gift_reached": "Congratulations! You are eligible for {{ offer }}",
+      "both_reached": "Congratulations! You are eligible for free shipping and {{ offer }}!"
+    }
   },
   "customers": {
     "login": {
@@ -28,7 +114,14 @@
     }
   },
   "collections": {
-    "title": "Collections"
+    "title": "Collections",
+    "onboarding_title": "Collection title",
+    "item_count": {
+      "one": "{{ count }} item",
+      "other": "{{ count }} items"
+    },
+    "empty": "Sorry, there are no products in this collection",
+    "no_products": "No products found"
   },
   "gift_card": {
     "add_to_apple_wallet": "Add to Apple Wallet",
@@ -52,7 +145,17 @@
     "placeholder": "Search articles, pages, or products",
     "submit": "Search",
     "no_results_html": "No results found for {{ terms }}",
-    "results_for_html": "{{ count }} results found for {{ terms }}"
+    "results_for_html": "{{ count }} results found for {{ terms }}",
+    "all_types": "All types",
+    "suggestions": "Suggestions",
+    "pages": "Pages",
+    "products": "Products",
+    "collections": "Collections",
+    "articles": "Articles",
+    "page_badge": "Page",
+    "no_results": "No results found",
+    "no_results_for": "No results found for \"{{ terms }}\"",
+    "view_all": "View all results"
   },
   "accessibility": {
     "skip_to_text": "Skip to content",
@@ -114,7 +217,9 @@
     "scroll_to_top": "Scroll to top",
     "view_3d_model": "View 3D model",
     "view_image": "View image",
-    "price_range_detail": "View price details"
+    "price_range_detail": "View price details",
+    "back": "Back",
+    "media_gallery": "Media gallery"
   },
   "sections": {
     "featured_blog": {
@@ -127,7 +232,8 @@
       "related_products": "Related products",
       "recently_viewed_products": "Recently viewed products",
       "clear_history": "Clear history",
-      "no_recently_viewed": "You haven't viewed any other products yet."
+      "no_recently_viewed": "You haven't viewed any other products yet.",
+      "clear_history_confirm": "Are you sure you want to clear your recently viewed products?"
     }
   },
   "date_time": {
@@ -144,6 +250,130 @@
       "October": "October",
       "November": "November",
       "December": "December"
+    },
+    "units": {
+      "days": "Days",
+      "day": "Day",
+      "hours": "hours",
+      "hour": "hour",
+      "minutes": "minutes",
+      "minute": "minute",
+      "days_short": "DAYS",
+      "hours_short": "HRS",
+      "minutes_short": "MINS",
+      "seconds_short": "SECS"
+    }
+  },
+  "general": {
+    "breadcrumbs": {
+      "home": "Home"
+    },
+    "meta": {
+      "tags": "tagged \"{{ tags }}\"",
+      "page": "Page {{ page }}"
+    },
+    "pagination": {
+      "showing": "Showing {{ current }}/{{ total }}",
+      "load_more": "Load more",
+      "next": "Next",
+      "previous": "Previous"
+    },
+    "show_more": "Show more",
+    "show_less": "Show less",
+    "save": "Save",
+    "phone": "Phone",
+    "light_mode": "Light",
+    "dark_mode": "Dark",
+    "error": "Something went wrong. Please try again."
+  },
+  "customer": {
+    "email": "Email"
+  },
+  "facets": {
+    "show_filter": "Show filter",
+    "hide_filter": "Hide filter",
+    "filter": "Filter",
+    "filter_and_sort": "Filter and sort",
+    "sort_by": "Sort by:",
+    "clear_all": "Clear all",
+    "reset": "Reset",
+    "selected": "{{ quantity }} selected",
+    "match_all": "Match all",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "per_page": "per page",
+    "remove_all": "remove all",
+    "use_fewer_filters_html": "Use fewer filters or {{ link }}",
+    "result_count": {
+      "one": "{{ count }} result",
+      "other": "{{ count }} results"
+    },
+    "product_count": {
+      "one": "{{ count }} product",
+      "other": "{{ count }} products"
+    },
+    "product_count_of": {
+      "one": "{{ product_count }} of {{ count }} product",
+      "other": "{{ product_count }} of {{ count }} products"
+    }
+  },
+  "products": {
+    "product": {
+      "onboarding_title": "Product title",
+      "add_to_cart": "Add to cart",
+      "add_all_to_cart": "Add all to cart",
+      "sold_out": "Sold out",
+      "unavailable": "Unavailable",
+      "pre_order": "Pre-order",
+      "pre_order_message": "This product is pre-ordered",
+      "choose_options": "Choose options",
+      "choose_variants": "Choose variants",
+      "select_variant": "Please select a variant before adding to cart",
+      "select_items_added_html": "Select {{ quantity }} item(s) added",
+      "quick_view": "Quick view",
+      "quick_view_product": "Quick view: {{ product }}",
+      "view_full_details": "View full details",
+      "in_cart_html": "{{ quantity }} in cart",
+      "quantity_left_error": "Only {{ quantity }} left in stock. Please reduce your quantity.",
+      "price_from_html": "From {{ price }}",
+      "tax_included": "Tax included.",
+      "tax_not_included": "Tax not included.",
+      "shipping_at_checkout_html": "{{ link }} calculated at checkout.",
+      "share": "Share:",
+      "size_chart": "Size chart",
+      "view_in_space": "View in your space",
+      "view_in_space_label": "View in your space, loads item in augmented reality window",
+      "inventory_in_stock": "In stock",
+      "inventory_in_stock_show_count": "{{ quantity }} in stock",
+      "inventory_low_stock": "Low stock",
+      "inventory_low_stock_show_count": "Low stock: {{ quantity }} left",
+      "inventory_out_of_stock": "Out of stock",
+      "inventory_out_of_stock_continue_selling": "In stock",
+      "backorder": "Available on backorder",
+      "back_in_stock": "Back in stock on {date}",
+      "back_in_stock_alert": "Please notify me when this product is back in stock."
+    },
+    "pickup": {
+      "available_at_html": "Pickup available at {{ location }}",
+      "unavailable_at_html": "Pickup currently unavailable at {{ location }}",
+      "available_time": "Pickup available, {{ time }}",
+      "unavailable": "Pickup currently unavailable",
+      "check_other_stores": "Check availability at other stores",
+      "view_store_info": "View store information"
+    },
+    "gift_card_recipient": {
+      "checkbox": "I want to send this as a gift",
+      "error_title": "Please adjust the following:",
+      "email": "Recipient email",
+      "email_required": "Email is required",
+      "email_invalid": "Email is invalid",
+      "name": "Recipient name (optional)",
+      "name_placeholder": "Name",
+      "message": "Message (optional)",
+      "max_characters": "{{ max_chars }} characters max",
+      "send_on": "Send on (optional)",
+      "send_on_error": "Send on must be within 90 days from now"
     }
   }
 }

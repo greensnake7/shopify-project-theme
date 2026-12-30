@@ -26,13 +26,13 @@
       <div {% if filter_type != 'above' %}class="border-b md:border-0 border-solid" x-collapse{% else %}class="popup-above max-h-[calc(75vh-var(--height-header))] scrollbar-body overflow-auto border-b md:border-0 border-solid md:absolute md:top-[calc(100%+10px)] md:pt-4 md:pb-4 md:pl-4 md:pr-4 md:z-20 md:bg-(--color-background) md:w-max max-w-xs md:shadow-[0_5px_15px_0_var(--color-border)]" @click.away="open=false"{% endif %} x-show="open"{% unless expand_filter %} x-cloak{% endunless %}>
         <div class="flex justify-between pt-4 pb-4 text-normal{% if filter_type == 'above' %} md:pt-1 md:pb-2 border-b{% endif %}">
           <div>
-            <span class="facets__selected">{{ filter.active_values.size }} selected</span>
+            <span class="facets__selected">{{ 'facets.selected' | t: quantity: filter.active_values.size }}</span>
             {% if filter.operator == 'AND' %}
-              <p class="pt-1">Match all</p>
+              <p class="pt-1">{{ 'facets.match_all' | t }}</p>
             {% endif %}
           </div>
           <button @click.prevent="removeFilter(`{{ filter.url_to_remove }}`)" class="facet-reset cursor-pointer hover-text-link ml-5">
-            Reset
+            {{ 'facets.reset' | t }}
           </button>
         </div>
         {%- liquid
@@ -205,7 +205,7 @@
       <div {% if filter_type != 'above' %}class="border-b md:border-0 border-solid" x-collapse{% else %}class="popup-above max-h-[calc(75vh-var(--height-header))] scrollbar-body overflow-auto border-b md:border-0 border-solid md:absolute md:top-[calc(100%+10px)] md:pt-4 md:pb-4 md:pl-4 md:pr-4 md:z-20 md:bg-(--color-background) md:w-max min-w-[266px] md:shadow-[0_5px_15px_0_var(--color-border)]" @click.away="open=false"{% endif %} x-show="open"{% unless expand_filter %} x-cloak{% endunless %}>
         <div class="{% if filter_type == 'above' %}pt-1 pb-2 mb-6 border-b mr-1 ml-1 {% else %}pt-4 pb-4 {% endif %}justify-end flex text-normal">
           <button @click.prevent="removeFilter(`{{ filter.url_to_remove }}`)" class="facet-reset cursor-pointer hover-text-link ml-5">
-            Reset
+            {{ 'facets.reset' | t }}
           </button>
         </div>
         <div class="flex pb-4 md:mb-4 items-center justify-between">
@@ -279,7 +279,7 @@
             </div>
             <div class="flex gap-3 mt-4" @focusout="$event.target.matches('.price-input') && !$el.contains($event.relatedTarget) && applyPriceInput($event.target)">
               <div class="flex-1 min-w-0">
-                <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}-min" class="block mb-1">From</label>
+                <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}-min" class="block mb-1">{{ 'facets.from' | t }}</label>
                 <div class="flex items-center gap-1 border pl-3 pr-3rounded-(--border-radius)">
                   <span>{{ cart.currency.symbol }}</span>
                   <input
@@ -299,7 +299,7 @@
                 </div>
               </div>
               <div class="flex-1 min-w-0">
-                <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}-max" class="block mb-1">To</label>
+                <label for="Filter-{{ filter_type }}-{{ filter.param_name }}-{{ forloop.index }}-max" class="block mb-1">{{ 'facets.to' | t }}</label>
                 <div class="flex items-center gap-1 border pl-3 pr-3 rounded-(--border-radius)">
                   <span>{{ cart.currency.symbol }}</span>
                   <input

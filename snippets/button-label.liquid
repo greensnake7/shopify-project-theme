@@ -4,7 +4,7 @@
   {% elsif x_text_quickview %}
     <span class="button-text {{ button_text_class }}" x-text="$store.xQuickView && $store.xQuickView.buttonLabel"></span>
   {% elsif button_select_fbt %}
-    <span class="button-text w-fit {{ button_text_class }}">Select <span x-text="JSON.parse(JSON.stringify(productsListDraft)).length"></span> item(s) added</span>
+    <span class="button-text w-fit {{ button_text_class }}">{%- capture selected_quantity -%}<span x-text="JSON.parse(JSON.stringify(productsListDraft)).length"></span>{%- endcapture -%}{{ 'products.product.select_items_added_html' | t: quantity: selected_quantity }}</span>
   {% else %}
     {% if show_button_style == 'text-link' %}
       {% if is_social_feeds %}

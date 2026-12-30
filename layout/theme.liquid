@@ -64,8 +64,10 @@
     {%- endif -%}
     <script>
       window.XTheme = {
-        cart_error: `There was an error while updating your cart. Please try again.`,
-        cart_quantity_error_html: `You can only add [quantity] of this item to your cart.`,
+        cart_error: {{ 'cart.error' | t | json }},
+        cart_quantity_error_html: {{ 'cart.quantity_error' | t: quantity: '[quantity]' | json }},
+        clear_history_confirm: {{ 'sections.product_recommendations.clear_history_confirm' | t | json }},
+        select_date: {{ 'cart.delivery_date.select' | t | json }},
         loadedScript: new Set(),
         cart_add_url: '{{ routes.cart_add_url }}',
         cart_type: {{ settings.cart_type | json }},

@@ -41,7 +41,7 @@
     <input type="hidden" id="update-variant-{{ section_id }}" name="id" value="{{ first_variant.id }}">
     {% render 'estimate-shipping-cart', product: product, message: settings.message_estimate_cart, disable_cart_edt: disable_cart_edt %}
     {% liquid  
-      assign message_preorder = 'This product is pre-ordered'
+      assign message_preorder = 'products.product.pre_order_message' | t
       if settings.message_preorder != blank
         assign message_preorder = settings.message_preorder
       endif 
@@ -59,19 +59,19 @@
     >
       <span class="button-text">
         {% if first_variant == nil %}
-          Unavailable
+          {{ 'products.product.unavailable' | t }}
         {%- elsif first_variant.available == false or first_variant == nil -%}
-          Sold out
+          {{ 'products.product.sold_out' | t }}
         {%- elsif can_show_preorder -%}
           {% if settings.card_button_preorder != blank %}
             {{ settings.card_button_preorder }}
           {% else %}
-            Pre-order
+            {{ 'products.product.pre_order' | t }}
           {% endif %}
         {%- elsif only_default_variant or swatch_enabled -%}
-          Add to cart
+          {{ 'products.product.add_to_cart' | t }}
         {%- else -%}
-          Choose options
+          {{ 'products.product.choose_options' | t }}
         {% endif %}
       </span>
     </button>
@@ -140,7 +140,7 @@
                 {% endif %}
               >
                 {% unless value.available -%}
-                  {{ value }} - Unavailable
+                  {{ value }} - {{ 'products.product.unavailable' | t }}
                 {%- else -%}
                   {{- value | escape -}}
                 {%- endunless %}

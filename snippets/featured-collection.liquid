@@ -129,7 +129,7 @@
                 {%- if item.settings.collection != blank -%}
                   {{ item.settings.collection.title | escape }}
                 {%- else -%}
-                  Collection title
+                  {{ 'collections.onboarding_title' | t }}
                 {%- endif -%}
               </div>
             {%- endfor -%}
@@ -434,7 +434,7 @@
                         {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
                       </div>
                       <div class="pt-5 pb-5 text-{{ settings.info_alignment_card_product }}">
-                        <p class="x-card-title h5 mb-2.5">Product title</p>
+                        <p class="x-card-title h5 mb-2.5">{{ 'products.product.onboarding_title' | t }}</p>
                         <p class="x-card-price">
                           {%- if settings.currency_code_enable -%}
                             {{ 3000 | money_with_currency }}

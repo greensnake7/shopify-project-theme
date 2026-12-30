@@ -11,13 +11,13 @@
       id="btn-pagination-{{ section.id }}"
       class="w-full flex flex-col items-center justify-center"
     >
-      <p class="mb-3">Showing {{ count_item }}/{{ paginate.items }}</p>
+      <p class="mb-3">{{ 'general.pagination.showing' | t: current: count_item, total: paginate.items }}</p>
       {%- if paginate.next -%}
         <button
           class="button button-outline relative pl-9 pr-9 pt-3.5 pb-3.5"
           @click="loadData('{{ paginate.next.url }}{{ anchor }}')"
         >
-          <span :class="loading && 'opacity-0'">Load more</span>
+          <span :class="loading && 'opacity-0'">{{ 'general.pagination.load_more' | t }}</span>
           <div
             class="lg:inline-block w-4 h-4 md:w-5 md:h-5 absolute top-[calc(50%-8px)] left-[calc(50%-8px)] md:top-[calc(50%-10px)] md:left-[calc(50%-10px)]"
             x-show="loading"
@@ -26,7 +26,7 @@
             {% render 'icon-alls', icon: 'icon-loading' %}
           </div>
         </button>
-        <a href="{{ paginate.next.url }}{{ anchor }}" class="hidden">Next</a>
+        <a href="{{ paginate.next.url }}{{ anchor }}" class="hidden">{{ 'general.pagination.next' | t }}</a>
       {% endif %}
     </div>
     <script src="{{ 'pagination.js' | asset_url }}" defer></script>
@@ -36,7 +36,7 @@
       id="btn-pagination-{{ section.id }}"
       class="flex flex-col items-center justify-center"
     >
-      <p class="mb-3">Showing {{ count_item }}/{{ paginate.items }}</p>
+      <p class="mb-3">{{ 'general.pagination.showing' | t: current: count_item, total: paginate.items }}</p>
       {%- if paginate.next -%}
         <div class="lg:inline-block w-4 h-4 md:w-5 md:h-5" x-show="loading" x-cloak>
           {% render 'icon-alls', icon: 'icon-loading' %}
@@ -75,7 +75,7 @@
                   <span class="h-2 w-3 inline-block rotate-90">
                     {% render 'icon-alls', icon: 'icon-caret' %}
                   </span>
-                  <p class="ml-2">Previous</p>
+                  <p class="ml-2">{{ 'general.pagination.previous' | t }}</p>
                 {% else %}
                   <span class="w-4 h-4 block">
                     {% render 'icon-alls', icon: 'icon-arrow', animation_class: 'icon-animation' %}
@@ -159,7 +159,7 @@
                 data-instant-allow-query-string
               >
                 {% if paginate_type == 'underline' %}
-                  <p class="mr-2">Next</p>
+                  <p class="mr-2">{{ 'general.pagination.next' | t }}</p>
                   <span class="h-2 w-3 inline-block -rotate-90">
                     {% render 'icon-alls', icon: 'icon-caret' %}
                   </span>

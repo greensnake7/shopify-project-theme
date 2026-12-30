@@ -219,7 +219,7 @@
                       {% render 'icon-placeholder', icon: 'icon-product', class: 'w-full h-full' %}
                     </div>
                     <div class="pt-5 pb-5 text-{{ block.settings.info_alignment }}">
-                      <p class="x-card-title h5 mb-2.5">Product title</p>
+                      <p class="x-card-title h5 mb-2.5">{{ 'products.product.onboarding_title' | t }}</p>
                       <p class="x-card-price">
                         {%- if settings.currency_code_enable -%}
                           {{ 3000 | money_with_currency }}
