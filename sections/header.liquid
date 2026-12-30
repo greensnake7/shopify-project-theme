@@ -37,13 +37,13 @@
   {% endif %}
   .svg-highlight-{{ section.id }} {
     {% if section.settings.highlight_color_light != blank and section.settings.highlight_color_light.alpha != 0 -%}
-      --color-highlight: {{ section.settings.highlight_color_light.hex }};
+      --color-highlight: {{ section.settings.highlight_color_light }};
     {%- endif %}
   }
   {% if settings.theme_mode_enabled %}
     .dark .svg-highlight-{{ section.id }} {
       {% if section.settings.highlight_color_dark != blank and section.settings.highlight_color_dark.alpha != 0 -%}
-        --color-highlight: {{ section.settings.highlight_color_dark.hex }};
+        --color-highlight: {{ section.settings.highlight_color_dark }};
       {%- elsif section.settings.highlight_color_light != blank and section.settings.highlight_color_light.alpha != 0 -%}
         --color-highlight: inherit;
       {%- endif %}
@@ -51,19 +51,19 @@
   {% endif %}
   {%- if section.settings.label != blank -%}
     .color-label-{{ section.id }} {
-      background: {% if section.settings.label_color != blank and section.settings.label_color.alpha != 0 %}{{ section.settings.label_color.hex }}{% else %}var(--color-label-background){% endif %};
-      color: {% if section.settings.label_text_color_light != blank and section.settings.label_text_color_light.alpha != 0 %}{{ section.settings.label_text_color_light.hex }}{% else %}var(--color-label-text){% endif %};
+      background: {% if section.settings.label_color != blank and section.settings.label_color.alpha != 0 %}{{ section.settings.label_color }}{% else %}var(--color-label-background){% endif %};
+      color: {% if section.settings.label_text_color_light != blank and section.settings.label_text_color_light.alpha != 0 %}{{ section.settings.label_text_color_light }}{% else %}var(--color-label-text){% endif %};
     }
     .color-label-{{ section.id }}:before{
-      border-top-color: {% if section.settings.label_color != blank and section.settings.label_color.alpha != 0 %}{{ section.settings.label_color.hex }}{% else %}var(--color-label-background){% endif %}; 
+      border-top-color: {% if section.settings.label_color != blank and section.settings.label_color.alpha != 0 %}{{ section.settings.label_color }}{% else %}var(--color-label-background){% endif %}; 
     }
     {% if settings.theme_mode_enabled %}
       .dark .color-label-{{ section.id }} {
-        background: {% if section.settings.label_color_dark != blank and section.settings.label_color_dark.alpha != 0 %}{{ section.settings.label_color_dark.hex }}{% else %}var(--color-label-background){% endif %};
-        color: {% if section.settings.label_text_color_dark != blank and section.settings.label_text_color_dark.alpha != 0 %}{{ section.settings.label_text_color_dark.hex }}{% else %}var(--color-label-text){% endif %}
+        background: {% if section.settings.label_color_dark != blank and section.settings.label_color_dark.alpha != 0 %}{{ section.settings.label_color_dark }}{% else %}var(--color-label-background){% endif %};
+        color: {% if section.settings.label_text_color_dark != blank and section.settings.label_text_color_dark.alpha != 0 %}{{ section.settings.label_text_color_dark }}{% else %}var(--color-label-text){% endif %}
       }
       .dark .color-label-{{ section.id }}:before {
-        border-top-color: {% if section.settings.label_color_dark != blank and section.settings.label_color_dark.alpha != 0 %}{{ section.settings.label_color_dark.hex }}{% else %}var(--color-label-background){% endif %};
+        border-top-color: {% if section.settings.label_color_dark != blank and section.settings.label_color_dark.alpha != 0 %}{{ section.settings.label_color_dark }}{% else %}var(--color-label-background){% endif %};
       }
     {% endif %}
   {% endif %}
